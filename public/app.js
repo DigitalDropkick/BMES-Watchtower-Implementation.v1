@@ -1,8 +1,9 @@
 import { setupControls } from './watchtower-panel.js';
+import { createTelegramLogin } from './telegram-login.js';
 const $ = id => document.getElementById(id);
 let loggedIn = false;
 let loginOptions;
-let sdkPromise;
+const telegramLogin = createTelegramLogin();
 let challengeExpiresAt = 0;
 let loginPending = false;
 let popupTimeout;
@@ -61,10 +62,6 @@ async function refresh() {
     else message(error.message === 'sign_in_unavailable' ? 'Sign-in is not available yet. Contact Addam for access.' : 'The app could not be reached. Try again when your connection returns.');
   } finally { $('refresh').disabled = false; }
 }
-function loadSdk() {
-  if (!sdkPromise) sdkPromise = new Promise((resolve, reject) => { const script = document.createElement('script'); script.src = 'https://oauth.telegram.org/js/telegram-login.js?6'; script.onload = resolve; script.onerror = () => reject(new Error('telegram_unavailable')); document.head.append(script); });
-  return sdkPromise;
-}
 async function prepareLogin() {
   const challenge = await api('/api/auth/challenge', { method: 'POST' });
   loginOptions = { client_id: Number(challenge.clientId), scope: ['profile'], nonce: challenge.nonce, lang: 'en' };
@@ -91,10 +88,10 @@ $('login').addEventListener('click', () => {
     prepareLogin().then(() => message('Sign-in is ready. Tap Sign in with Telegram to continue.')).catch(() => message('Sign-in could not refresh. Check your connection and try again.')).finally(() => { $('login').disabled = false; });
     return;
   }
-  if (!loginOptions || !window.Telegram?.Login) { message('Telegram sign-in is not ready. Reload and try again.'); return; }
+  if (!loginOptions) { message('Telegram sign-in is not ready. Reload and try again.'); return; }
   $('login').disabled = true; loginPending = true; message('Complete sign-in in the Telegram window.');
-  popupTimeout = setTimeout(() => { loginPending = false; $('login').disabled = false; challengeExpiresAt = 0; message('Sign-in timed out. You can try again.'); }, 120_000);
-  try { window.Telegram.Login.auth(loginOptions, finishLogin); }
+  popupTimeout = setTimeout(() => { telegramLogin.close(); loginPending = false; $('login').disabled = false; challengeExpiresAt = 0; message('Sign-in timed out. You can try again.'); }, 120_000);
+  try { telegramLogin.auth(loginOptions, finishLogin); }
   catch { clearTimeout(popupTimeout); loginPending = false; $('login').disabled = false; message('Telegram could not open. Allow the sign-in window and try again.'); }
 });
 $('logout').addEventListener('click', async () => {
@@ -114,6 +111,6 @@ document.addEventListener('visibilitychange', () => {
 signedOut();
 try {
   const config = await api('/api/config');
-  if (config.signInAvailable) { await refresh(); await loadSdk(); await prepareLogin(); $('login').disabled = false; }
+  if (config.signInAvailable) { await refresh(); await prepareLogin(); $('login').disabled = false; }
   else message('Sign-in is not available yet. Contact Addam for access.');
 } catch { message('Sign-in could not load. Check your connection and reload this page.'); }

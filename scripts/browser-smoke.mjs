@@ -61,21 +61,27 @@ try {
   assert.equal((await station.request.post(base + '/api/approve')).status(), 403);
   results.push({ stationScope: 'pass', stationApprovalDenied: 'pass' }); await station.close();
 
-  // Only this error-handling section simulates Telegram's popup callbacks.
-  // It cannot supply a valid identity to the Worker or prove a real login.
+  // Only this error-handling section simulates popup windows/messages.
+  // The production popup parser and local Worker still process every result.
   const recovery = await browser.newContext({ ignoreHTTPSErrors: true });
-  await recovery.route('https://oauth.telegram.org/js/telegram-login.js?6', route => route.fulfill({
-    contentType: 'application/javascript', body: `window.Telegram = { Login: { auth(options, callback) {
-      window.testPopupCount = (window.testPopupCount || 0) + 1;
-      if (window.testPopupBlocked) throw new Error('simulated blocked popup');
-      window.testPopupCallback = callback;
-    } } };`
-  }));
+  await recovery.addInitScript(() => {
+    window.open = url => {
+      window.testPopupCount = (window.testPopupCount || 0) + 1; window.testPopupUrl = url;
+      if (window.testPopupBlocked) return null;
+      const popup = { closed: false, close() { this.closed = true; }, focus() {} };
+      window.testPopupCallback = value => {
+        const event = new MessageEvent('message', { origin: 'https://oauth.telegram.org', data: { event: 'auth_result', ...(value?.id_token ? { result: value.id_token } : { error: 'popup_closed' }) } });
+        Object.defineProperty(event, 'source', { value: popup }); window.dispatchEvent(event);
+      };
+      return popup;
+    };
+  });
   const loginPage = await recovery.newPage();
   await loginPage.clock.install();
   await loginPage.goto(base);
   await loginPage.waitForFunction(() => !document.getElementById('login').disabled);
   await loginPage.locator('#login').click();
+  assert.equal(new URL(await loginPage.evaluate(() => window.testPopupUrl)).searchParams.get('origin'), base);
   assert.equal(await loginPage.locator('#login').isDisabled(), true);
   await loginPage.evaluate(() => window.testPopupCallback(null));
   await loginPage.waitForFunction(() => !document.getElementById('login').disabled);
@@ -98,7 +104,7 @@ try {
   await loginPage.waitForFunction(() => !document.getElementById('login').disabled);
   assert.match(await loginPage.locator('#auth-message').innerText(), /could not be verified/);
   assert.equal((await recovery.request.get(base + '/api/systems')).status(), 401);
-  results.push({ simulatedSdkCallbacks: true, cancelledSignIn: 'pass', blockedPopup: 'pass', popupTimeoutAndRetry: 'pass', forgedBrowserIdentityDenied: 'pass' });
+  results.push({ simulatedPopupMessages: true, explicitTelegramOrigin: 'pass', cancelledSignIn: 'pass', blockedPopup: 'pass', popupTimeoutAndRetry: 'pass', forgedBrowserIdentityDenied: 'pass' });
 
   await recovery.addCookies([{ name: SESSION_COOKIE, value: await signLocal(config, 'bmes-session', { sub: '101' }, 1800), url: base, secure: true, httpOnly: true, sameSite: 'Lax' }]);
   await loginPage.reload(); await loginPage.waitForSelector('#resources:not([hidden])');

@@ -1,0 +1,13 @@
+{
+  "recordedAt": "2026-09-23T13:53:10.423705+00:00",
+  "version": "0.2.1",
+  "command": "npm test",
+  "passed": 23,
+  "failed": 0,
+  "newChecks": [
+    "Explicit Telegram origin/nonce/profile-only scope without query data",
+    "Only exact Telegram popup accepted; duplicate response cleanup",
+    "Closed/blocked/superseded popup recovery"
+  ],
+  "identityEvidence": "Synthetic tokens/messages only; no real staff login claimed"
+}

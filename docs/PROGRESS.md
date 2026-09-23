@@ -48,9 +48,15 @@ The dark v0.1.2 build was pushed as `09a5fe6` and verified live through Chromium
 - [x] Verify live signed health 200, unsigned 401, replay 409 and invalid identity 403. No real-user identity was fabricated and no production state-changing command was executed. Bot/field receiver/heartbeat/Caddy PIDs and activation times were unchanged; monitoring timer remained active.
 - [x] Install the approved dedicated `WATCHTOWER_BRIDGE_SECRET` on bmes-controls. This configuration action published a Worker version with the same existing app code; the functionality code still follows Git deployment.
 - [x] Run guarded rollback preflight on the actual host; it passed without applying rollback. Do not restore a whole old production database.
-- [ ] Push the reviewed functionality release to main and verify its connected Cloudflare build.
-- [ ] Receive approval for and install the separately pending `SESSION_SECRET` and `AUTHORIZED_USERS_JSON`; no values go into Git/browser/chat.
+- [x] Push functionality release `026dc1665cba50369dac2534a5e712cd75dffa7f` to main. Connected Cloudflare build succeeded; v0.2.0, version `6f0f216f-cac9-4639-a801-ce1150eb6cdb`, verified live at 13:41 UTC. Asset hashes matched source.
+- [x] Receive explicit approval for and install `SESSION_SECRET` and `AUTHORIZED_USERS_JSON` at 13:43 UTC after a fresh role/membership comparison. Live config enables sign-in; protected APIs/PDF, forged identities and forced admin requests return 401. No values entered Git/browser/chat.
 - [ ] Addam completes BotFather Allowed URLs for `https://control.bluemoonestatesales.net` and confirms real authorized/unauthorized account behavior.
 - [ ] Complete physical iPad/phone and real staff command acceptance. Actual camera health, notification recipient receipt and a human-approved production operation remain unverified.
 
 Earlier browser attempts exposed test sequencing assumptions (a dialog was not awaited; a second setup correctly hit the existing active-cycle gate). The final tests wait for visible confirmation and use a separate disposable case per viewport. These failures were not counted as passes. Initial Cloudflare read returned an expired OAuth 401; the existing Wrangler login refreshed successfully and the approved secret operation then succeeded. No new account or paid service was created.
+
+## Telegram popup repair — v0.2.1
+
+The first actual production popup returned `origin required`. Inspection of Telegram's published SDK showed its `post_message` request included `redirect_uri` but omitted `origin`. A real read-only request with an explicit origin progressed to `Bot domain invalid`; changing the Referrer header did not resolve it. This was not treated as a successful login.
+
+The app now uses a small local popup adapter for the same public protocol, supplying the exact origin, server nonce, profile-only scope and redirect URI without query parameters. It accepts messages only from `https://oauth.telegram.org` and the exact opened window, cleans up cancellation/timeouts, and forwards only the signed token to the unchanged server verifier. Three regression tests cover origin/nonce, wrong-origin/window spoofing, duplicate responses, cancellation and blocked popups. All 23 Worker/client tests pass. BotFather allowed-origin registration and real human acceptance remain separate, unverified gates.
