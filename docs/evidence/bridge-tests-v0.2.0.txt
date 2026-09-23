@@ -1,0 +1,25 @@
+
+> bmes-controls@0.2.0 test:bridge
+> python3 -m unittest discover -s bridge/tests -v && node scripts/bridge-integration.mjs
+
+test_failed_audit_write_rolls_back_legacy_helper_commits (test_bridge.BridgeTests.test_failed_audit_write_rolls_back_legacy_helper_commits) ... ok
+test_idempotent_operation_and_conflicting_retry (test_bridge.BridgeTests.test_idempotent_operation_and_conflicting_retry) ... ok
+test_manual_recording_override_is_denied (test_bridge.BridgeTests.test_manual_recording_override_is_denied) ... ok
+test_native_two_distinct_approvers_gate_and_completed_cycle_denial (test_bridge.BridgeTests.test_native_two_distinct_approvers_gate_and_completed_cycle_denial) ... ok
+test_no_recording_proof_no_approval_even_when_legacy_checks_pass (test_bridge.BridgeTests.test_no_recording_proof_no_approval_even_when_legacy_checks_pass) ... ok
+test_old_automatic_live_view_inference_cannot_pass_approval (test_bridge.BridgeTests.test_old_automatic_live_view_inference_cannot_pass_approval) ... ok
+test_real_legacy_begin_setup_is_atomic_and_scoped (test_bridge.BridgeTests.test_real_legacy_begin_setup_is_atomic_and_scoped) ... ok
+test_scope_tenant_and_revocation_are_rechecked (test_bridge.BridgeTests.test_scope_tenant_and_revocation_are_rechecked) ... ok
+test_signature_expiry_replay_and_real_http_boundary (test_bridge.BridgeTests.test_signature_expiry_replay_and_real_http_boundary) ... ok
+test_stale_confirmation_and_missing_human_confirmation_are_denied (test_bridge.BridgeTests.test_stale_confirmation_and_missing_human_confirmation_are_denied) ... ok
+test_viewers_and_station_have_no_mutation_or_delivery_access (test_bridge.BridgeTests.test_viewers_and_station_have_no_mutation_or_delivery_access) ... ok
+test_ambiguous_or_other_customer_route_is_refused (test_install.RouteTests.test_ambiguous_or_other_customer_route_is_refused) ... ok
+test_installed_native_source_must_match_reviewed_syntax (test_install.RouteTests.test_installed_native_source_must_match_reviewed_syntax) ... ok
+test_only_new_path_added_and_retry_does_not_duplicate (test_install.RouteTests.test_only_new_path_added_and_retry_does_not_duplicate) ... ok
+test_rollback_refuses_concurrent_changes_and_preserves_backup (test_install.RouteTests.test_rollback_refuses_concurrent_changes_and_preserves_backup) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.912s
+
+OK
+PASS: real JS HMAC → Python HTTP → existing Watchtower functions; scoped reads, setup, idempotent retry and unsafe approval denial. Synthetic users/database only.

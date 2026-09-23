@@ -1,0 +1,32 @@
+
+> bmes-controls@0.2.0 test
+> node --test test/*.test.js
+
+✔ Telegram signed identity is verified and scoped by server roster, not token role (17.1503ms)
+✔ unknown or disabled Telegram user is denied (3.743075ms)
+✔ wrong audience, issuer, nonce, stale and future identity are rejected (9.375348ms)
+✔ forged or client supplied identity is not accepted (32.399791ms)
+✔ missing or malformed configuration fails closed (10.720723ms)
+✔ unauthorized API requests and protected guide are rejected on server (1.906523ms)
+✔ session is scoped, no full roster is exposed and no live health is invented (3.534817ms)
+✔ roster revocation takes effect even with a still-valid signed session (3.481941ms)
+✔ station cannot execute or approve unsupported actions; admin has no bypass (4.449568ms)
+✔ challenge and logout reject cross-origin requests; cookie has security attributes (3.380035ms)
+✔ session tampering, cross-origin reuse and login-cookie confusion are denied (2.113964ms)
+✔ expired and ambiguous duplicate sessions cannot access protected assets (1.529272ms)
+✔ public shell works without secrets; all responses avoid caching (0.577738ms)
+✔ full HTTP login binds Telegram nonce, issues session, and enforces scoped reads (11.882434ms)
+✔ oversized login, absent challenge and malformed JSON are rejected before identity is accepted (2.822632ms)
+✔ bridge request signs the exact body and uses only server-verified identity (15.036734ms)
+✔ unconfigured transport, wrong target, out-of-scope and staff mutations fail before network (1.574536ms)
+✔ backend faults, stale results and unexpected service identity are not presented as connected (5.329534ms)
+✔ new Worker endpoints require session and reject cross-origin commands (9.642864ms)
+✔ case cards show only scoped real backend reports and clear status when the connection fails (10.10267ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 303.263493

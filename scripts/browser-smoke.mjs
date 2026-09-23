@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { settings, signLocal, SESSION_COOKIE } from '../src/auth.js';
 import assert from 'node:assert/strict';
+import { checkWatchtower } from './browser-watchtower.mjs';
 
 const env = JSON.parse(readFileSync(process.env.BMES_BROWSER_ENV, 'utf8'));
 const base = env.APP_ORIGIN;
@@ -112,7 +113,8 @@ try {
   assert.equal((await recovery.request.get(base + '/api/systems')).status(), 401);
   results.push({ simulatedNetworkFailure: true, interruptedLogoutAndRetry: 'pass' });
   await recovery.close();
+  results.push(...await checkWatchtower(browser, env, output));
 } finally { await browser.close(); }
-const report = { observedAt: new Date().toISOString(), appVersion: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, environment: 'Local Wrangler Worker; synthetic signed sessions; Chromium viewport emulation, not physical-device acceptance', results };
+const report = { observedAt: new Date().toISOString(), appVersion: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, environment: 'Local Wrangler shell/auth; command API uses actual Worker handlers and Python HTTP through a loopback-only transport seam; synthetic sessions and disposable SQLite; Chromium emulation, not physical-device acceptance', results };
 writeFileSync(output + '/browser-results.json', JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report, null, 2));

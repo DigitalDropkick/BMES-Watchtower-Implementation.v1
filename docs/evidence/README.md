@@ -15,4 +15,6 @@ Local screenshots are in `/home/astro/Projects/bmes-controls/.local/browser-runs
 
 The `*-v0.1.2` files and `browser-v0.1.2.json` verify the dark interface requested next. Four viewports and all 15 security tests pass, as does the dry-run build. Screenshots are under `.local/browser-runs/run-J6C0fB/screenshots/`. These are local acceptance records; the post-push deployment result is recorded separately under `/home/astro/BMES-run/` so recording a deployment does not itself trigger another build.
 
-No manual deployment, webhook update, database migration, remote bot change or production repair was performed in this scoped app work.
+The statement above describes the v0.1 releases. For v0.2.0, Addam specifically approved a new authenticated Watchtower bridge/path and its dedicated Worker secret. `bridge-live-v0.2.0.json` records signed health and denial checks, with no production operational command. The host-local installation backup is documented in `bridge/README.md`; existing bot/recording services were not restarted.
+
+`unit-tests-v0.2.0.txt` contains 20 passing Worker tests. `bridge-tests-v0.2.0.txt` contains 15 passing Python checks and an actual JS-to-Python/native-function integration using disposable SQLite. `browser-v0.2.0.json` records four shell viewport sizes plus real command handler flows at desktop/phone sizes, with synthetic sessions, a loopback transport seam and no production data. `build-v0.2.0.txt` is a successful dry-run only. None of these is real Telegram staff acceptance or camera/recipient proof.

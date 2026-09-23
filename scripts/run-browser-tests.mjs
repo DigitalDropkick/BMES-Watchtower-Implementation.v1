@@ -20,7 +20,8 @@ const vars = {
   APP_ORIGIN: base, TELEGRAM_CLIENT_ID: '123456', SESSION_SECRET: randomBytes(48).toString('base64url'),
   AUTHORIZED_USERS_JSON: JSON.stringify({
     '101': { tenant: 'bmes', role: 'viewer', enabled: true, systems: ['argus', 'sentry', 'ranger'] },
-    '102': { tenant: 'bmes', role: 'station', enabled: true, systems: ['sentry'] }
+    '102': { tenant: 'bmes', role: 'station', enabled: true, systems: ['sentry'] },
+    '104': { tenant: 'bmes', role: 'admin', enabled: true, systems: ['argus', 'sentry', 'ranger'] }
   })
 };
 const configuration = JSON.parse(readFileSync(resolve(root, 'wrangler.jsonc'), 'utf8'));

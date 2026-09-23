@@ -1,6 +1,6 @@
 {
   "name": "bmes-controls",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,6 +11,7 @@
     "dev": "wrangler dev --ip 127.0.0.1",
     "test": "node --test test/*.test.js",
     "test:browser": "node scripts/run-browser-tests.mjs",
+    "test:bridge": "python3 -m unittest discover -s bridge/tests -v && node scripts/bridge-integration.mjs",
     "deploy": "wrangler deploy"
   },
   "dependencies": {

@@ -1,3 +1,4 @@
+import { setupControls } from './watchtower-panel.js';
 const $ = id => document.getElementById(id);
 let loggedIn = false;
 let loginOptions;
@@ -5,7 +6,9 @@ let sdkPromise;
 let challengeExpiresAt = 0;
 let loginPending = false;
 let popupTimeout;
+let sessionRevision = 0;
 const names = ['Argus', 'Sentry', 'Ranger'];
+const controls = setupControls(api, () => { signedOut(); message('Your access changed or your session expired. Sign in again.'); }, refresh);
 
 function node(tag, text, className) { const el = document.createElement(tag); if (text) el.textContent = text; if (className) el.className = className; return el; }
 function message(text) { $('auth-message').textContent = text; }
@@ -19,6 +22,7 @@ function render(systems) {
     const checks = node('dl', null, 'checks');
     for (const [label, result] of [['Recording', system.recording || 'Not verified'], ['Overnight alerts', system.overnight || 'Not verified']]) { const row = node('div'); row.append(node('dt', label), node('dd', result)); checks.append(row); }
     card.append(checks);
+    if (system.status?.observedAt) card.append(node('p', `Watchtower report: ${new Date(system.status.observedAt).toLocaleString()}. Recorded state is not proof of camera health.`, 'card-note'));
     let action;
     if (loggedIn && system.chat?.url) { action = node('a', `Open ${system.name} chat ↗`, 'primary card-action'); action.href = system.chat.url; action.target = '_blank'; action.rel = 'noopener noreferrer'; }
     else { action = node('button', loggedIn ? 'Chat link not verified' : 'Sign in to open chat', 'primary card-action'); action.disabled = true; }
@@ -28,6 +32,10 @@ function render(systems) {
   }
 }
 function signedOut() {
+  sessionRevision++;
+  controls.clear();
+  $('connection-title').textContent = 'Live status not connected';
+  $('connection-message').textContent = 'Sign in to request an authorized Watchtower report.';
   loggedIn = false; $('signin').hidden = false; $('resources').hidden = true; $('logout').hidden = true; $('refresh').hidden = true; $('role').textContent = '';
   render(names.map((name, i) => ({ name, number: `0${i + 1}` })));
 }
@@ -37,15 +45,17 @@ async function api(path, options = {}) {
   if (!res.ok) throw new Error(data.error || 'connection_failed'); return data;
 }
 async function refresh() {
+  const revision = sessionRevision;
   $('refresh').disabled = true;
   try {
-    const data = await api('/api/systems'); loggedIn = true;
+    const data = await api('/api/systems'); if (revision !== sessionRevision) return; loggedIn = true;
     $('signin').hidden = true; $('resources').hidden = false; $('logout').hidden = false; $('refresh').hidden = false;
     $('role').textContent = ({ admin: 'Administrator', station: 'Shared station', viewer: 'Staff viewer' })[data.role] || 'Staff';
     $('watchtower').href = data.links.watchtower.url; $('guide').href = data.links.guide.url;
-    $('connection-title').textContent = 'Live status not connected'; $('connection-message').textContent = data.backend.message;
-    $('version').textContent = `Controls v${data.version}`; render(data.systems);
+    $('connection-title').textContent = data.backend.state === 'connected' ? 'Watchtower report received' : 'Live status not connected'; $('connection-message').textContent = data.backend.message;
+    $('version').textContent = `Controls v${data.version}`; render(data.systems); controls.setSystems(data.systems, data.role);
   } catch (error) {
+    if (revision !== sessionRevision) return;
     signedOut();
     if (['sign_in_required', 'not_authorized'].includes(error.message)) message(error.message === 'not_authorized' ? 'This Telegram account is not authorized for Blue Moon. Contact Addam for access.' : 'Sign in to open your system chats and setup guide.');
     else message(error.message === 'sign_in_unavailable' ? 'Sign-in is not available yet. Contact Addam for access.' : 'The app could not be reached. Try again when your connection returns.');

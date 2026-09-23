@@ -18,3 +18,21 @@ export function unavailableSystems(user) {
     controls: { enabled: false, reason: 'Sale checks and overnight controls are not connected to this app yet.' }
   }));
 }
+
+export function observedSystems(user, report) {
+  const snapshots = report?.data?.systems;
+  if (!Array.isArray(snapshots) || snapshots.length !== user.systems.length ||
+      new Set(snapshots.map(s => s.id)).size !== snapshots.length || snapshots.some(s => !user.systems.includes(s.id))) {
+    throw new Error('Invalid scoped Watchtower overview');
+  }
+  return unavailableSystems(user).map(system => {
+    const snapshot = snapshots.find(s => s.id === system.id);
+    if (!['UNKNOWN', 'SETUP', 'DEPLOYED', 'TEARDOWN', 'TRANSIT'].includes(snapshot.state) ||
+        typeof snapshot.recording?.verified !== 'boolean') throw new Error('Invalid Watchtower system report');
+    return { ...system,
+      status: { state: 'recorded', label: `Recorded: ${snapshot.state.toLowerCase()}`, observedAt: report.observedAt, source: 'Watchtower' },
+      recording: snapshot.recording.verified ? 'Evidence verified' : 'Not verified',
+      recordingObservedAt: snapshot.recording.observedAt || null
+    };
+  });
+}

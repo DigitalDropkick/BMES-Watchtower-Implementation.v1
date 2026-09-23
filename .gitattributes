@@ -1,1 +1,3 @@
 *.pdf binary
+# Preserve the supplied regression fixture verbatim, including its final blank line.
+bridge/tests/fixtures/blue_readiness.py whitespace=-blank-at-eof

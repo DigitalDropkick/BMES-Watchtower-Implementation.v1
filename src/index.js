@@ -1,8 +1,9 @@
 import { HttpError, LOGIN_COOKIE, SESSION_COOKIE, settings, cookie, setCookie, sameOrigin, requireUser, signLocal, verifyLocal, verifyTelegram } from './auth.js';
-import { LINKS, unavailableSystems } from './catalog.js';
+import { LINKS, unavailableSystems, observedSystems } from './catalog.js';
+import { watchtower } from './watchtower.js';
 
-const VERSION = '0.1.2';
-const PUBLIC_ASSETS = new Set(['/', '/index.html', '/app.js', '/style.css', '/favicon.svg']);
+const VERSION = '0.2.0';
+const PUBLIC_ASSETS = new Set(['/', '/index.html', '/app.js', '/watchtower-panel.js', '/style.css', '/favicon.svg']);
 const CSP = "default-src 'none'; script-src 'self' https://oauth.telegram.org; style-src 'self'; img-src 'self' data:; connect-src 'self' https://oauth.telegram.org; frame-src https://oauth.telegram.org; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 
 function json(data, status = 200, headers = {}) {
@@ -26,7 +27,7 @@ async function readJson(request) {
   } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'invalid_request'); }
 }
 
-async function route(request, env, verifyIdentity) {
+async function route(request, env, verifyIdentity, bridgeTransport) {
   const url = new URL(request.url); const path = url.pathname; const config = settings(env);
   if (path === '/api/health' && request.method === 'GET') return json({ app: 'bmes-controls', version: VERSION, status: 'serving', deviceHealth: 'not_reported' });
   if (path === '/api/config' && request.method === 'GET') return json({ version: VERSION, signInAvailable: Boolean(config && config.origin === url.origin), clientId: config?.clientId || null });
@@ -59,7 +60,23 @@ async function route(request, env, verifyIdentity) {
   }
   if (path.startsWith('/api/')) {
     const user = await requireUser(request, config);
-    if (path === '/api/systems' && request.method === 'GET') return json({ version: VERSION, role: user.role, systems: unavailableSystems(user), links: LINKS, backend: { state: 'not_connected', message: 'This app has no verified live status connection.' } });
+    if (path === '/api/watchtower' && request.method === 'GET') return json(await watchtower(env, user, { command: 'describe' }, bridgeTransport));
+    if (path === '/api/watchtower/actions' && request.method === 'POST') {
+      sameOrigin(request, config);
+      return json(await watchtower(env, user, await readJson(request), bridgeTransport));
+    }
+    if (path === '/api/systems' && request.method === 'GET') {
+      let systems = unavailableSystems(user);
+      let backend = { state: 'not_connected', message: 'Watchtower has not supplied a verified report. Recording and overnight alerts remain unverified.' };
+      try {
+        const report = await watchtower(env, user, { command: 'overview' }, bridgeTransport);
+        systems = observedSystems(user, report);
+        backend = { state: 'connected', observedAt: report.observedAt, message: 'Watchtower supplied these recorded states. Check each report for current evidence; overnight alerts remain unverified.' };
+      } catch (error) {
+        if (error instanceof HttpError && error.status === 403) throw error;
+      }
+      return json({ version: VERSION, role: user.role, systems, links: LINKS, backend });
+    }
     // No current role, including administrator, can invoke unfinished controls.
     if (request.method !== 'GET') throw new HttpError(403, 'action_not_available');
     throw new HttpError(404, 'not_found');
@@ -76,10 +93,10 @@ async function route(request, env, verifyIdentity) {
 // Tests can exercise the full HTTP exchange with locally signed identities.
 // The production export always uses Telegram's fixed JWKS verifier; no binding
 // or client request can override that verifier.
-export function createApp(verifyIdentity = verifyTelegram) { return {
+export function createApp(verifyIdentity = verifyTelegram, bridgeTransport) { return {
   async fetch(request, env) {
     let response;
-    try { response = await route(request, env, verifyIdentity); }
+    try { response = await route(request, env, verifyIdentity, bridgeTransport); }
     catch (error) { response = json({ error: error instanceof HttpError ? error.code : 'request_failed' }, error instanceof HttpError ? error.status : 500); }
     const result = new Response(response.body, response);
     result.headers.set('Cache-Control', 'no-store');

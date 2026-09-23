@@ -11,7 +11,8 @@
   },
   "vars": {
     "TELEGRAM_CLIENT_ID": "8923469311",
-    "APP_ORIGIN": "https://control.bluemoonestatesales.net"
+    "APP_ORIGIN": "https://control.bluemoonestatesales.net",
+    "WATCHTOWER_BRIDGE_URL": "https://watchtower.digital-dropkick.com/controls/v1/rpc"
   },
   "observability": { "enabled": false }
 }

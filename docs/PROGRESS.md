@@ -31,3 +31,26 @@ At Addam's request, changed the interface to navy/graphite panels, blue controls
 ## Next authorized phase
 
 Addam requested a bot command panel after the dark interface is served: list the relevant custom operations bot, show understandable color-coded commands and run their actual sequences through scoped app actions. Trace the existing source handlers and backend transport before exposing executable buttons. Addam confirmed the command panel targets `@DDKWatchtowerBot`. Preserve DD/BMES separation, existing approval rules, active recording and Telegram webhook/polling ownership.
+
+## Functionality release — v0.2.0
+
+The dark v0.1.2 build was pushed as `09a5fe6` and verified live through Chromium. Its Cloudflare version is `a7e2ce75-eb47-44d1-97dd-ff68bec40f04`. The work below follows Addam's functionality-first direction and specific approval to install the new Watchtower bridge and route.
+
+- [x] Inspect installed bot handlers, database schemas, roles, native readiness functions and exact existing Caddy paths. No old-dashboard search resumed.
+- [x] Implement dedicated signed bridge with replay rejection, current Watchtower role checks, BMES system scope and atomic/idempotent native operations.
+- [x] Preserve viewer/station restrictions, two-distinct-person approval, automatic recording evidence and independent live-view checks. Existing staff roster has one administrator; no second approver was invented or enrolled.
+- [x] Implement color-coded commands, scoped case selection, actual step/results display, explicit mutation confirmation and stale-state protection.
+- [x] Connect case cards to actual backend reports; reset them to unverified when the response fails or contains unauthorized system data.
+- [x] Fix a browser-discovered defect: card refresh reset the selected case. The selection is now retained and covered by the desktop/phone workflow checks.
+- [x] Pass 20 Worker tests, 15 Python bridge/installer tests, real JS-to-Python/native-function integration, four shell viewports, desktop/phone command workflows and automated accessibility (zero violations). Tests use disposable databases and synthetic identities. Final local evidence: `docs/evidence/*v0.2.0*`; screenshots `.local/browser-runs/run-1QSjUE/screenshots/`.
+- [x] Pass `npm run build` with Wrangler dry-run and original PDF hash. No dependency upgrades.
+- [x] Install the specifically approved bridge at 13:30 UTC after a consistent database/config backup. Backup: `/opt/bmes-controls-bridge/backups/20260923T133040Z/` on Watchtower. Add only `bmes_controls_actions`; preserve existing rows and services.
+- [x] Verify live signed health 200, unsigned 401, replay 409 and invalid identity 403. No real-user identity was fabricated and no production state-changing command was executed. Bot/field receiver/heartbeat/Caddy PIDs and activation times were unchanged; monitoring timer remained active.
+- [x] Install the approved dedicated `WATCHTOWER_BRIDGE_SECRET` on bmes-controls. This configuration action published a Worker version with the same existing app code; the functionality code still follows Git deployment.
+- [x] Run guarded rollback preflight on the actual host; it passed without applying rollback. Do not restore a whole old production database.
+- [ ] Push the reviewed functionality release to main and verify its connected Cloudflare build.
+- [ ] Receive approval for and install the separately pending `SESSION_SECRET` and `AUTHORIZED_USERS_JSON`; no values go into Git/browser/chat.
+- [ ] Addam completes BotFather Allowed URLs for `https://control.bluemoonestatesales.net` and confirms real authorized/unauthorized account behavior.
+- [ ] Complete physical iPad/phone and real staff command acceptance. Actual camera health, notification recipient receipt and a human-approved production operation remain unverified.
+
+Earlier browser attempts exposed test sequencing assumptions (a dialog was not awaited; a second setup correctly hit the existing active-cycle gate). The final tests wait for visible confirmation and use a separate disposable case per viewport. These failures were not counted as passes. Initial Cloudflare read returned an expired OAuth 401; the existing Wrangler login refreshed successfully and the approved secret operation then succeeded. No new account or paid service was created.

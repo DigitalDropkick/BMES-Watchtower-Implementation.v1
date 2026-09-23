@@ -1,0 +1,3 @@
+# Insert before the existing fallback on watchtower.digital-dropkick.com only.
+# No DNS, hostname, field receiver, heartbeat route or bot webhook changes.
+reverse_proxy /controls/v1/rpc 127.0.0.1:8795

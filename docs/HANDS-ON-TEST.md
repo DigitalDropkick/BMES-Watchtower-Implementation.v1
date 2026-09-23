@@ -7,16 +7,18 @@ Allow 40–45 minutes after the connected build, runtime secrets and BotFather a
 | 0–5 min | Open `https://control.bluemoonestatesales.net` on the iPad and phone. Confirm the footer and `/api/health` match the current release. | Clear readable layout, three named cards, no clipped controls, no made-up health. |
 | 5–15 min | Sign in using one enrolled viewer, then the existing shared station account. | Each reaches only its authorized case links; role label is correct. No approval, sale-change or arming action is offered. |
 | 15–20 min | In a separate browser session, use a real Telegram account that is not enrolled. | Access is denied. After sign-out, direct visits to `/api/systems` and `/setup-guide.pdf` return 401 rather than case data or the PDF. |
-| 20–30 min | Open Argus, Sentry, Ranger and Watchtower from their links. Return to the app after each. | Telegram opens the intended bot, with its exact username. A human checks the destination; no message is sent by this app. |
-| 30–35 min | Open the setup guide and return to the app. | Original six-step PDF opens and can be read on the actual device. |
+| 20–25 min | Open Argus, Sentry, Ranger and Watchtower from their links, then the guide. | Telegram opens the intended usernames; the original PDF is readable. |
+| 25–35 min | Open Watchtower command center. Run overview, a system report, checklist, recent activity and review setup evidence. Repeat on the station. | Results have timestamps and stay within account scope. Missing evidence is explicit. Viewers/station see no state-change or approval buttons. Compare an observation with the existing Watchtower bot. |
 | 35–40 min | Cancel a Telegram sign-in and retry; sign out and sign back in. | A cancelled popup recovers. Sign-out removes access. A network failure reports that sign-out could not be confirmed and allows retry. |
 | 40–45 min | Record any failures and rehearse the short demonstration. | Include device/browser, timestamp, expected vs observed behavior; omit tokens, cookies and personal profile data. |
 
 ## What to demonstrate
 
-“This is one staff entry point for the three portable systems. Telegram proves who is signing in, and a server roster decides what they can access. Each case opens its correct bot chat. Watchtower and the original setup instructions are available here. Status remains visibly unverified until a real backend supplies measured evidence.”
+“This is one staff entry point for the three portable systems. Telegram proves who is signing in, and server checks decide what they can access. Watchtower commands read the real monitoring and readiness records. Administrators can use the existing setup workflow with explicit confirmations; shared staff devices remain read-only. A recorded state is separate from measured recording evidence.”
 
-This release does not start/end sales, arm systems, measure recording, deliver notifications, approve plans, or establish current camera health. Its chat links navigate to existing bots; they do not execute bot commands. Do not represent passing browser tests or an open Telegram chat as proof of a recording or delivered alert.
+This release does not start/end sales, arm systems, send notifications, approve agent plans, or create field evidence. It reevaluates the actual field report and uses existing native Watchtower operations. Do not represent passing browser tests, a connected bridge or an open Telegram chat as proof of a recording or delivered alert.
+
+For an administrator, open a command confirmation and cancel it; confirm the selected case is preserved and no state changes. Only test a real operational change on an explicitly designated idle test case. Do not use teardown/transit/unknown, begin setup or deployment on active coverage for a meeting demonstration. The current roster has only one administrator, so the two-distinct-person deployment gate cannot be completed without the existing access-approval process enrolling another eligible approver. Do not change that policy to make the demo pass.
 
 ## Results to record
 
@@ -26,5 +28,8 @@ This release does not start/end sales, arm systems, measure recording, deliver n
 - [ ] All four intended chat destinations confirmed on the device.
 - [ ] Protected PDF readable after sign-in and denied after sign-out.
 - [ ] Cancel/retry and sign-out checked on the physical device.
+- [ ] Watchtower read commands verified against actual monitoring observations.
+- [ ] Station/viewer scope and absence of mutation controls confirmed.
+- [ ] Administrator command cancelled with no resulting state change.
 
 All boxes above remain unverified until Addam or staff performs the check.
