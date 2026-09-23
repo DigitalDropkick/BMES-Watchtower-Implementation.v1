@@ -1,0 +1,42 @@
+{
+  "observedAt": "2026-09-23T13:56:35.537Z",
+  "commit": "5d9641adcfc65281019bd07e802b8838acd26620",
+  "url": "https://control.bluemoonestatesales.net/",
+  "shellStatus": 200,
+  "checks": {
+    "health": {
+      "app": "bmes-controls",
+      "version": "0.2.1",
+      "status": "serving",
+      "deviceHealth": "not_reported"
+    },
+    "config": {
+      "version": "0.2.1",
+      "signInAvailable": true,
+      "clientId": "8923469311"
+    },
+    "denied": {
+      "/api/systems": 401,
+      "/api/watchtower": 401,
+      "/setup-guide.pdf": 401,
+      "forcedAdmin": 401
+    }
+  },
+  "assetHashesMatch": {
+    "/app.js": true,
+    "/style.css": true,
+    "/watchtower-panel.js": true,
+    "/telegram-login.js": true
+  },
+  "popup": {
+    "origin": "https://oauth.telegram.org",
+    "path": "/auth",
+    "requestedOrigin": "https://control.bluemoonestatesales.net",
+    "noncePresent": true,
+    "providerError": "Bot domain invalid",
+    "signInFormPresent": false
+  },
+  "pageErrors": [],
+  "realStaffLoginTested": false,
+  "productionOperationsExecuted": false
+}
