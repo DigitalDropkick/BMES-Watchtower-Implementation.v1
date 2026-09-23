@@ -1,0 +1,88 @@
+import { createRemoteJWKSet, jwtVerify, SignJWT } from 'jose';
+
+const telegramKeys = createRemoteJWKSet(new URL('https://oauth.telegram.org/.well-known/jwks.json'), { timeoutDuration: 5000 });
+const encoder = new TextEncoder();
+export const SESSION_COOKIE = '__Host-bmes_session';
+export const LOGIN_COOKIE = '__Host-bmes_login';
+export const SYSTEM_IDS = ['argus', 'sentry', 'ranger'];
+const ROLES = ['admin', 'station', 'viewer'];
+
+export class HttpError extends Error {
+  constructor(status, code) { super(code); this.status = status; this.code = code; }
+}
+
+export function settings(env) {
+  let origin;
+  try {
+    const url = new URL(env.APP_ORIGIN);
+    if (url.protocol !== 'https:' || url.username || url.password || url.origin !== env.APP_ORIGIN) return null;
+    origin = url.origin;
+  } catch { return null; }
+  if (!/^[1-9][0-9]{4,15}$/.test(env.TELEGRAM_CLIENT_ID || '') || encoder.encode(env.SESSION_SECRET || '').length < 32) return null;
+  let users;
+  try { users = JSON.parse(env.AUTHORIZED_USERS_JSON); } catch { return null; }
+  if (!users || Array.isArray(users) || typeof users !== 'object' || Object.keys(users).length === 0) return null;
+  for (const [id, user] of Object.entries(users)) {
+    if (!/^[1-9][0-9]{0,15}$/.test(id) || !user || user.tenant !== 'bmes' || !ROLES.includes(user.role) ||
+      typeof user.enabled !== 'boolean' || !Array.isArray(user.systems) || !user.systems.length ||
+      user.systems.some(id => !SYSTEM_IDS.includes(id)) || new Set(user.systems).size !== user.systems.length) return null;
+  }
+  return { origin, users, key: encoder.encode(env.SESSION_SECRET), clientId: env.TELEGRAM_CLIENT_ID };
+}
+
+export function cookie(request, name) {
+  const entries = (request.headers.get('Cookie') || '').split(';').map(s => s.trim()).filter(s => s.startsWith(name + '='));
+  return entries.length === 1 ? entries[0].slice(name.length + 1) : null;
+}
+
+export function setCookie(name, value, maxAge) {
+  return `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+}
+
+export function sameOrigin(request, config) {
+  if (new URL(request.url).origin !== config.origin || request.headers.get('Origin') !== config.origin) throw new HttpError(403, 'origin_denied');
+}
+
+export function authorizedUser(config, id) {
+  const user = Object.hasOwn(config.users, id) ? config.users[id] : null;
+  if (!user || user.enabled !== true) throw new HttpError(403, 'not_authorized');
+  return { id, tenant: 'bmes', role: user.role, systems: [...user.systems] };
+}
+
+export async function signLocal(config, type, claims, seconds) {
+  return new SignJWT(claims).setProtectedHeader({ alg: 'HS256', typ: type }).setIssuer('bmes-controls')
+    .setAudience(config.origin).setIssuedAt().setExpirationTime(Math.floor(Date.now() / 1000) + seconds).sign(config.key);
+}
+
+export async function verifyLocal(config, type, token) {
+  if (!token || token.length > 8192) throw new HttpError(401, 'sign_in_required');
+  try {
+    const { payload } = await jwtVerify(token, config.key, { algorithms: ['HS256'], typ: type, issuer: 'bmes-controls', audience: config.origin, requiredClaims: ['exp', 'iat'] });
+    return payload;
+  } catch { throw new HttpError(401, 'sign_in_required'); }
+}
+
+export async function requireUser(request, config) {
+  if (!config) throw new HttpError(503, 'sign_in_unavailable');
+  if (new URL(request.url).origin !== config.origin) throw new HttpError(403, 'origin_denied');
+  const payload = await verifyLocal(config, 'bmes-session', cookie(request, SESSION_COOKIE));
+  if (typeof payload.sub !== 'string') throw new HttpError(401, 'sign_in_required');
+  return authorizedUser(config, payload.sub);
+}
+
+// The resolver argument exists for isolated cryptographic tests. No request or
+// environment variable can replace the production Telegram JWKS endpoint.
+export async function verifyTelegram(token, config, nonce, keys = telegramKeys) {
+  if (typeof token !== 'string' || token.length > 12000) throw new HttpError(401, 'invalid_telegram_identity');
+  try {
+    const { payload } = await jwtVerify(token, keys, {
+      algorithms: ['RS256'], issuer: 'https://oauth.telegram.org', audience: config.clientId,
+      requiredClaims: ['exp', 'iat', 'sub', 'id', 'nonce'], maxTokenAge: '5 minutes', clockTolerance: 15
+    });
+    if (payload.nonce !== nonce || !nonce || !Number.isSafeInteger(payload.id) || payload.id <= 0) throw new Error('invalid identity');
+    return authorizedUser(config, String(payload.id));
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 403) throw error;
+    throw new HttpError(401, 'invalid_telegram_identity');
+  }
+}

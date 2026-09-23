@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#122d3c">
+  <title>Blue Moon · System controls</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to system controls</a>
+  <header class="topbar"><a class="brand" href="/" aria-label="Blue Moon controls home"><span class="moon" aria-hidden="true">◔</span><span>BLUE MOON<small>ESTATE SALES · SYSTEM CONTROLS</small></span></a><div class="session"><span id="role"></span><button id="logout" class="quiet" hidden>Sign out</button></div></header>
+  <main id="main">
+    <div class="eyebrow">YOUR SECURITY SYSTEMS</div>
+    <div class="heading"><div><h1>A clear place to start.</h1><p class="intro">Choose your case. Find the right chat, check what is known, and get help with setup.</p></div><div class="day-label">ARGUS · SENTRY · RANGER<span>Blue Moon staff access</span></div></div>
+    <section id="signin" class="signin" aria-labelledby="signin-title"><div><span class="section-label">STAFF SIGN-IN</span><h2 id="signin-title">Continue with your Telegram account</h2><p>Your account must already be authorized for Blue Moon. The shared iPad keeps its existing station permissions.</p><p id="auth-message" class="notice" role="status" aria-live="polite">Checking sign-in availability…</p></div><button class="primary" id="login" disabled>Sign in with Telegram <span aria-hidden="true">↗</span></button></section>
+    <section class="status-strip" aria-label="Connection status"><span class="status-dot" aria-hidden="true"></span><div><strong id="connection-title">Live status not connected</strong><p id="connection-message">Recording and overnight alert status have not been verified by this app.</p></div><button class="quiet" id="refresh" hidden>Refresh</button></section>
+    <section class="systems" id="systems" aria-label="Choose a system"></section>
+    <section class="help-row" id="resources" hidden><div><span class="section-label">WHEN YOU NEED A HAND</span><h2>Start with the right instructions.</h2><p>Keep case and camera power connected while asking for help.</p></div><div class="resource-links"><a id="guide" class="resource" href="/setup-guide.pdf" target="_blank" rel="noopener noreferrer"><span>Setup guide<small>Original six-step guide · PDF</small></span><span aria-hidden="true">↗</span></a><a id="watchtower" class="resource" target="_blank" rel="noopener noreferrer"><span>Open Watchtower<small>System status and alert chat</small></span><span aria-hidden="true">↗</span></a></div></section>
+    <noscript><p class="notice">Enable JavaScript to sign in and open your authorized system links. No system status is available without sign-in.</p></noscript>
+  </main>
+  <footer><span>Digital Dropkick · Blue Moon staff tools</span><span id="version">Controls v0.1.0</span></footer>
+</body>
+</html>
