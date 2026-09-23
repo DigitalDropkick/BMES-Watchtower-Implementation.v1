@@ -1,7 +1,7 @@
 import { HttpError, LOGIN_COOKIE, SESSION_COOKIE, settings, cookie, setCookie, sameOrigin, requireUser, signLocal, verifyLocal, verifyTelegram } from './auth.js';
 import { LINKS, unavailableSystems } from './catalog.js';
 
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 const PUBLIC_ASSETS = new Set(['/', '/index.html', '/app.js', '/style.css', '/favicon.svg']);
 const CSP = "default-src 'none'; script-src 'self' https://oauth.telegram.org; style-src 'self'; img-src 'self' data:; connect-src 'self' https://oauth.telegram.org; frame-src https://oauth.telegram.org; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 

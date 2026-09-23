@@ -2,7 +2,7 @@
 
 The existing Cloudflare Git connection owns deployment. Do not make another Worker, change the existing dashboard, or run a parallel manual deploy.
 
-1. The domain **`control.bluemoonestatesales.net`** is already connected to `bmes-controls`, verified through Cloudflare's read-only API and Chromium on September 23. Use that exact spelling and singular `control`. Do not create another route or domain. The first Git build serves v0.1.0; the verified v0.1.1 is ready for the connected build after Addam clarified that he is waiting for the ready signal.
+1. The domain **`control.bluemoonestatesales.net`** is already connected to `bmes-controls`, verified through Cloudflare's read-only API and Chromium on September 23. Use that exact spelling and singular `control`. Do not create another route or domain. The connected Git build published v0.1.1 at 12:34 UTC; v0.1.2 updates its presentation to the requested dark interface.
 2. Under **Settings → Variables and Secrets**, add two **Secret** entries:
 
    | Name | Value source on Addam's workstation |
@@ -11,9 +11,9 @@ The existing Cloudflare Git connection owns deployment. Do not make another Work
    | `AUTHORIZED_USERS_JSON` | `/home/astro/Projects/bmes-controls/.local/authorized-users.json` |
 
    These local files are ignored by Git and have mode 600. Open them in a local text editor, paste the values into Cloudflare, and save through the dashboard. Do not paste them into chat, Git, a build command, or browser application source. The roster preserves the roles read from Watchtower on September 23; it does not grant approvals. If local files are unavailable, generate a new random signing key and export/review the actual Watchtower roster; do not invent staff IDs.
-3. The next Git build sets public variables `APP_ORIGIN=https://control.bluemoonestatesales.net` and `TELEGRAM_CLIENT_ID=8923469311`. Secrets are runtime bindings, not build variables. Other existing dashboard variables are preserved through `keep_vars: true`.
+3. The source sets public variables `APP_ORIGIN=https://control.bluemoonestatesales.net` and `TELEGRAM_CLIENT_ID=8923469311`. Secrets are runtime bindings, not build variables. Other existing dashboard variables are preserved through `keep_vars: true`.
 4. In Telegram, open verified **@BotFather → the existing @DDKWatchtowerBot → Login Widget → Allowed URLs**. Add `https://control.bluemoonestatesales.net` and save. Confirm its Client ID is `8923469311`. Keep RS256 signing (the documented default). The app uses Telegram's Login library and public signing keys; it does not need the bot token or Client Secret. Do not change the bot webhook, polling, commands or menu.
-5. Use the reviewed v0.1.1 commit on `main` in the existing Git connection. Confirm the connected build succeeds and `/api/health` reports `0.1.1`. Open `https://control.bluemoonestatesales.net` in the iPad browser. Sign in with an authorized account. Open each system chat and the setup PDF. Sign out before handing an individually authenticated device to somebody else.
+5. Use the latest reviewed commit on `main` in the existing Git connection. Confirm the connected build succeeds and `/api/health` reports the same version as `package.json`. Open `https://control.bluemoonestatesales.net` in the iPad browser. Sign in with an authorized account. Open each system chat and the setup PDF. Sign out before handing an individually authenticated device to somebody else.
 
 ## Confirm the boundary
 

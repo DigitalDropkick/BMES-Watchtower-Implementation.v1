@@ -1,0 +1,14 @@
+{
+  "observedAt": "2026-09-23T12:35:25.174145+00:00",
+  "worker": "bmes-controls",
+  "sourceCommit": "db47d9c6cb21ee18f5471b197cadcd15a1b26e74",
+  "id": "c8a28b40-2a07-4ace-993c-4b955485a1f6",
+  "created_on": "2026-09-23T12:34:22.245294Z",
+  "source": "wrangler",
+  "versions": [
+    {
+      "version_id": "e36501bc-328b-47ba-a00c-c10e07bb4c28",
+      "percentage": 100
+    }
+  ]
+}

@@ -113,6 +113,6 @@ try {
   results.push({ simulatedNetworkFailure: true, interruptedLogoutAndRetry: 'pass' });
   await recovery.close();
 } finally { await browser.close(); }
-const report = { observedAt: new Date().toISOString(), environment: 'Local Wrangler Worker; synthetic signed sessions; Chromium viewport emulation, not physical-device acceptance', results };
+const report = { observedAt: new Date().toISOString(), appVersion: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, environment: 'Local Wrangler Worker; synthetic signed sessions; Chromium viewport emulation, not physical-device acceptance', results };
 writeFileSync(output + '/browser-results.json', JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report, null, 2));

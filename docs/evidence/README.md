@@ -11,4 +11,8 @@ Captured September 23, 2026. These files contain sanitized test/deployment outpu
 
 Local screenshots are in `/home/astro/Projects/bmes-controls/.local/browser-runs/run-5EvPe8/screenshots/`. They contain synthetic app sessions, not staff identities. They were visually inspected at desktop and narrow-phone sizes; automated layout and accessibility checks cover all four sizes.
 
-The existing Git integration performed the v0.1.0 deployment. The inventory here predates publication of v0.1.1; it is not evidence that the new version is live. Addam subsequently clarified that he is waiting for the build-ready signal, and the verified update is ready for the existing Git build. No manual deployment, webhook update, database migration, remote bot change or production repair was performed in this scoped app work.
+`live-domain-v0.1.1.json` and `deployment-v0.1.1.json` add proof of the later v0.1.1 connected Git deployment from `db47d9c`: Cloudflare version `e36501bc-328b-47ba-a00c-c10e07bb4c28`, live shell 200, sign-in still unavailable and protected resources denied. Earlier unversioned records remain historical evidence of v0.1.0.
+
+The `*-v0.1.2` files and `browser-v0.1.2.json` verify the dark interface requested next. Four viewports and all 15 security tests pass, as does the dry-run build. Screenshots are under `.local/browser-runs/run-J6C0fB/screenshots/`. These are local acceptance records; the post-push deployment result is recorded separately under `/home/astro/BMES-run/` so recording a deployment does not itself trigger another build.
+
+No manual deployment, webhook update, database migration, remote bot change or production repair was performed in this scoped app work.

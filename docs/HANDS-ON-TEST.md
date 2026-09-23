@@ -4,7 +4,7 @@ Allow 40–45 minutes after the connected build, runtime secrets and BotFather a
 
 | Time | Check | Pass evidence |
 | --- | --- | --- |
-| 0–5 min | Open `https://control.bluemoonestatesales.net` on the iPad and phone. Confirm the version is 0.1.1. | Clear readable layout, three named cards, no clipped controls, no made-up health. |
+| 0–5 min | Open `https://control.bluemoonestatesales.net` on the iPad and phone. Confirm the footer and `/api/health` match the current release. | Clear readable layout, three named cards, no clipped controls, no made-up health. |
 | 5–15 min | Sign in using one enrolled viewer, then the existing shared station account. | Each reaches only its authorized case links; role label is correct. No approval, sale-change or arming action is offered. |
 | 15–20 min | In a separate browser session, use a real Telegram account that is not enrolled. | Access is denied. After sign-out, direct visits to `/api/systems` and `/setup-guide.pdf` return 401 rather than case data or the PDF. |
 | 20–30 min | Open Argus, Sentry, Ranger and Watchtower from their links. Return to the app after each. | Telegram opens the intended bot, with its exact username. A human checks the destination; no message is sent by this app. |
