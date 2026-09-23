@@ -37,7 +37,7 @@ test('forged or client supplied identity is not accepted', async () => {
 test('login diagnostics identify rejected checks without exposing identity, tokens or granting access', async () => {
   const worker = createApp((token, config, nonce) => verifyTelegram(token, config, nonce, pair.publicKey));
   const e = env();
-  for (const [claims, diagnostic] of [[{ id: undefined }, 'TG_MISSING_ID'], [{ nonce: undefined }, 'TG_MISSING_NONCE'], [{ nonce: 'different-challenge' }, 'TG_NONCE_MISMATCH'], [{ id: '101' }, 'TG_PROFILE_ID']]) {
+  for (const [claims, diagnostic] of [[{ id: undefined }, 'TG_MISSING_ID'], [{ nonce: undefined }, 'TG_MISSING_NONCE'], [{ nonce: 'different-challenge' }, 'TG_NONCE_MISMATCH'], [{ id: '00101' }, 'TG_PROFILE_ID']]) {
     const challenge = await worker.fetch(new Request(base + '/api/auth/challenge', { method: 'POST', headers: { Origin: base } }), e);
     const { nonce } = await challenge.json();
     const token = await identity({ nonce, name: 'Private synthetic profile', ...claims });
@@ -46,6 +46,17 @@ test('login diagnostics identify rejected checks without exposing identity, toke
     assert.deepEqual(await response.json(), { error: 'invalid_telegram_identity', diagnostic });
   }
   await assert.rejects(verifyTelegram(await identity(), settings(e), 'test-nonce', async () => { throw new Error('Private internal provider detail'); }), { status: 401, diagnostic: 'TG_VERIFICATION_FAILED' });
+});
+test('signed decimal-string Telegram ID preserves roster scope and rejects ambiguous or unsafe identifiers', async () => {
+  const config = settings(env());
+  const user = await verifyTelegram(await identity({ id: '101', role: 'admin', sub: 'opaque-subject' }), config, 'test-nonce', pair.publicKey);
+  assert.equal(user.id, '101'); assert.equal(user.role, 'viewer'); assert.deepEqual(user.systems, ['sentry']);
+  for (const id of ['', '0', '-101', '00101', '101.0', '1.01e2', ' 101', '101\n', '9007199254740992', true, [], {}, 101.5, 0, -1, 9007199254740992]) {
+    await assert.rejects(verifyTelegram(await identity({ id }), config, 'test-nonce', pair.publicKey), { status: 401, diagnostic: 'TG_PROFILE_ID' });
+  }
+  await assert.rejects(verifyTelegram(await identity({ id: '999' }), config, 'test-nonce', pair.publicKey), { status: 403 });
+  const revoked = settings(env({ AUTHORIZED_USERS_JSON: JSON.stringify({ '101': { ...roster['101'], enabled: false } }) }));
+  await assert.rejects(verifyTelegram(await identity({ id: '101' }), revoked, 'test-nonce', pair.publicKey), { status: 403 });
 });
 test('missing or malformed configuration fails closed', async () => {
   for (const overrides of [{ SESSION_SECRET: '' }, { AUTHORIZED_USERS_JSON: '{}' }, { AUTHORIZED_USERS_JSON: '{' }, { APP_ORIGIN: 'http://unsafe.example' }, { APP_ORIGIN: base + '/' }, { AUTHORIZED_USERS_JSON: JSON.stringify({ '101': { ...roster['101'], tenant: 'other-client' } }) }]) {
@@ -113,7 +124,7 @@ test('full HTTP login binds Telegram nonce, issues session, and enforces scoped 
   const post = token => new Request(base + '/api/auth/telegram', { method: 'POST', headers: { Origin: base, Cookie: loginCookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: token }) });
   const rejected = await testApp.fetch(post(await identity({ nonce: 'different-browser' })), e); assert.equal(rejected.status, 401);
   assert.equal((await testApp.fetch(post(await identity({ nonce, id: 555 })), e)).status, 403);
-  const accepted = await testApp.fetch(post(await identity({ nonce })), e); assert.equal(accepted.status, 200);
+  const accepted = await testApp.fetch(post(await identity({ nonce, id: '101' })), e); assert.equal(accepted.status, 200);
   const cookies = accepted.headers.getSetCookie(); assert.ok(cookies.some(s => s.startsWith(LOGIN_COOKIE + '=;') && s.includes('Max-Age=0')));
   const sessionCookie = cookies.find(s => s.startsWith(SESSION_COOKIE + '=')).split(';')[0];
   const read = await testApp.fetch(new Request(base + '/api/systems', { headers: { Cookie: sessionCookie } }), e);

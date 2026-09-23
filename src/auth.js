@@ -91,8 +91,15 @@ export async function verifyTelegram(token, config, nonce, keys = telegramKeys) 
       requiredClaims: ['exp', 'iat', 'sub', 'id', 'nonce'], maxTokenAge: '5 minutes', clockTolerance: 15
     });
     if (payload.nonce !== nonce || !nonce) throw new HttpError(401, 'invalid_telegram_identity', 'TG_NONCE_MISMATCH');
-    if (!Number.isSafeInteger(payload.id) || payload.id <= 0) throw new HttpError(401, 'invalid_telegram_identity', 'TG_PROFILE_ID');
-    return authorizedUser(config, String(payload.id));
+    // Telegram may encode the signed profile ID as a JSON number or decimal
+    // string. Normalize only exact positive safe integers, never opaque sub,
+    // rounded numbers, whitespace, alternate notation or a displayed username.
+    const id = typeof payload.id === 'number' && Number.isSafeInteger(payload.id) && payload.id > 0
+      ? String(payload.id) : payload.id;
+    if (typeof id !== 'string' || !/^[1-9][0-9]{0,15}$/.test(id) || !Number.isSafeInteger(Number(id)) || String(Number(id)) !== id) {
+      throw new HttpError(401, 'invalid_telegram_identity', 'TG_PROFILE_ID');
+    }
+    return authorizedUser(config, id);
   } catch (error) {
     if (error instanceof HttpError && error.status === 403) throw error;
     throw new HttpError(401, 'invalid_telegram_identity', telegramDiagnostic(error));
