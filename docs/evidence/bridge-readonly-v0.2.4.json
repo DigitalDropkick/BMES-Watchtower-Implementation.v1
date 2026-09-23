@@ -1,0 +1,33 @@
+{
+  "recordedAt": "2026-09-23T15:14:49.550263+00:00",
+  "method": "read-only installed snapshot function and exact delivery/history SQL under service user",
+  "actorImpersonated": false,
+  "productionMutationExecuted": false,
+  "systems": [
+    {
+      "id": "argus",
+      "snapshot": "passed",
+      "recordedState": "DEPLOYED",
+      "recordingVerified": false,
+      "recordingObservedAt": null
+    },
+    {
+      "id": "sentry",
+      "snapshot": "passed",
+      "recordedState": "DEPLOYED",
+      "recordingVerified": false,
+      "recordingObservedAt": null
+    },
+    {
+      "id": "ranger",
+      "snapshot": "passed",
+      "recordedState": "TRANSIT",
+      "recordingVerified": false,
+      "recordingObservedAt": "2026-09-21T19:03:01Z"
+    }
+  ],
+  "deliveryAndHistoryQueries": "passed",
+  "productionActionReceiptCountAtInspection": 0,
+  "cameraHealthClaimed": false,
+  "notificationReceiptClaimed": false
+}

@@ -32,4 +32,6 @@ For an administrator, open a command confirmation and cancel it; confirm the sel
 - [ ] Station/viewer scope and absence of mutation controls confirmed.
 - [ ] Administrator command cancelled with no resulting state change.
 
-All boxes above remain unverified until Addam or staff performs the check.
+Owner acceptance on September 23: real administrator login works; the Argus app link opens the correct bot; on v0.2.4, command buttons appear, System overview returns a timestamped report, and selected-system statistics update as the owner clicks through. The remaining checks above still require the actual staff/device trials; do not infer viewer, station, notification or camera acceptance from the administrator test.
+
+For adding approved staff during the meeting, see [STAFF-ACCESS.md](STAFF-ACCESS.md).

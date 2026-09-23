@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "688cbd0c799ea0a0b02bf6861a8962cfb293404c",
+  "appVersion": "0.2.4",
+  "deploymentId": "565ccbd0-4bfe-4bdb-b827-0a74b33ea46f",
+  "createdOn": "2026-09-23T15:10:22.536568Z",
+  "versions": [
+    {
+      "version_id": "4fd297c5-ff8a-411a-9571-e1b139826517",
+      "percentage": 100
+    }
+  ],
+  "bindings": [
+    {
+      "name": "APP_ORIGIN",
+      "type": "plain_text"
+    },
+    {
+      "name": "ASSETS",
+      "type": "assets"
+    },
+    {
+      "name": "AUTHORIZED_USERS_JSON",
+      "type": "secret_text"
+    },
+    {
+      "name": "SESSION_SECRET",
+      "type": "secret_text"
+    },
+    {
+      "name": "TELEGRAM_CLIENT_ID",
+      "type": "plain_text"
+    },
+    {
+      "name": "WATCHTOWER_BRIDGE_SECRET",
+      "type": "secret_text"
+    },
+    {
+      "name": "WATCHTOWER_BRIDGE_URL",
+      "type": "plain_text"
+    }
+  ]
+}

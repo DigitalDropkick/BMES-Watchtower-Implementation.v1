@@ -1,0 +1,35 @@
+{
+  "observedAt": "2026-09-23T15:11:50.209Z",
+  "appVersion": "0.2.4",
+  "sourceCommit": "688cbd0c799ea0a0b02bf6861a8962cfb293404c",
+  "shellStatus": 200,
+  "assetMatches": {
+    "app.js": true,
+    "telegram-login.js": true,
+    "watchtower-panel.js": true,
+    "style.css": true
+  },
+  "unsignedStatus": {
+    "/api/systems": 401,
+    "/api/watchtower": 401,
+    "/setup-guide.pdf": 401
+  },
+  "forgedLogin": {
+    "status": 401,
+    "body": {
+      "error": "invalid_telegram_identity",
+      "diagnostic": "TG_TOKEN_FORMAT"
+    }
+  },
+  "realUserCommandVerified": true,
+  "realUserLoginVerifiedOnPriorVersion": "0.2.3",
+  "realUserCommandEvidence": {
+    "method": "owner_report",
+    "recordedAt": "2026-09-23T15:14:49.550263+00:00",
+    "results": [
+      "Commands appear and System overview returns a timestamped report",
+      "Owner confirms selected-system statistics display correctly and change while clicking through"
+    ],
+    "productionMutationClaimed": false
+  }
+}
