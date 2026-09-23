@@ -84,3 +84,20 @@ The owner switched Watchtower to OpenID Connect and registered the browser origi
 v0.2.2 was pushed as `21f4d56` and its connected Cloudflare build succeeded. Live verification at 14:51 UTC matched the app asset; unsigned system requests and a malformed identity were rejected with 401. Addam's next genuine attempt displayed `TG_PROFILE_ID`, proving that the production verifier had already accepted the RS256 signature, issuer, audience, timestamps, required claims and nonce before rejecting the profile ID representation.
 
 v0.2.3 accepts the signed numeric `id` as either a positive safe integer or its exact canonical decimal string. It continues to reject whitespace, leading zeros, exponent/decimal forms, negative/fractional/unsafe numbers, objects and booleans. It never substitutes the opaque `sub` or a username. Roster membership, revocation and system/role checks remain unchanged. All 25 tests and the build pass, including a full signed-string-ID HTTP login/session/scoped-read test and denial cases. The complete browser checks also pass with zero reported accessibility violations or page errors; evidence is `docs/evidence/browser-v0.2.3.json`. Actual owner acceptance remains the next check after the connected deployment.
+
+
+## Watchtower transport repair — v0.2.4
+
+Addam confirmed genuine BMES sign-in on v0.2.3 and opened the correct Argus Telegram chat. The subsequent command-center screenshot showed only the selector and reconnect button with `watchtower_connection_failed`; this is not successful command acceptance.
+
+The installed bridge is active with zero restarts, its public unsigned path returns 401, and the relevant database columns exist. Reproduction inside the installed Cloudflare workerd 2026-09-21 runtime proved that `redirect: error` throws before making a request. Earlier Node transport tests accepted that option and missed this runtime difference. The new runtime regression failed with the same 503 before the fix, then passed after changing to manual redirect handling with an explicit refusal of all 3xx responses. Signed requests are never forwarded to a redirect destination.
+
+- [x] Correct only the Worker transport; no host service, route, secret, database, bot or camera change.
+- [x] 26 Worker/client/runtime tests pass, including actual HMAC validation, five redirect statuses receiving no follow-up, and staff mutation denial before transport.
+- [x] 15 Python bridge/installer tests pass. The existing native integration now runs its JS adapter inside workerd, reaches the real Python fixture over HTTP, and passes scoped reads, native setup, idempotency and evidence-gate denial with synthetic identities/disposable data.
+- [x] Build passes; original guide hash unchanged. Browser checks pass at four widths and through the existing command workflows with zero accessibility violations or page errors; these are local/emulated tests.
+- [x] Review code diff and preserve the earlier documentation/evidence work and unshipped legacy-login draft branch.
+- [ ] Push through the authorized main/Git connection and verify the deployed version.
+- [ ] Owner refreshes the app and confirms a timestamped System overview from the production bridge. Camera and recipient evidence remain separate acceptance checks.
+
+Local browser evidence: `.local/browser-runs/run-VZyHWl/`. Sanitized records: `docs/evidence/browser-v0.2.4.json` and `verification-v0.2.4.json`. Application rollback is through the connected Git build or Cloudflare previous version; v0.2.3 retains working identity but has the known command transport defect. The production bridge backup/rollback locations remain unchanged.

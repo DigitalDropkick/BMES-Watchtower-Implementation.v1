@@ -1,0 +1,44 @@
+{
+  "appVersion": "0.2.4",
+  "recordedAt": "2026-09-23T15:08:52.484313+00:00",
+  "npm test": {
+    "passed": 26,
+    "failed": 0,
+    "exitCode": 0
+  },
+  "npm run test:bridge": {
+    "pythonPassed": 15,
+    "failed": 0,
+    "workerdToPythonNativeIntegration": "passed",
+    "syntheticUsersAndDisposableDatabase": true,
+    "exitCode": 0
+  },
+  "npm run build": {
+    "exitCode": 0,
+    "originalGuideHashChecked": true,
+    "wranglerDryRunOnly": true
+  },
+  "npm run test:browser": {
+    "exitCode": 0,
+    "evidence": "browser-v0.2.4.json",
+    "physicalDeviceTest": false
+  },
+  "regressionBeforeFix": {
+    "result": "failed",
+    "httpStatus": 503,
+    "code": "watchtower_connection_failed"
+  },
+  "regressionAfterFix": {
+    "result": "passed",
+    "redirectStatusesRefused": [
+      301,
+      302,
+      303,
+      307,
+      308
+    ],
+    "redirectDestinationsReceivedRequests": false
+  },
+  "productionBotAndBridgeCodeChanged": false,
+  "secretsChanged": false
+}

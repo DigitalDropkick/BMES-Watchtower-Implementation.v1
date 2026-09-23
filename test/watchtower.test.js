@@ -12,7 +12,7 @@ const response = value => new Response(JSON.stringify({ observedAt: new Date().t
 
 test('bridge request signs the exact body and uses only server-verified identity', async () => {
   await watchtower(env, user, { command: 'system_status', system: 'sentry', actor: { id: '999', role: 'admin' }, url: 'https://evil.example' }, async (target, request) => {
-    assert.equal(target, url); assert.equal(request.redirect, 'error');
+    assert.equal(target, url); assert.equal(request.redirect, 'manual');
     const body = JSON.parse(request.body); assert.deepEqual(body.actor, user); assert.equal(body.url, undefined);
     const h = request.headers;
     const expected = createHmac('sha256', env.WATCHTOWER_BRIDGE_SECRET).update(`POST\n/controls/v1/rpc\n${h['X-BMES-Time']}\n${h['X-BMES-Nonce']}\n${request.body}`).digest('hex');

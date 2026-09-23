@@ -3,6 +3,7 @@ const when = value => value && Number.isFinite(Date.parse(value)) ? new Date(val
 const errors = {
   watchtower_not_connected: 'The Watchtower connection is not configured yet.',
   watchtower_connection_failed: 'Watchtower could not be reached. The outcome of a submitted change is not confirmed.',
+  watchtower_redirect_refused: 'The Watchtower address returned an unexpected redirect. The connection was stopped; contact Addam.',
   watchtower_command_unavailable: 'Watchtower could not complete this command. Refresh the system report before trying another change.',
   administrator_required: 'This command requires the existing administrator role.',
   system_changed_refresh_before_acting: 'The case changed while you were reviewing it. Refresh its report before continuing.',

@@ -1,0 +1,29 @@
+{
+  "observedAt": "2026-09-23T14:56:44.788Z",
+  "appVersion": "0.2.3",
+  "sourceCommit": "1277b20",
+  "assetMatches": {
+    "app.js": true,
+    "telegram-login.js": true,
+    "watchtower-panel.js": true,
+    "style.css": true
+  },
+  "unsignedStatus": {
+    "/api/systems": 401,
+    "/api/watchtower": 401,
+    "/setup-guide.pdf": 401
+  },
+  "forgedLogin": {
+    "status": 401,
+    "body": {
+      "error": "invalid_telegram_identity",
+      "diagnostic": "TG_TOKEN_FORMAT"
+    }
+  },
+  "realUserLoginVerified": true,
+  "realUserLoginEvidence": {
+    "method": "owner_report",
+    "recordedAt": "2026-09-23T14:58:22.944457Z",
+    "result": "Addam confirms BMES sign-in completed after v0.2.3 deployment; app-to-Watchtower command acceptance still pending"
+  }
+}

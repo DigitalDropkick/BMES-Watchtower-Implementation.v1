@@ -1,0 +1,22 @@
+{
+  "appVersion": "0.2.3",
+  "sourceCommit": "1277b2032ab90557e3e039662948d3323367579a",
+  "recordedAt": "2026-09-23T14:58:22.944457Z",
+  "npm test": {
+    "passed": 25,
+    "failed": 0,
+    "exitCode": 0
+  },
+  "npm run build": {
+    "exitCode": 0,
+    "originalGuideHashChecked": true,
+    "wranglerDryRunOnly": true
+  },
+  "npm run test:browser": {
+    "exitCode": 0,
+    "evidence": "browser-v0.2.3.json",
+    "physicalDeviceTest": false
+  },
+  "productionBotAndBridgeCodeChanged": false,
+  "secretsChanged": false
+}

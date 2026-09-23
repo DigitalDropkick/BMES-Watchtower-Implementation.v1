@@ -25,9 +25,15 @@ export async function watchtower(env, user, input, transport = fetch) {
   const signature = [...new Uint8Array(await crypto.subtle.sign('HMAC', key, signed))].map(byte => byte.toString(16).padStart(2, '0')).join('');
   let response;
   try {
-    response = await transport(BRIDGE_URL, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+    response = await transport(BRIDGE_URL, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(15000),
       headers: { 'Content-Type': 'application/json', 'X-BMES-Time': timestamp, 'X-BMES-Nonce': nonce, 'X-BMES-Signature': signature }, body: raw });
   } catch { throw new HttpError(503, 'watchtower_connection_failed'); }
+  // workerd does not implement redirect: 'error'. Refuse every redirect before
+  // reading its body; signed requests must never be forwarded to another URL.
+  if (response.redirected || (response.status >= 300 && response.status < 400)) {
+    await response.body?.cancel();
+    throw new HttpError(502, 'watchtower_redirect_refused');
+  }
   const rawResponse = await response.text();
   if (rawResponse.length > 200000) throw new HttpError(502, 'invalid_watchtower_response');
   let data; try { data = JSON.parse(rawResponse); } catch { throw new HttpError(502, 'invalid_watchtower_response'); }
