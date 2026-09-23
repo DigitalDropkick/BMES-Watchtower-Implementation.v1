@@ -1,6 +1,6 @@
-# v0.3.0 — local checkpoint only
+# v0.3.0 — local checkpoint and release authorization
 
-**Do not push, merge to main or deploy.** Addam explicitly placed this work on hold for publication until the systems are available and he resumes the release. Existing live v0.2.4 is unaffected.
+**Publication authorized September 23, 2026.** This document originally recorded Addam's local-only hold. He subsequently explicitly requested adding the approved staff ID, pushing to GitHub, and confirming publication before the meeting. That later instruction releases the hold for the tested Watchtower-backed pages. Direct agent connections remain deferred.
 
 Branch: `feature/system-control-pages` in `/home/astro/Projects/bmes-controls` on the Acer.
 
@@ -10,6 +10,6 @@ Validation: 27 app/runtime tests, `npm run build` (dry-run only), and browser ch
 
 Commands for later local verification: `npm test`, `npm run build`, `npm run test:browser`. `npm run dev` serves the local shell; it does not bypass Telegram or grant production access. Do not install production secrets into test fixtures.
 
-Pending: verified direct agent transports for Argus/Sentry/Ranger, real device acceptance, and explicit permission to publish. Do not expose an agent gateway or change Telegram polling/webhooks to bypass that integration work.
+Pending: verified direct agent transports for Argus/Sentry/Ranger and real device acceptance. Do not expose an agent gateway or change Telegram polling/webhooks to bypass that integration work. Publication evidence is recorded separately under `/home/astro/BMES-run/` after the connected Git build completes.
 
-Rollback: production needs none because this branch was not published. Keep this branch and use a separate clean checkout of main/688cbd0 to inspect the live baseline; do not reset or discard these changes. Production bridge backups remain at the paths in `bridge/README.md`.
+Rollback: preserve this branch. For a published app regression, revert the page change through the same Git build to the v0.2.4 code baseline `688cbd0`; preserve the newly approved runtime roster. Production bridge backups remain at the paths in `bridge/README.md`. Staff enrollment has fresh host-local database/configuration backups; restore only the affected entry when reverting enrollment, never the whole older database.

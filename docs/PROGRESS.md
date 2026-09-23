@@ -119,3 +119,19 @@ Addam requested system-specific pages with preset questions/actions and answers 
 - [ ] Direct conversational-agent question/reply integration and any new case-side command sequences require a separate verified adapter and permission review. Read-only Sentry inspection found a token-authenticated loopback gateway with chat-completions enabled and a listener; no model request was sent and no case connection was installed. Argus/Ranger interfaces remain unverified.
 
 Final local browser evidence: `.local/browser-runs/run-MpMibP/`; sanitized results: `docs/evidence/browser-v0.3.0-local.json` and `verification-v0.3.0-local.json`. The currently published release remains v0.2.4 from `688cbd0`; the new v0.3.0 pages must not be described as live in the staff training sheet.
+
+## Authorized v0.3.0 publication and staff enrollment
+
+Addam explicitly requested enrolling one additional approved numeric Telegram sender, then pushing and confirming publication. Enrolled as a viewer for Argus/Sentry/Ranger; no administrative or approval role was granted. Existing staff rows and rules are preserved.
+
+- [x] Consistent Watchtower SQLite backup with quick_check=ok at `/opt/bmes-controls-bridge/backups/staff-access-20260923T164955Z/`; one row added, existing five rows unchanged. No service restart.
+- [x] Protected app roster backup at `.local/access-backups/20260923T164614Z/`; schema and assigned scope validated; Cloudflare AUTHORIZED_USERS_JSON update succeeded through existing authentication. No other secret or code binding changed by this operation. Actual staff sign-in remains a human acceptance check.
+- [x] Re-run 27 tests and dry-run build; both pass. Initial sandbox prevented the local runtime test from starting; same suite passed outside the sandbox.
+- [x] Re-run browser tests: `.local/browser-runs/run-PZTgBY/`; four home viewports and desktop/320px system pages pass, including role scope, actual fixture results, denied mutations, cancellation, outage/reconnect and logout. No page errors, overflow or automated accessibility violations.
+- [x] Review source diff. No code changes needed after this verification.
+- [ ] Confirm connected Git build and deployed source hashes; final live evidence is saved under `/home/astro/BMES-run/`.
+- [ ] Actual new staff login/report and direct Telegram conversation acceptance. Case-side enrollment is separate from web access; unreachable cases remain explicit follow-up items.
+
+No native production operation, camera scan, notification delivery or human approval was simulated. Roll back enrollment by reverting only the added roster/config entries using the protected records; do not restore the whole database over newer monitoring data.
+
+Sentry sender configuration: added only the approved ID to `channels.telegram.allowFrom`, preserving explicit owner and group rules. Host-local backup: `/home/bmess-ii/.openclaw/backups/staff-access-20260923T165313Z/`. No manual service restart. Argus (`bmesecurity-SER`) and Ranger (`bmess-iii`) report offline in the existing tailnet inventory; their local bot allowlists remain pending reachable hosts. All three systems are included in the new user’s web report scope.

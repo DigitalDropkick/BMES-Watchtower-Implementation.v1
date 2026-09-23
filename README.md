@@ -2,7 +2,7 @@
 
 Private Blue Moon staff web app. Repository: https://github.com/DigitalDropkick/BMES-Watchtower-Implementation.v1. Local project: `/home/astro/Projects/bmes-controls`.
 
-The app provides three case cards, verified chat links, the original six-step setup PDF, and a scoped Watchtower command center. Telegram identity is cryptographically checked on the Worker. Server-side rosters control access, role and system scope. Timestamped case states appear only after Watchtower responds; recording and overnight status are never inferred from an open chat or a reachable app.
+The app provides three case cards, individual system pages with preset Watchtower questions and in-page results, verified chat links, the original six-step setup PDF, and a scoped Watchtower command center. Telegram identity is cryptographically checked on the Worker. Server-side rosters control access, role and system scope. Timestamped case states appear only after Watchtower responds; recording and overnight status are never inferred from an open chat or a reachable app. Direct conversational-agent replies are not connected; Telegram remains available as a secondary link.
 
 ## Cloudflare Git build settings
 
