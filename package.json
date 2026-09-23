@@ -1,6 +1,6 @@
 {
   "name": "bmes-controls",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,12 +10,15 @@
     "build": "node scripts/check-assets.mjs && wrangler deploy --dry-run --outdir dist",
     "dev": "wrangler dev --ip 127.0.0.1",
     "test": "node --test test/*.test.js",
+    "test:browser": "node scripts/run-browser-tests.mjs",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
     "jose": "6.2.12"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.63.0",
     "wrangler": "4.136.3"
   }
 }

@@ -1,0 +1,27 @@
+
+> bmes-controls@0.1.1 test
+> node --test test/*.test.js
+
+✔ Telegram signed identity is verified and scoped by server roster, not token role (9.777679ms)
+✔ unknown or disabled Telegram user is denied (2.647427ms)
+✔ wrong audience, issuer, nonce, stale and future identity are rejected (7.885299ms)
+✔ forged or client supplied identity is not accepted (40.548206ms)
+✔ missing or malformed configuration fails closed (6.913636ms)
+✔ unauthorized API requests and protected guide are rejected on server (1.806317ms)
+✔ session is scoped, no full roster is exposed and no live health is invented (4.154779ms)
+✔ roster revocation takes effect even with a still-valid signed session (3.052139ms)
+✔ station cannot execute or approve unsupported actions; admin has no bypass (3.639556ms)
+✔ challenge and logout reject cross-origin requests; cookie has security attributes (2.237289ms)
+✔ session tampering, cross-origin reuse and login-cookie confusion are denied (1.926382ms)
+✔ expired and ambiguous duplicate sessions cannot access protected assets (1.538991ms)
+✔ public shell works without secrets; all responses avoid caching (0.531501ms)
+✔ full HTTP login binds Telegram nonce, issues session, and enforces scoped reads (7.120943ms)
+✔ oversized login, absent challenge and malformed JSON are rejected before identity is accepted (2.48626ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 232.099253

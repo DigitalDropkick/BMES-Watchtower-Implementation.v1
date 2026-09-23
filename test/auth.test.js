@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPair, SignJWT } from 'jose';
-import app from '../src/index.js';
-import { settings, signLocal, verifyTelegram, authorizedUser, SESSION_COOKIE } from '../src/auth.js';
+import app, { createApp } from '../src/index.js';
+import { settings, signLocal, verifyTelegram, authorizedUser, SESSION_COOKIE, LOGIN_COOKIE } from '../src/auth.js';
 
 const base = 'https://controls.example.test';
 const roster = { '101': { tenant: 'bmes', role: 'viewer', enabled: true, systems: ['sentry'] }, '102': { tenant: 'bmes', role: 'station', enabled: true, systems: ['argus', 'sentry', 'ranger'] } };
@@ -79,8 +79,39 @@ test('session tampering, cross-origin reuse and login-cookie confusion are denie
   const other = await app.fetch(new Request('https://other.example/api/systems', { headers: { Cookie: `${SESSION_COOKIE}=${token}` } }), env());
   assert.equal(other.status, 403);
 });
+test('expired and ambiguous duplicate sessions cannot access protected assets', async () => {
+  const config = settings(env());
+  const expired = await signLocal(config, 'bmes-session', { sub: '101' }, -60);
+  assert.equal((await call('/setup-guide.pdf', { headers: { Cookie: `${SESSION_COOKIE}=${expired}` } })).status, 401);
+  const valid = await session(config, '101');
+  assert.equal((await call('/api/systems', { headers: { Cookie: `${SESSION_COOKIE}=${valid}; ${SESSION_COOKIE}=${valid}` } })).status, 401);
+});
 test('public shell works without secrets; all responses avoid caching', async () => {
   const r = await app.fetch(new Request(base), { ASSETS: { fetch: async () => new Response('<html>shell</html>') } });
   assert.equal(r.status, 200); assert.equal(r.headers.get('Cache-Control'), 'no-store'); assert.ok(r.headers.get('Content-Security-Policy').includes("frame-ancestors 'none'"));
   assert.equal((await call('/.dev.vars')).status, 404);
+});
+
+test('full HTTP login binds Telegram nonce, issues session, and enforces scoped reads', async () => {
+  const testApp = createApp((token, config, nonce) => verifyTelegram(token, config, nonce, pair.publicKey));
+  const e = env();
+  const challenge = await testApp.fetch(new Request(base + '/api/auth/challenge', { method: 'POST', headers: { Origin: base } }), e);
+  const { nonce } = await challenge.json(); const loginCookie = challenge.headers.get('Set-Cookie').split(';')[0];
+  const post = token => new Request(base + '/api/auth/telegram', { method: 'POST', headers: { Origin: base, Cookie: loginCookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: token }) });
+  const rejected = await testApp.fetch(post(await identity({ nonce: 'different-browser' })), e); assert.equal(rejected.status, 401);
+  assert.equal((await testApp.fetch(post(await identity({ nonce, id: 555 })), e)).status, 403);
+  const accepted = await testApp.fetch(post(await identity({ nonce })), e); assert.equal(accepted.status, 200);
+  const cookies = accepted.headers.getSetCookie(); assert.ok(cookies.some(s => s.startsWith(LOGIN_COOKIE + '=;') && s.includes('Max-Age=0')));
+  const sessionCookie = cookies.find(s => s.startsWith(SESSION_COOKIE + '=')).split(';')[0];
+  const read = await testApp.fetch(new Request(base + '/api/systems', { headers: { Cookie: sessionCookie } }), e);
+  assert.equal(read.status, 200); assert.deepEqual((await read.json()).systems.map(s => s.id), ['sentry']);
+});
+
+test('oversized login, absent challenge and malformed JSON are rejected before identity is accepted', async () => {
+  const e = env();
+  const challenge = await call('/api/auth/challenge', { method: 'POST', headers: { Origin: base } }, e);
+  const common = { method: 'POST', headers: { Origin: base, Cookie: challenge.headers.get('Set-Cookie').split(';')[0], 'Content-Type': 'application/json' } };
+  assert.equal((await call('/api/auth/telegram', { ...common, body: 'x'.repeat(17000) }, e)).status, 413);
+  assert.equal((await call('/api/auth/telegram', { ...common, body: '{' }, e)).status, 400);
+  assert.equal((await call('/api/auth/telegram', { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/json' }, body: '{}' }, e)).status, 401);
 });

@@ -10,7 +10,8 @@
     "run_worker_first": true
   },
   "vars": {
-    "TELEGRAM_CLIENT_ID": "8923469311"
+    "TELEGRAM_CLIENT_ID": "8923469311",
+    "APP_ORIGIN": "https://control.bluemoonestatesales.net"
   },
   "observability": { "enabled": false }
 }

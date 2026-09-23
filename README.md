@@ -28,13 +28,15 @@ npm run dev
 
 `npm run deploy` / `npx wrangler deploy` is documented for the authorized Cloudflare build. It is not run by the build command or tests.
 
+`npm run test:browser` starts an isolated HTTPS Worker on loopback with synthetic users, runs Chromium checks, and stops that Worker. It leaves test evidence under `.local/browser-runs/`. Use an installed Chrome (`/usr/bin/google-chrome` is detected, or set `BMES_CHROME_PATH`); otherwise install the test browser with `npx playwright install chromium`. These checks include four viewport sizes, automated accessibility, protected assets, station scope and failed sign-in/sign-out recovery. They do not overwrite `.dev.vars` or use a production signing key. `npm run dev` by itself serves the public shell; real sign-in requires the configuration below.
+
 ## Enable real sign-in after the first Cloudflare build
 
 Until configuration is complete, the public shell runs with an honest unavailable message, and protected APIs reject access. There is no development login bypass.
 
 In **Workers & Pages → bmes-controls → Settings → Variables and Secrets**:
 
-- Set `APP_ORIGIN` to the actual HTTPS origin selected by Addam, with no trailing slash or path. No domain is guessed or provisioned here. Wrangler uses `keep_vars: true` and leaves this variable undeclared so the dashboard value survives later Git builds.
+- `APP_ORIGIN` is `https://control.bluemoonestatesales.net`, the custom hostname Addam connected and the read-only Cloudflare API confirmed. This source makes no route or DNS changes. Change the checked-in value deliberately if the canonical address changes. Preview/default Worker URLs cannot accept this origin's login cookies.
 - Keep `TELEGRAM_CLIENT_ID` as `8923469311` only when BotFather confirms the Login Widget Client ID for the verified `@DDKWatchtowerBot`. This bot ID was obtained through `getMe` on Watchtower.
 - Add secret `SESSION_SECRET`: a cryptographically random value of at least 32 bytes. Never put it in source, public assets, build logs or chat.
 - Add secret `AUTHORIZED_USERS_JSON`: the reviewed server-only roster. A private local copy exported from the live Watchtower roles is at `.local/authorized-users.json` on Addam's workstation; it is ignored by Git. Do not paste its contents into this repository or the browser bundle.
@@ -55,17 +57,18 @@ Signing sessions use Secure/HttpOnly/SameSite cookies. Auth endpoints require th
 
 - Watchtower: https://t.me/DDKWatchtowerBot — `getMe` from installed service, 2026-09-23.
 - Sentry: https://t.me/BMESS_ii_bot — `getMe` from installed case configuration, 2026-09-23.
-- Argus/Ranger: disabled until identity is verified; no guessed usernames are exposed.
+- Argus: https://t.me/Bluemoonsecuritybot — Addam confirmed the mapping, and the exact public Telegram bot profile resolved on 2026-09-23.
+- Ranger: https://t.me/BmessIII_Bot — Addam confirmed the mapping, and the exact public Telegram bot profile resolved on 2026-09-23. An older source reference had the wrong username and is not used.
 - `/setup-guide.pdf`: original owner-supplied six-step guide, checksum validated by build. Requires authentication even though the file is packaged as an asset (`run_worker_first: true`). This document's red recording indicators are staff cues, not measured recording proof.
 
-There is no live backend binding in this release. Every card says recording and overnight alerts are not verified. Offline/in-transit observations from the earlier handoff are not presented as current. Start sale, End sale, arming and approvals have no active endpoints. No existing domain, Worker, guide site, recorder, motion pipeline or Telegram webhook is changed by this source.
+There is no live backend binding in this release. Every card says recording and overnight alerts are not verified. Offline/in-transit observations from the earlier handoff are not presented as current. Start sale, End sale, arming and approvals have no active endpoints. This project does not modify other Workers, guide sites, recorders, the motion pipeline or Telegram webhooks.
 
 ## Acceptance and rollback
 
 `npm test` covers signed and forged identity, unknown/revoked accounts, issuer/audience/nonce/expiry checks, tenant and system scope, station restrictions, protected guide, insecure origin, CSRF, cookie tampering and missing configuration. These use synthetic identities; they do not prove an employee has logged in or received a notification.
 
-After Addam connects the deployment and configures sign-in: test a real authorized viewer and the shared station on the iPad; test a real unauthorized Telegram account; confirm direct unauthenticated `/api/systems` and `/setup-guide.pdf` requests fail; open Sentry/Watchtower and the PDF; verify no camera health is invented. Phone/iPad acceptance remains a human test.
+After sign-in is configured and the v0.1.1 connected build succeeds: test a real authorized viewer and the shared station on the iPad; test a real unauthorized Telegram account; confirm direct unauthenticated `/api/systems` and `/setup-guide.pdf` requests fail; open all three chats, Watchtower and the PDF; verify no camera health is invented. Phone/iPad acceptance remains a human test. Exact setup steps are in [docs/CLOUDFLARE-SETUP.md](docs/CLOUDFLARE-SETUP.md); a timed meeting test is in [docs/HANDS-ON-TEST.md](docs/HANDS-ON-TEST.md).
 
-For a bad app build, use Cloudflare's previous deployment/version rollback for **bmes-controls only**, or revert the offending Git commit and let the same connected build publish it. A first deployment has no earlier version to restore; keep sign-in disabled if setup is incomplete. No database migration or production-data backup is required by this stateless app; the source commit and original supplied guide are its recovery material. Existing production services and data are unaffected.
+For a bad app build, use Cloudflare's previous deployment/version rollback for **bmes-controls only**, or revert the offending Git commit and let the same connected build publish it. The first source deployment is version `bfa4f08d-df93-499a-ad15-dd2343d722a4`, Git commit `13cfdc888479a76e29182a702640b874fc87375a`. It is a disabled-sign-in baseline, not a fully accepted staff workflow. Keep sign-in disabled if setup is incomplete. No database migration or production-data backup is required by this stateless app; the source commit and original supplied guide are its recovery material. Existing production services and data are unaffected. The earlier investigation bundle remains at `/home/astro/BMES-run/BMES-RECOVERY-BUNDLE.zip`; it is a source handoff, not a full production backup.
 
 References: [Telegram Login](https://core.telegram.org/bots/telegram-login), [Cloudflare assets binding](https://developers.cloudflare.com/workers/static-assets/binding/), [Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).

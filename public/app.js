@@ -2,6 +2,9 @@ const $ = id => document.getElementById(id);
 let loggedIn = false;
 let loginOptions;
 let sdkPromise;
+let challengeExpiresAt = 0;
+let loginPending = false;
+let popupTimeout;
 const names = ['Argus', 'Sentry', 'Ranger'];
 
 function node(tag, text, className) { const el = document.createElement(tag); if (text) el.textContent = text; if (className) el.className = className; return el; }
@@ -55,21 +58,49 @@ function loadSdk() {
 async function prepareLogin() {
   const challenge = await api('/api/auth/challenge', { method: 'POST' });
   loginOptions = { client_id: Number(challenge.clientId), scope: ['profile'], nonce: challenge.nonce, lang: 'en' };
+  challengeExpiresAt = Date.now() + 240_000;
 }
 async function finishLogin(result) {
-  if (!result?.id_token) { message('Sign-in was not completed. Try again.'); $('login').disabled = false; return; }
-  try { await api('/api/auth/telegram', { method: 'POST', body: JSON.stringify({ idToken: result.id_token }) }); await refresh(); }
+  clearTimeout(popupTimeout);
+  if (!loginPending) return;
+  try {
+    if (!result?.id_token) { message('Sign-in was not completed. Try again.'); return; }
+    await api('/api/auth/telegram', { method: 'POST', body: JSON.stringify({ idToken: result.id_token }) }); await refresh();
+  }
   catch (error) { message(error.message === 'not_authorized' ? 'This Telegram account is not authorized for Blue Moon. Contact Addam.' : 'Telegram sign-in could not be verified. Try again.'); }
-  finally { $('login').disabled = false; prepareLogin().catch(() => {}); }
+  finally {
+    loginPending = false;
+    if (!loggedIn) { try { await prepareLogin(); } catch { loginOptions = null; } }
+    $('login').disabled = false;
+  }
 }
 $('login').addEventListener('click', () => {
+  if (loginPending) return;
+  if (Date.now() >= challengeExpiresAt) {
+    $('login').disabled = true; message('Refreshing sign-in…');
+    prepareLogin().then(() => message('Sign-in is ready. Tap Sign in with Telegram to continue.')).catch(() => message('Sign-in could not refresh. Check your connection and try again.')).finally(() => { $('login').disabled = false; });
+    return;
+  }
   if (!loginOptions || !window.Telegram?.Login) { message('Telegram sign-in is not ready. Reload and try again.'); return; }
-  $('login').disabled = true; message('Complete sign-in in the Telegram window.');
-  try { window.Telegram.Login.auth(loginOptions, finishLogin); } catch { message('Telegram could not open. Allow the sign-in window and try again.'); }
-  $('login').disabled = false;
+  $('login').disabled = true; loginPending = true; message('Complete sign-in in the Telegram window.');
+  popupTimeout = setTimeout(() => { loginPending = false; $('login').disabled = false; challengeExpiresAt = 0; message('Sign-in timed out. You can try again.'); }, 120_000);
+  try { window.Telegram.Login.auth(loginOptions, finishLogin); }
+  catch { clearTimeout(popupTimeout); loginPending = false; $('login').disabled = false; message('Telegram could not open. Allow the sign-in window and try again.'); }
 });
-$('logout').addEventListener('click', async () => { try { await api('/api/auth/logout', { method: 'POST' }); signedOut(); await prepareLogin(); message('You are signed out.'); } catch { message('Sign-out could not be confirmed. Reconnect and try again.'); $('signin').hidden = false; } });
+$('logout').addEventListener('click', async () => {
+  $('logout').disabled = true;
+  try { await api('/api/auth/logout', { method: 'POST' }); }
+  catch { signedOut(); message('Sign-out could not be confirmed. Reconnect and tap Sign out again.'); $('logout').hidden = false; $('logout').disabled = false; return; }
+  signedOut(); message('You are signed out.');
+  try { await prepareLogin(); } catch { loginOptions = null; challengeExpiresAt = 0; }
+  $('logout').disabled = false;
+});
 $('refresh').addEventListener('click', refresh);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !loggedIn && !loginPending && loginOptions && Date.now() >= challengeExpiresAt) {
+    $('login').disabled = true; prepareLogin().catch(() => { loginOptions = null; }).finally(() => { $('login').disabled = false; });
+  }
+});
 signedOut();
 try {
   const config = await api('/api/config');

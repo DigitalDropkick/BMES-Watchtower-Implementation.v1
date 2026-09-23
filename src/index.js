@@ -1,7 +1,7 @@
 import { HttpError, LOGIN_COOKIE, SESSION_COOKIE, settings, cookie, setCookie, sameOrigin, requireUser, signLocal, verifyLocal, verifyTelegram } from './auth.js';
 import { LINKS, unavailableSystems } from './catalog.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const PUBLIC_ASSETS = new Set(['/', '/index.html', '/app.js', '/style.css', '/favicon.svg']);
 const CSP = "default-src 'none'; script-src 'self' https://oauth.telegram.org; style-src 'self'; img-src 'self' data:; connect-src 'self' https://oauth.telegram.org; frame-src https://oauth.telegram.org; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 
@@ -26,7 +26,7 @@ async function readJson(request) {
   } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400, 'invalid_request'); }
 }
 
-async function route(request, env) {
+async function route(request, env, verifyIdentity) {
   const url = new URL(request.url); const path = url.pathname; const config = settings(env);
   if (path === '/api/health' && request.method === 'GET') return json({ app: 'bmes-controls', version: VERSION, status: 'serving', deviceHealth: 'not_reported' });
   if (path === '/api/config' && request.method === 'GET') return json({ version: VERSION, signInAvailable: Boolean(config && config.origin === url.origin), clientId: config?.clientId || null });
@@ -42,7 +42,7 @@ async function route(request, env) {
     sameOrigin(request, config);
     const login = await verifyLocal(config, 'bmes-login', cookie(request, LOGIN_COOKIE));
     const body = await readJson(request);
-    const user = await verifyTelegram(body?.idToken, config, login.nonce);
+    const user = await verifyIdentity(body?.idToken, config, login.nonce);
     const session = await signLocal(config, 'bmes-session', { sub: user.id }, 1800);
     const response = json({ role: user.role });
     response.headers.append('Set-Cookie', setCookie(SESSION_COOKIE, session, 1800));
@@ -73,10 +73,13 @@ async function route(request, env) {
   throw new HttpError(404, 'not_found');
 }
 
-export default {
+// Tests can exercise the full HTTP exchange with locally signed identities.
+// The production export always uses Telegram's fixed JWKS verifier; no binding
+// or client request can override that verifier.
+export function createApp(verifyIdentity = verifyTelegram) { return {
   async fetch(request, env) {
     let response;
-    try { response = await route(request, env); }
+    try { response = await route(request, env, verifyIdentity); }
     catch (error) { response = json({ error: error instanceof HttpError ? error.code : 'request_failed' }, error instanceof HttpError ? error.status : 500); }
     const result = new Response(response.body, response);
     result.headers.set('Cache-Control', 'no-store');
@@ -89,4 +92,6 @@ export default {
     result.headers.set('Strict-Transport-Security', 'max-age=31536000');
     return result;
   }
-};
+}; }
+
+export default createApp();

@@ -1,0 +1,65 @@
+{
+  "observedAt": "2026-09-23T12:27:25.040Z",
+  "environment": "Local Wrangler Worker; synthetic signed sessions; Chromium viewport emulation, not physical-device acceptance",
+  "results": [
+    {
+      "viewport": "desktop",
+      "shell": "pass",
+      "authorization": "pass",
+      "signedInCards": "pass",
+      "guide": "pass",
+      "horizontalOverflow": false,
+      "logout": "pass",
+      "accessibilityViolations": 0,
+      "pageErrors": []
+    },
+    {
+      "viewport": "ipad",
+      "shell": "pass",
+      "authorization": "pass",
+      "signedInCards": "pass",
+      "guide": "pass",
+      "horizontalOverflow": false,
+      "logout": "pass",
+      "accessibilityViolations": 0,
+      "pageErrors": []
+    },
+    {
+      "viewport": "phone",
+      "shell": "pass",
+      "authorization": "pass",
+      "signedInCards": "pass",
+      "guide": "pass",
+      "horizontalOverflow": false,
+      "logout": "pass",
+      "accessibilityViolations": 0,
+      "pageErrors": []
+    },
+    {
+      "viewport": "smallPhone",
+      "shell": "pass",
+      "authorization": "pass",
+      "signedInCards": "pass",
+      "guide": "pass",
+      "horizontalOverflow": false,
+      "logout": "pass",
+      "accessibilityViolations": 0,
+      "pageErrors": []
+    },
+    {
+      "stationScope": "pass",
+      "stationApprovalDenied": "pass"
+    },
+    {
+      "simulatedSdkCallbacks": true,
+      "cancelledSignIn": "pass",
+      "blockedPopup": "pass",
+      "popupTimeoutAndRetry": "pass",
+      "forgedBrowserIdentityDenied": "pass"
+    },
+    {
+      "simulatedNetworkFailure": true,
+      "interruptedLogoutAndRetry": "pass"
+    }
+  ]
+}

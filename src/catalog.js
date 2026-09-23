@@ -6,9 +6,9 @@ export const LINKS = {
 };
 
 export const SYSTEMS = [
-  { id: 'argus', name: 'Argus', number: '01', chat: null, chatReason: 'The Argus chat link has not been verified yet.' },
+  { id: 'argus', name: 'Argus', number: '01', chat: { url: 'https://t.me/Bluemoonsecuritybot', verifiedAt: '2026-09-23T12:18:28Z', verification: 'Addam confirmed system mapping; exact Telegram public bot profile resolved' } },
   { id: 'sentry', name: 'Sentry', number: '02', chat: { url: 'https://t.me/BMESS_ii_bot', verifiedAt: '2026-09-23T12:00:27Z', verification: 'Telegram getMe using installed Sentry configuration' } },
-  { id: 'ranger', name: 'Ranger', number: '03', chat: null, chatReason: 'The Ranger chat link has not been verified yet.' }
+  { id: 'ranger', name: 'Ranger', number: '03', chat: { url: 'https://t.me/BmessIII_Bot', verifiedAt: '2026-09-23T12:18:28Z', verification: 'Addam confirmed system mapping; exact Telegram public bot profile resolved' } }
 ];
 
 export function unavailableSystems(user) {

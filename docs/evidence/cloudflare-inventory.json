@@ -1,0 +1,58 @@
+{
+  "observedAt": "2026-09-23T12:29:02.315428+00:00",
+  "worker": "bmes-controls",
+  "readOnlyInventory": true,
+  "bindings": [
+    {
+      "name": "ASSETS",
+      "type": "assets"
+    },
+    {
+      "name": "TELEGRAM_CLIENT_ID",
+      "type": "plain_text"
+    }
+  ],
+  "domains": [
+    {
+      "hostname": "control.bluemoonestatesales.net",
+      "service": "bmes-controls",
+      "environment": "production",
+      "enabled": true
+    }
+  ],
+  "deployments": [
+    {
+      "id": "2cf363ae-fa34-40db-bacf-52faa9c34a2c",
+      "created_on": "2026-09-23T12:11:13.10822Z",
+      "source": "wrangler",
+      "versions": [
+        {
+          "version_id": "bfa4f08d-df93-499a-ad15-dd2343d722a4",
+          "percentage": 100
+        }
+      ]
+    },
+    {
+      "id": "d3ebb5a1-976e-4d55-ac30-e8cb1bf61d2e",
+      "created_on": "2026-09-23T12:02:00.27218Z",
+      "source": "dash_template",
+      "versions": [
+        {
+          "version_id": "a270645e-87cc-4745-9be6-b42af67ef143",
+          "percentage": 100
+        }
+      ]
+    },
+    {
+      "id": "1761d6ae-12d6-4935-8b07-ac8a335f33f3",
+      "created_on": "2026-09-23T12:01:59.667987Z",
+      "source": "dash_template",
+      "versions": [
+        {
+          "version_id": "8529291f-0392-4698-93bb-40b36c35204b",
+          "percentage": 100
+        }
+      ]
+    }
+  ]
+}

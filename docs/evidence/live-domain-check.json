@@ -1,0 +1,41 @@
+{
+  "observedAt": "2026-09-23T12:26:14.124Z",
+  "origin": "https://control.bluemoonestatesales.net",
+  "shellStatus": 200,
+  "title": "Blue Moon \u00b7 System controls",
+  "api": [
+    {
+      "path": "/api/health",
+      "status": 200,
+      "body": {
+        "app": "bmes-controls",
+        "version": "0.1.0",
+        "status": "serving",
+        "deviceHealth": "not_reported"
+      }
+    },
+    {
+      "path": "/api/config",
+      "status": 200,
+      "body": {
+        "version": "0.1.0",
+        "signInAvailable": false,
+        "clientId": null
+      }
+    },
+    {
+      "path": "/api/systems",
+      "status": 503,
+      "body": {
+        "error": "sign_in_unavailable"
+      }
+    },
+    {
+      "path": "/setup-guide.pdf",
+      "status": 503,
+      "body": {
+        "error": "sign_in_unavailable"
+      }
+    }
+  ]
+}
