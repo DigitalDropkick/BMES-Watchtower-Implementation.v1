@@ -34,6 +34,19 @@ test('forged or client supplied identity is not accepted', async () => {
   const fake = await generateKeyPair('RS256');
   await assert.rejects(verifyTelegram(await identity(), settings(env()), 'test-nonce', fake.publicKey), { status: 401 });
 });
+test('login diagnostics identify rejected checks without exposing identity, tokens or granting access', async () => {
+  const worker = createApp((token, config, nonce) => verifyTelegram(token, config, nonce, pair.publicKey));
+  const e = env();
+  for (const [claims, diagnostic] of [[{ id: undefined }, 'TG_MISSING_ID'], [{ nonce: undefined }, 'TG_MISSING_NONCE'], [{ nonce: 'different-challenge' }, 'TG_NONCE_MISMATCH'], [{ id: '101' }, 'TG_PROFILE_ID']]) {
+    const challenge = await worker.fetch(new Request(base + '/api/auth/challenge', { method: 'POST', headers: { Origin: base } }), e);
+    const { nonce } = await challenge.json();
+    const token = await identity({ nonce, name: 'Private synthetic profile', ...claims });
+    const response = await worker.fetch(new Request(base + '/api/auth/telegram', { method: 'POST', headers: { Origin: base, Cookie: challenge.headers.get('Set-Cookie').split(';')[0], 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: token }) }), e);
+    assert.equal(response.status, 401); assert.equal(response.headers.get('Set-Cookie'), null);
+    assert.deepEqual(await response.json(), { error: 'invalid_telegram_identity', diagnostic });
+  }
+  await assert.rejects(verifyTelegram(await identity(), settings(e), 'test-nonce', async () => { throw new Error('Private internal provider detail'); }), { status: 401, diagnostic: 'TG_VERIFICATION_FAILED' });
+});
 test('missing or malformed configuration fails closed', async () => {
   for (const overrides of [{ SESSION_SECRET: '' }, { AUTHORIZED_USERS_JSON: '{}' }, { AUTHORIZED_USERS_JSON: '{' }, { APP_ORIGIN: 'http://unsafe.example' }, { APP_ORIGIN: base + '/' }, { AUTHORIZED_USERS_JSON: JSON.stringify({ '101': { ...roster['101'], tenant: 'other-client' } }) }]) {
     const e = env(overrides); assert.equal(settings(e), null);

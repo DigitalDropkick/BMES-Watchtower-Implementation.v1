@@ -43,7 +43,7 @@ function signedOut() {
 async function api(path, options = {}) {
   const res = await fetch(path, { ...options, credentials: 'same-origin', cache: 'no-store', headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers } });
   let data; try { data = await res.json(); } catch { throw new Error('connection_failed'); }
-  if (!res.ok) throw new Error(data.error || 'connection_failed'); return data;
+  if (!res.ok) { const error = new Error(data.error || 'connection_failed'); if (/^TG_[A-Z_]{1,32}$/.test(data.diagnostic || '')) error.diagnostic = data.diagnostic; throw error; } return data;
 }
 async function refresh() {
   const revision = sessionRevision;
@@ -74,7 +74,7 @@ async function finishLogin(result) {
     if (!result?.id_token) { message('Sign-in was not completed. Try again.'); return; }
     await api('/api/auth/telegram', { method: 'POST', body: JSON.stringify({ idToken: result.id_token }) }); await refresh();
   }
-  catch (error) { message(error.message === 'not_authorized' ? 'This Telegram account is not authorized for Blue Moon. Contact Addam.' : 'Telegram sign-in could not be verified. Try again.'); }
+  catch (error) { message(error.message === 'not_authorized' ? 'This Telegram account is not authorized for Blue Moon. Contact Addam.' : `Telegram sign-in could not be verified.${error.diagnostic ? ` Reference: ${error.diagnostic}.` : ''} Try again.`); }
   finally {
     loginPending = false;
     if (!loggedIn) { try { await prepareLogin(); } catch { loginOptions = null; } }

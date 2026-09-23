@@ -8,7 +8,18 @@ export const SYSTEM_IDS = ['argus', 'sentry', 'ranger'];
 const ROLES = ['admin', 'station', 'viewer'];
 
 export class HttpError extends Error {
-  constructor(status, code) { super(code); this.status = status; this.code = code; }
+  constructor(status, code, diagnostic) { super(code); this.status = status; this.code = code; this.diagnostic = diagnostic; }
+}
+
+function telegramDiagnostic(error) {
+  if (error instanceof HttpError && error.diagnostic) return error.diagnostic;
+  if (error?.code === 'ERR_JWT_CLAIM_VALIDATION_FAILED') {
+    const claim = ['iss', 'aud', 'exp', 'iat', 'sub', 'id', 'nonce'].includes(error.claim) ? error.claim.toUpperCase() : 'CLAIM';
+    return `TG_${error.reason === 'missing' ? 'MISSING' : 'INVALID'}_${claim}`;
+  }
+  return ({ ERR_JOSE_ALG_NOT_ALLOWED: 'TG_ALGORITHM', ERR_JWS_SIGNATURE_VERIFICATION_FAILED: 'TG_SIGNATURE',
+    ERR_JWKS_NO_MATCHING_KEY: 'TG_KEY_NOT_FOUND', ERR_JWKS_TIMEOUT: 'TG_KEYS_TIMEOUT', ERR_JWKS_INVALID: 'TG_KEYS_INVALID',
+    ERR_JWT_EXPIRED: 'TG_EXPIRED', ERR_JWS_INVALID: 'TG_TOKEN_FORMAT', ERR_JWT_INVALID: 'TG_TOKEN_FORMAT' })[error?.code] || 'TG_VERIFICATION_FAILED';
 }
 
 export function settings(env) {
@@ -73,16 +84,17 @@ export async function requireUser(request, config) {
 // The resolver argument exists for isolated cryptographic tests. No request or
 // environment variable can replace the production Telegram JWKS endpoint.
 export async function verifyTelegram(token, config, nonce, keys = telegramKeys) {
-  if (typeof token !== 'string' || token.length > 12000) throw new HttpError(401, 'invalid_telegram_identity');
+  if (typeof token !== 'string' || token.length > 12000) throw new HttpError(401, 'invalid_telegram_identity', 'TG_TOKEN_FORMAT');
   try {
     const { payload } = await jwtVerify(token, keys, {
       algorithms: ['RS256'], issuer: 'https://oauth.telegram.org', audience: config.clientId,
       requiredClaims: ['exp', 'iat', 'sub', 'id', 'nonce'], maxTokenAge: '5 minutes', clockTolerance: 15
     });
-    if (payload.nonce !== nonce || !nonce || !Number.isSafeInteger(payload.id) || payload.id <= 0) throw new Error('invalid identity');
+    if (payload.nonce !== nonce || !nonce) throw new HttpError(401, 'invalid_telegram_identity', 'TG_NONCE_MISMATCH');
+    if (!Number.isSafeInteger(payload.id) || payload.id <= 0) throw new HttpError(401, 'invalid_telegram_identity', 'TG_PROFILE_ID');
     return authorizedUser(config, String(payload.id));
   } catch (error) {
     if (error instanceof HttpError && error.status === 403) throw error;
-    throw new HttpError(401, 'invalid_telegram_identity');
+    throw new HttpError(401, 'invalid_telegram_identity', telegramDiagnostic(error));
   }
 }

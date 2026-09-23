@@ -1,0 +1,99 @@
+{
+  "observedAt": "2026-09-23T14:48:18.379Z",
+  "appVersion": "0.2.2",
+  "environment": "Local Wrangler shell/auth; command API uses actual Worker handlers and Python HTTP through a loopback-only transport seam; synthetic sessions and disposable SQLite; Chromium emulation, not physical-device acceptance",
+  "results": [
+    {
+      "viewport": "desktop",
+      "shell": "pass",
+      "authorization": "pass",
+      "signedInCards": "pass",
+      "guide": "pass",
+      "horizontalOverflow": false,
+      "logout": "pass",
+      "accessibilityViolations": 0,
+      "pageErrors": []
+    },
+    {
+      "viewport": "ipad",
+      "shell": "pass",
+      "authorization": "pass",
+      "signedInCards": "pass",
+      "guide": "pass",
+      "horizontalOverflow": false,
+      "logout": "pass",
+      "accessibilityViolations": 0,
+      "pageErrors": []
+    },
+    {
+      "viewport": "phone",
+      "shell": "pass",
+      "authorization": "pass",
+      "signedInCards": "pass",
+      "guide": "pass",
+      "horizontalOverflow": false,
+      "logout": "pass",
+      "accessibilityViolations": 0,
+      "pageErrors": []
+    },
+    {
+      "viewport": "smallPhone",
+      "shell": "pass",
+      "authorization": "pass",
+      "signedInCards": "pass",
+      "guide": "pass",
+      "horizontalOverflow": false,
+      "logout": "pass",
+      "accessibilityViolations": 0,
+      "pageErrors": []
+    },
+    {
+      "stationScope": "pass",
+      "stationApprovalDenied": "pass"
+    },
+    {
+      "simulatedPopupMessages": true,
+      "explicitTelegramOrigin": "pass",
+      "cancelledSignIn": "pass",
+      "blockedPopup": "pass",
+      "popupTimeoutAndRetry": "pass",
+      "forgedBrowserIdentityDenied": "pass"
+    },
+    {
+      "simulatedNetworkFailure": true,
+      "interruptedLogoutAndRetry": "pass"
+    },
+    {
+      "commandRole": "viewer",
+      "actualBackendRead": "pass",
+      "forcedMutationDenied": "pass",
+      "systemScope": "pass"
+    },
+    {
+      "commandRole": "station",
+      "actualBackendRead": "pass",
+      "forcedMutationDenied": "pass",
+      "systemScope": "pass"
+    },
+    {
+      "commandViewport": "desktop",
+      "nativeSetup": "pass",
+      "manualCheck": "pass",
+      "cancelNoMutation": "pass",
+      "missingEvidenceApprovalDenied": "pass",
+      "logoutClearsResults": "pass",
+      "accessibilityViolations": 0,
+      "pageErrors": []
+    },
+    {
+      "commandViewport": "phone",
+      "nativeSetup": "pass",
+      "manualCheck": "pass",
+      "cancelNoMutation": "pass",
+      "missingEvidenceApprovalDenied": "pass",
+      "logoutClearsResults": "pass",
+      "accessibilityViolations": 0,
+      "pageErrors": []
+    }
+  ]
+}

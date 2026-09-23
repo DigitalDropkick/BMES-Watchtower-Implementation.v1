@@ -1,0 +1,34 @@
+{
+  "appVersion": "0.2.1",
+  "appOrigin": "https://control.bluemoonestatesales.net",
+  "ownerReport": {
+    "domainRegistration": "Owner reports successful Domain registration for Watchtower and three system bots",
+    "telegramApproval": "Owner approved request and saw profile picture within Telegram popup",
+    "bmesSession": "Not completed; cards remain Sign in to open chat",
+    "retry": "White popup closes; website reports Sign-in was not completed"
+  },
+  "anonymousBrowserCheck": {
+    "observedAt": "2026-09-23T14:24:49.012Z",
+    "popupClosed": false,
+    "telegramPhoneFormPresent": true,
+    "domainErrorPresent": false,
+    "servedFlow": "Legacy form with oauth-old.css and bot_id/origin auth request endpoints",
+    "privateIdentityPayloadCaptured": false,
+    "authenticatedBmesSessionVerified": false
+  },
+  "publicAppChecks": {
+    "healthStatus": 200,
+    "signInAvailable": true,
+    "unsignedSystemsStatus": 401,
+    "unsignedWatchtowerStatus": 401
+  },
+  "bridgeHealthCheck": {
+    "checkedAt": "2026-09-23T14:28:19.808Z",
+    "status": 200,
+    "service": "bmes-watchtower-bridge",
+    "protocol": 1,
+    "databaseReadable": true,
+    "staffCommandExecuted": false
+  },
+  "nextDependency": "Check modern Login Widget configuration in BotFather management app; resolve returned login format before claiming a successful BMES session"
+}

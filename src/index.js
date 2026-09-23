@@ -2,7 +2,7 @@ import { HttpError, LOGIN_COOKIE, SESSION_COOKIE, settings, cookie, setCookie, s
 import { LINKS, unavailableSystems, observedSystems } from './catalog.js';
 import { watchtower } from './watchtower.js';
 
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 const PUBLIC_ASSETS = new Set(['/', '/index.html', '/app.js', '/watchtower-panel.js', '/telegram-login.js', '/style.css', '/favicon.svg']);
 const CSP = "default-src 'none'; script-src 'self' https://oauth.telegram.org; style-src 'self'; img-src 'self' data:; connect-src 'self' https://oauth.telegram.org; frame-src https://oauth.telegram.org; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 
@@ -97,7 +97,11 @@ export function createApp(verifyIdentity = verifyTelegram, bridgeTransport) { re
   async fetch(request, env) {
     let response;
     try { response = await route(request, env, verifyIdentity, bridgeTransport); }
-    catch (error) { response = json({ error: error instanceof HttpError ? error.code : 'request_failed' }, error instanceof HttpError ? error.status : 500); }
+    catch (error) {
+      const data = { error: error instanceof HttpError ? error.code : 'request_failed' };
+      if (error instanceof HttpError && /^TG_[A-Z_]{1,32}$/.test(error.diagnostic || '')) data.diagnostic = error.diagnostic;
+      response = json(data, error instanceof HttpError ? error.status : 500);
+    }
     const result = new Response(response.body, response);
     result.headers.set('Cache-Control', 'no-store');
     result.headers.set('Content-Security-Policy', CSP);
