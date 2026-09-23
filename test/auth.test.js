@@ -116,6 +116,20 @@ test('public shell works without secrets; all responses avoid caching', async ()
   assert.equal((await call('/.dev.vars')).status, 404);
 });
 
+test('system deep links serve only the sign-in shell and cannot bypass protected APIs', async () => {
+  const requested = [];
+  const e = env({ ASSETS: { fetch: async request => { requested.push(new URL(request.url).pathname); return new Response('<html>public shell</html>'); } } });
+  for (const path of ['/systems/argus', '/systems/sentry', '/systems/ranger/']) {
+    const response = await call(path, {}, e);
+    assert.equal(response.status, 200); assert.equal(await response.text(), '<html>public shell</html>');
+    assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  }
+  assert.deepEqual(requested, ['/', '/', '/']);
+  assert.equal((await call('/systems/not-a-case', {}, e)).status, 404);
+  assert.equal((await call('/systems/sentry', { method: 'POST' }, e)).status, 404);
+  assert.equal((await call('/api/watchtower/actions', { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ command: 'system_status', system: 'sentry' }) }, e)).status, 401);
+});
+
 test('full HTTP login binds Telegram nonce, issues session, and enforces scoped reads', async () => {
   const testApp = createApp((token, config, nonce) => verifyTelegram(token, config, nonce, pair.publicKey));
   const e = env();

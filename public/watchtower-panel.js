@@ -24,10 +24,17 @@ export function setupControls(api, sessionInvalid, refreshCards = () => {}) {
   const open = document.getElementById('open-controls');
   const message = document.getElementById('command-message');
   const grid = document.getElementById('command-grid');
+  const operationGrid = document.getElementById('operation-grid');
+  const operations = document.getElementById('system-operations');
   const output = document.getElementById('command-output');
   const selector = document.getElementById('command-system');
   const dialog = document.getElementById('command-confirm');
-  let systems = [], catalog = [], busy = false, pending = null, originButton = null, epoch = 0, role = '';
+  let systems = [], catalog = [], busy = false, pending = null, originButton = null, epoch = 0, role = '', pageSystem = null;
+  const questions = {
+    system_status: ['What is this system’s status?', 'Read its recorded state, network observation and current evidence status.'],
+    checklist: ['What setup checks are recorded?', 'View the checklist and recorded confirmations for this system.'],
+    review_setup: ['What recording evidence is available?', 'Review submitted camera, playback and storage evidence, including any missing proof.']
+  };
   const name = id => systems.find(s => s.id === id)?.name || label(id);
   const status = text => { message.textContent = text; };
   function failed(error) {
@@ -36,7 +43,7 @@ export function setupControls(api, sessionInvalid, refreshCards = () => {}) {
   }
   function setBusy(value) {
     busy = value; selector.disabled = value;
-    for (const button of grid.querySelectorAll('button')) button.disabled = value || button.dataset.available !== 'true';
+    for (const button of [...grid.querySelectorAll('button'), ...operationGrid.querySelectorAll('button')]) button.disabled = value || button.dataset.available !== 'true';
     document.getElementById('command-reconnect').disabled = value;
   }
   function row(target, title, value) {
@@ -71,7 +78,9 @@ export function setupControls(api, sessionInvalid, refreshCards = () => {}) {
     output.append(el('h3', catalog.find(c => c.id === result.command)?.label || 'Watchtower result'), el('p', `Observed by Watchtower · ${when(result.observedAt)}`, 'card-note'));
     const steps = el('ol', null, 'command-steps');
     for (const step of result.steps || []) steps.append(el('li', `${step.label} · ${when(step.completedAt)}`));
-    output.append(steps);
+    if (pageSystem) {
+      const details = el('details', null, 'report-checks'); details.append(el('summary', 'View request steps'), steps); output.append(details);
+    } else output.append(steps);
     const data = result.data;
     if (data.system) output.append(systemReport(data.system));
     if (data.systems) for (const system of data.systems) output.append(systemReport(system));
@@ -87,10 +96,10 @@ export function setupControls(api, sessionInvalid, refreshCards = () => {}) {
     }
     output.hidden = false;
   }
-  async function run(payload) {
+  async function run(payload, reveal = true) {
     const current = epoch;
     setBusy(true); status('Request submitted. Waiting for Watchtower…');
-    try { const result = await api('/api/watchtower/actions', { method: 'POST', body: JSON.stringify(payload) }); if (current !== epoch) return; renderResult(result); status('Watchtower returned the result below.'); if (result.data.system) refreshCards(); }
+    try { const result = await api('/api/watchtower/actions', { method: 'POST', body: JSON.stringify(payload) }); if (current !== epoch) return; renderResult(result); status('Watchtower returned the result below.'); if (pageSystem && reveal) output.scrollIntoView({ block: 'start' }); if (result.data.system) refreshCards(); }
     catch (error) { if (current === epoch) failed(error); }
     finally { if (current === epoch) setBusy(false); }
   }
@@ -117,22 +126,27 @@ export function setupControls(api, sessionInvalid, refreshCards = () => {}) {
   }
   async function connect() {
     const current = epoch;
-    setBusy(true); status('Checking the authenticated Watchtower connection…'); grid.replaceChildren();
+    setBusy(true); status('Checking the authenticated Watchtower connection…'); grid.replaceChildren(); operationGrid.replaceChildren(); operations.hidden = true; output.hidden = true; output.replaceChildren();
     try {
       const data = await api('/api/watchtower'); if (current !== epoch) return; catalog = data.commands;
       for (const command of catalog) {
+        if (pageSystem && !command.systemRequired) continue;
         const button = el('button', null, `command-button command-${command.kind}`);
         button.type = 'button'; button.dataset.available = String(command.enabled); button.disabled = !command.enabled;
-        button.append(el('span', ({ read: 'READ ONLY', change: 'CHANGES STATE', approval: 'APPROVAL GATE', coverage: 'COVERAGE CHANGE' })[command.kind], 'command-kind'), el('strong', command.label), el('span', command.enabled ? command.description : command.reason, 'command-description'));
-        button.addEventListener('click', () => choose(command, button)); grid.append(button);
+        const question = pageSystem && questions[command.id];
+        button.append(el('span', ({ read: 'READ ONLY', change: 'CHANGES STATE', approval: 'APPROVAL GATE', coverage: 'COVERAGE CHANGE' })[command.kind], 'command-kind'), el('strong', question ? question[0] : command.label), el('span', command.enabled ? question ? question[1] : command.description : command.reason, 'command-description'));
+        button.addEventListener('click', () => choose(command, button));
+        if (pageSystem && command.kind !== 'read') { operationGrid.append(button); operations.hidden = false; }
+        else grid.append(button);
       }
       status(`Connected to Watchtower · ${when(data.observedAt)}. Commands are limited to your existing role.`);
-    } catch (error) { if (current === epoch) { catalog = []; failed(error); } }
+      return true;
+    } catch (error) { if (current === epoch) { catalog = []; failed(error); } return false; }
     finally { if (current === epoch) setBusy(false); }
   }
   open.addEventListener('click', async () => { panel.hidden = false; open.setAttribute('aria-expanded', 'true'); panel.scrollIntoView({ block: 'start' }); document.getElementById('command-title').focus(); await connect(); });
-  document.getElementById('close-controls').addEventListener('click', () => { panel.hidden = true; open.setAttribute('aria-expanded', 'false'); open.focus(); });
-  document.getElementById('command-reconnect').addEventListener('click', connect);
+  document.getElementById('close-controls').addEventListener('click', () => { if (pageSystem) { location.assign('/'); return; } panel.hidden = true; open.setAttribute('aria-expanded', 'false'); open.focus(); });
+  document.getElementById('command-reconnect').addEventListener('click', async () => { const current = epoch; if (await connect() && current === epoch && pageSystem) await run({ command: 'system_status', system: pageSystem }, false); });
   document.getElementById('confirm-acknowledge').addEventListener('change', event => { document.getElementById('confirm-run').disabled = !event.target.checked; });
   document.getElementById('confirm-cancel').addEventListener('click', () => { pending = null; dialog.close(); });
   dialog.addEventListener('cancel', () => { pending = null; });
@@ -144,13 +158,25 @@ export function setupControls(api, sessionInvalid, refreshCards = () => {}) {
     dialog.close(); run(payload);
   });
   return {
+    async openSystem(id) {
+      if (!systems.some(system => system.id === id)) return;
+      const current = epoch;
+      pageSystem = id; selector.value = id; panel.hidden = false;
+      document.getElementById('command-title').textContent = `${name(id)} questions & controls`;
+      document.getElementById('command-system-field').hidden = true;
+      document.getElementById('close-controls').textContent = 'All systems';
+      if (await connect() && current === epoch) await run({ command: 'system_status', system: id }, false);
+    },
+    async refreshSystem() { if (pageSystem && !busy) await run({ command: 'system_status', system: pageSystem }, false); },
     setSystems(next, nextRole) {
       const selected = selector.value;
-      if (role && (role !== nextRole || systems.map(s => s.id).join(',') !== next.map(s => s.id).join(','))) this.clear();
+      const changed = Boolean(role && (role !== nextRole || systems.map(s => s.id).join(',') !== next.map(s => s.id).join(',')));
+      if (changed) this.clear();
       role = nextRole; systems = next; selector.replaceChildren();
       for (const system of next) { const option = el('option', system.name); option.value = system.id; selector.append(option); }
       if (next.some(system => system.id === selected)) selector.value = selected;
+      return changed;
     },
-    clear() { epoch++; busy = false; role = ''; systems = []; catalog = []; pending = null; dialog.close(); panel.hidden = true; output.hidden = true; output.replaceChildren(); grid.replaceChildren(); open.setAttribute('aria-expanded', 'false'); }
+    clear() { epoch++; busy = false; role = ''; systems = []; catalog = []; pending = null; pageSystem = null; dialog.close(); panel.hidden = true; output.hidden = true; output.replaceChildren(); grid.replaceChildren(); operationGrid.replaceChildren(); operations.hidden = true; operations.open = false; document.getElementById('command-system-field').hidden = false; document.getElementById('command-title').textContent = 'Command center'; document.getElementById('close-controls').textContent = 'Close controls'; open.setAttribute('aria-expanded', 'false'); }
   };
 }

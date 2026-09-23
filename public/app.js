@@ -8,6 +8,8 @@ let challengeExpiresAt = 0;
 let loginPending = false;
 let popupTimeout;
 let sessionRevision = 0;
+const pageSystemId = location.pathname.match(/^\/systems\/(argus|sentry|ranger)\/?$/)?.[1] || null;
+let pageInitialized = false;
 const names = ['Argus', 'Sentry', 'Ranger'];
 const controls = setupControls(api, () => { signedOut(); message('Your access changed or your session expired. Sign in again.'); }, refresh);
 
@@ -25,16 +27,44 @@ function render(systems) {
     card.append(checks);
     if (system.status?.observedAt) card.append(node('p', `Watchtower report: ${new Date(system.status.observedAt).toLocaleString()}. Recorded state is not proof of camera health.`, 'card-note'));
     let action;
-    if (loggedIn && system.chat?.url) { action = node('a', `Open ${system.name} chat ↗`, 'primary card-action'); action.href = system.chat.url; action.target = '_blank'; action.rel = 'noopener noreferrer'; }
-    else { action = node('button', loggedIn ? 'Chat link not verified' : 'Sign in to open chat', 'primary card-action'); action.disabled = true; }
-    card.append(action, node('p', loggedIn ? system.chat ? 'Opens the verified Telegram bot. This link does not run a system check.' : system.chatReason : 'Use your authorized Telegram account to continue.', 'card-note'));
+    if (loggedIn) { action = node('a', `Open ${system.name} controls →`, 'primary card-action'); action.href = `/systems/${system.id}`; }
+    else { action = node('button', 'Sign in to open controls', 'primary card-action'); action.disabled = true; }
+    card.append(action, node('p', loggedIn ? 'Preset questions, recorded evidence and permitted actions. Results stay in this app.' : 'Use your authorized Telegram account to continue.', 'card-note'));
+    if (loggedIn && system.chat?.url) {
+      const chat = node('a', `Open ${system.name} chat ↗`, 'quiet card-chat'); chat.href = system.chat.url; chat.target = '_blank'; chat.rel = 'noopener noreferrer'; card.append(chat);
+    }
     if (loggedIn) card.append(node('p', system.controls.reason, 'controls-note'));
     $('systems').append(card);
   }
 }
+function renderPage(systems) {
+  if (!pageSystemId) return;
+  const system = systems.find(item => item.id === pageSystemId);
+  $('systems').hidden = true; $('resources').hidden = true; $('home-system-label').hidden = true;
+  $('system-navigation').hidden = false; $('system-tabs').replaceChildren();
+  for (const item of systems) {
+    const link = node('a', item.name, 'system-tab'); link.href = `/systems/${item.id}`;
+    if (item.id === pageSystemId) link.setAttribute('aria-current', 'page');
+    $('system-tabs').append(link);
+  }
+  if (!system) {
+    controls.clear(); $('system-workspace').hidden = true;
+    $('page-title').textContent = 'System not assigned'; $('page-intro').textContent = 'This system is not included in your account’s access. Choose an assigned system or contact Addam.';
+    document.title = 'System not assigned · Blue Moon'; return;
+  }
+  $('page-title').textContent = `${system.name} controls`;
+  $('page-intro').textContent = 'Ask a preset question, review the evidence and see the result here.';
+  document.title = `${system.name} controls · Blue Moon`;
+  $('system-workspace').hidden = false;
+  $('system-chat').textContent = `Open ${system.name} in Telegram ↗`; $('system-chat').href = system.chat.url;
+  if (!pageInitialized) { pageInitialized = true; controls.openSystem(system.id); }
+}
 function signedOut() {
   sessionRevision++;
+  pageInitialized = false;
   controls.clear();
+  $('system-navigation').hidden = true; $('system-workspace').hidden = true; $('systems').hidden = false; $('home-system-label').hidden = false;
+  $('page-title').textContent = 'System control room.'; $('page-intro').textContent = 'Choose a system for reports, guided commands and its Telegram chat.'; document.title = 'Blue Moon · System controls';
   $('connection-title').textContent = 'Live status not connected';
   $('connection-message').textContent = 'Sign in to request an authorized Watchtower report.';
   loggedIn = false; $('signin').hidden = false; $('resources').hidden = true; $('logout').hidden = true; $('refresh').hidden = true; $('role').textContent = '';
@@ -54,7 +84,9 @@ async function refresh() {
     $('role').textContent = ({ admin: 'Administrator', station: 'Shared station', viewer: 'Staff viewer' })[data.role] || 'Staff';
     $('watchtower').href = data.links.watchtower.url; $('guide').href = data.links.guide.url;
     $('connection-title').textContent = data.backend.state === 'connected' ? 'Watchtower report received' : 'Live status not connected'; $('connection-message').textContent = data.backend.message;
-    $('version').textContent = `Controls v${data.version}`; render(data.systems); controls.setSystems(data.systems, data.role);
+    $('version').textContent = `Controls v${data.version}`; render(data.systems);
+    if (controls.setSystems(data.systems, data.role)) pageInitialized = false;
+    renderPage(data.systems);
   } catch (error) {
     if (revision !== sessionRevision) return;
     signedOut();
@@ -102,7 +134,7 @@ $('logout').addEventListener('click', async () => {
   try { await prepareLogin(); } catch { loginOptions = null; challengeExpiresAt = 0; }
   $('logout').disabled = false;
 });
-$('refresh').addEventListener('click', refresh);
+$('refresh').addEventListener('click', async () => { await refresh(); if (loggedIn && pageSystemId) await controls.refreshSystem(); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && !loggedIn && !loginPending && loginOptions && Date.now() >= challengeExpiresAt) {
     $('login').disabled = true; prepareLogin().catch(() => { loginOptions = null; }).finally(() => { $('login').disabled = false; });

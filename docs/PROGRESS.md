@@ -103,3 +103,19 @@ The installed bridge is active with zero restarts, its public unsigned path retu
 Local browser evidence: `.local/browser-runs/run-VZyHWl/`. Sanitized records: `docs/evidence/browser-v0.2.4.json` and `verification-v0.2.4.json`. Application rollback is through the connected Git build or Cloudflare previous version; v0.2.3 retains working identity but has the known command transport defect. The production bridge backup/rollback locations remain unchanged.
 
 Read-only production inspection under the bridge service account also passed the installed snapshot function for all three BMES cases and the exact delivery/history queries. Recorded states were Argus DEPLOYED, Sentry DEPLOYED and Ranger TRANSIT. All three lack current strict recording proof (Argus/Sentry have no field report in this table; Ranger’s report is from September 21). This is not proof that cameras are offline or recording has stopped. The app action-receipt table still had zero rows at inspection. No production operation, roster, service, route, secret or database change was made during this repair. Staff enrollment instructions are in `docs/STAFF-ACCESS.md`; actual new IDs and approved roles/scopes have not yet been supplied.
+
+
+## Per-system question pages — v0.3.0, LOCAL ONLY
+
+Addam requested system-specific pages with preset questions/actions and answers in the webapp, then explicitly instructed: build and save locally on the Acer, do not push or deploy. That hold supersedes all earlier deployment authorization for this change. Do not publish automatically when devices appear online; wait for Addam to resume the release.
+
+- [x] Add `/systems/argus`, `/systems/sentry`, `/systems/ranger` using the existing authenticated API and strict role/system checks. Primary home-card actions now open these pages; Telegram remains a secondary link.
+- [x] Three preset questions use the real Watchtower system report, readiness checklist and strict submitted-evidence review. Results and expandable request steps appear in the page. They do not claim to contact the case’s conversational agent or run a new camera scan.
+- [x] Keep administrative operations separate and collapsed, with existing confirmation, current-state, evidence and two-person gates. Viewer/station scope is unchanged.
+- [x] Verify routing, reload, selected-report refresh, switching systems, clearing previous results after failed reconnect, reconnect recovery, cancellation without a state change, sign-out clearing and out-of-scope page/API denial.
+- [x] 27 Worker/client/runtime tests, build and browser tests pass. Original guide hash unchanged. Four home viewports and desktop/320px system-page views pass accessibility/overflow checks; real Worker handlers reach the Python/native fixture with synthetic users and disposable data.
+- [x] Preserve and locally checkpoint the prior v0.2.4 acceptance and staff-access notes. No deployment or production configuration, secret, bot, recorder or database change.
+- [ ] Future owner-authorized release and physical-device acceptance after all systems are available.
+- [ ] Direct conversational-agent question/reply integration and any new case-side command sequences require a separate verified adapter and permission review. Read-only Sentry inspection found a token-authenticated loopback gateway with chat-completions enabled and a listener; no model request was sent and no case connection was installed. Argus/Ranger interfaces remain unverified.
+
+Final local browser evidence: `.local/browser-runs/run-MpMibP/`; sanitized results: `docs/evidence/browser-v0.3.0-local.json` and `verification-v0.3.0-local.json`. The currently published release remains v0.2.4 from `688cbd0`; the new v0.3.0 pages must not be described as live in the staff training sheet.

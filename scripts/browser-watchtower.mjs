@@ -108,6 +108,76 @@ export async function checkWatchtower(browser, browserEnv, output) {
         results.push({ commandViewport: name, nativeSetup: 'pass', manualCheck: 'pass', cancelNoMutation: 'pass', missingEvidenceApprovalDenied: 'pass', logoutClearsResults: 'pass', accessibilityViolations: 0, pageErrors: errors });
       } finally { await context.close(); }
     }
+    for (const [name, viewport] of Object.entries({ desktop: { width: 1440, height: 1080 }, smallPhone: { width: 320, height: 740 } })) {
+      const context = await contextFor('104', viewport);
+      try {
+        const page = await context.newPage(); const errors = []; page.on('pageerror', error => errors.push(error.message));
+        await page.goto(base);
+        await page.getByRole('link', { name: 'Open Sentry controls →', exact: true }).click();
+        await complete(page);
+        assert.equal(new URL(page.url()).pathname, '/systems/sentry');
+        assert.equal(await page.locator('h1').innerText(), 'Sentry controls');
+        assert.equal(await page.locator('#resources').isVisible(), false);
+        assert.equal(await page.locator('#command-grid .command-button').count(), 3);
+        assert.equal(await page.locator('#command-output .system-report h3').innerText(), 'Sentry');
+        assert.equal(await page.locator('#command-system-field').isVisible(), false);
+        assert.equal(await page.locator('#operation-grid').isVisible(), false, 'Administrative actions start collapsed');
+        assert.equal(await page.locator('#system-chat').getAttribute('href'), 'https://t.me/BMESS_ii_bot');
+        await command(page, /What recording evidence is available/).click(); await complete(page);
+        assert.match(await page.locator('#command-output').innerText(), /does not record a human confirmation/);
+        await command(page, /What setup checks are recorded/).click(); await complete(page);
+        assert.equal(await page.locator('#command-output .system-report h3').innerText(), 'Sentry');
+        const before = await readState(page, 'sentry');
+        await page.locator('#system-operations summary').click();
+        await page.locator('#operation-grid').getByRole('button', { name: /Begin teardown/ }).click();
+        await page.locator('#command-confirm').waitFor({ state: 'visible' });
+        assert.match(await page.locator('#confirm-title').innerText(), /Sentry/);
+        await page.locator('#confirm-cancel').click();
+        assert.equal((await readState(page, 'sentry')).revision, before.revision, 'System-page cancellation must not change the case');
+        await page.locator('#system-operations summary').click();
+        await page.getByRole('link', { name: 'Ranger', exact: true }).click(); await complete(page);
+        assert.equal(await page.locator('h1').innerText(), 'Ranger controls');
+        assert.equal(await page.locator('#command-output .system-report h3').innerText(), 'Ranger');
+        assert.equal(await page.locator('#command-output .system-report').count(), 1);
+        assert.equal(await page.locator('#system-chat').getAttribute('href'), 'https://t.me/BmessIII_Bot');
+        await page.reload(); await complete(page);
+        assert.equal(await page.locator('#command-output .system-report h3').innerText(), 'Ranger', 'Reload preserves the system route');
+        await page.locator('#refresh').click(); await complete(page);
+        assert.equal(await page.locator('#command-output .system-report h3').innerText(), 'Ranger', 'Refresh updates the selected report');
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+        assert.deepEqual(axe.violations.map(v => ({ id: v.id, targets: v.nodes.map(n => n.target) })), [], 'System-page accessibility');
+        await page.screenshot({ path: `${output}/screenshots/${name}-system-page.png`, fullPage: true });
+        const failConnection = async route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'watchtower_connection_failed' }) });
+        await context.route(base + '/api/watchtower', failConnection);
+        await page.locator('#command-reconnect').click();
+        await page.waitForFunction(() => document.getElementById('command-message').textContent.includes('could not be reached'));
+        assert.equal(await page.locator('#command-output').isVisible(), false, 'Failed reconnection clears previous results');
+        await context.unroute(base + '/api/watchtower', failConnection);
+        await page.locator('#command-reconnect').click(); await complete(page);
+        await page.locator('#logout').click(); await page.locator('#signin').waitFor({ state: 'visible' });
+        assert.equal(await page.locator('#command-panel').isVisible(), false);
+        assert.equal(await page.locator('#system-workspace').isVisible(), false);
+        assert.equal(await page.locator('#command-output').innerText(), '');
+        assert.deepEqual(errors, []);
+        results.push({ systemPageViewport: name, cardNavigation: 'pass', actualPresetReports: 'pass', systemSwitchAndReload: 'pass', selectedReportRefresh: 'pass', simulatedDisconnectClearsResultsAndReconnects: 'pass', administrativeCancelNoMutation: 'pass', logoutClearsSystemData: 'pass', accessibilityViolations: 0, pageErrors: errors });
+      } finally { await context.close(); }
+    }
+    const stationPageContext = await contextFor('102', { width: 390, height: 844 });
+    try {
+      const page = await stationPageContext.newPage();
+      await page.goto(base + '/systems/sentry'); await complete(page);
+      assert.equal(await page.locator('#system-tabs a').count(), 1);
+      assert.equal(await page.locator('#operation-grid .command-button').count(), 0);
+      assert.equal(await page.locator('#system-operations').isVisible(), false);
+      await page.goto(base + '/systems/argus');
+      await page.getByRole('heading', { name: 'System not assigned', exact: true }).waitFor();
+      assert.equal(await page.locator('#command-panel').isVisible(), false);
+      assert.equal(await page.locator('#system-workspace').isVisible(), false);
+      const denied = await page.evaluate(async () => (await fetch('/api/watchtower/actions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: 'system_status', system: 'argus' }) })).status);
+      assert.equal(denied, 403);
+      results.push({ systemPageStationScope: 'pass', outOfScopeDeepLinkHidden: 'pass', outOfScopeApiDenied: 'pass' });
+    } finally { await stationPageContext.close(); }
     return results;
   } finally { lines.close(); child.stdin.end('stop\n'); await ended; }
 }

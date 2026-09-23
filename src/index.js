@@ -2,7 +2,7 @@ import { HttpError, LOGIN_COOKIE, SESSION_COOKIE, settings, cookie, setCookie, s
 import { LINKS, unavailableSystems, observedSystems } from './catalog.js';
 import { watchtower } from './watchtower.js';
 
-const VERSION = '0.2.4';
+const VERSION = '0.3.0';
 const PUBLIC_ASSETS = new Set(['/', '/index.html', '/app.js', '/watchtower-panel.js', '/telegram-login.js', '/style.css', '/favicon.svg']);
 const CSP = "default-src 'none'; script-src 'self' https://oauth.telegram.org; style-src 'self'; img-src 'self' data:; connect-src 'self' https://oauth.telegram.org; frame-src https://oauth.telegram.org; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 
@@ -85,6 +85,11 @@ async function route(request, env, verifyIdentity, bridgeTransport) {
     await requireUser(request, config);
     if (!['GET', 'HEAD'].includes(request.method)) throw new HttpError(405, 'method_not_allowed');
     return env.ASSETS.fetch(request);
+  }
+  // System pages share the public sign-in shell. Every report and command
+  // still requires the existing server session, role and system checks.
+  if (/^\/systems\/(argus|sentry|ranger)\/?$/.test(path) && ['GET', 'HEAD'].includes(request.method)) {
+    return env.ASSETS.fetch(new Request(new URL('/', url), request));
   }
   if (PUBLIC_ASSETS.has(path) && ['GET', 'HEAD'].includes(request.method)) return env.ASSETS.fetch(request);
   throw new HttpError(404, 'not_found');

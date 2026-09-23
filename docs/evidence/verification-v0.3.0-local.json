@@ -1,0 +1,24 @@
+{
+  "recordedAt": "2026-09-23T15:33:01.077343+00:00",
+  "appVersion": "0.3.0",
+  "releaseStatus": "LOCAL ONLY - owner explicitly prohibited push/deployment",
+  "npm test": {
+    "passed": 27,
+    "failed": 0,
+    "exitCode": 0
+  },
+  "npm run build": {
+    "exitCode": 0,
+    "dryRunOnly": true,
+    "originalGuideHashChecked": true
+  },
+  "npm run test:browser": {
+    "exitCode": 0,
+    "evidence": "browser-v0.3.0-local.json",
+    "usesSyntheticIdentitiesAndDisposableDatabase": true,
+    "physicalDeviceTest": false
+  },
+  "sourceReview": "completed; role/scope refresh and stale reconnect results corrected",
+  "productionChanges": false,
+  "newAgentQuestionTransportConnected": false
+}
