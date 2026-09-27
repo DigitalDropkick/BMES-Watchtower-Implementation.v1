@@ -29,7 +29,7 @@ def main():
                  "recovery/bounded_process.py", "recovery/openclaw_gateway.mjs",
                  "recovery/config/diagnostic-disabled.json", "recovery/deploy/verify_release.py")]
     contents = {name: (root / name).read_bytes() for name in names}
-    for name in ["recovery/config/disabled.json", "recovery/config/worker-disabled.json", "recovery/config/diagnostic-disabled.json"]:
+    for name in ["recovery/config/disabled.json", "recovery/config/worker-disabled.json", "recovery/config/diagnostic-disabled.json", "recovery/config/connection-disabled.json"]:
         if name in contents and json.loads(contents[name])["mode"] != "disabled":
             raise SystemExit("Release configuration must be disabled")
     manifest = {"commit": commit, "mode": "disabled", "target": args.target, "files":

@@ -1,0 +1,16 @@
+{
+  "mode": "disabled",
+  "system": "sentry-ser5",
+  "deployment": "CONNECTION-TEST-20260927",
+  "controller_policy": null,
+  "agent_id": "main",
+  "session_key": "agent:main:subagent:bmes-recovery-diagnostics",
+  "connection_test_only": true,
+  "connection_test_approved": false,
+  "scoped_access_verified": false,
+  "session_policy_verified": false,
+  "harness_verified": false,
+  "repairs_paused": true,
+  "allowed_actions": [],
+  "notification_routes": []
+}

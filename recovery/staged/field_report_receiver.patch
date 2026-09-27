@@ -1,0 +1,99 @@
+--- a/field_report_receiver.py
++++ b/field_report_receiver.py
+@@ -3,0 +4 @@
++import blue_field_evidence as evidence
+@@ -104,68 +105 @@
+-    issues = []
+-
+-    agent = payload.get(
+-        "agent",
+-        {},
+-    )
+-
+-    if not agent.get(
+-        "process_alive"
+-    ):
+-        issues.append(
+-            "Agent DVR process not running"
+-        )
+-
+-    if not agent.get(
+-        "http_ok"
+-    ):
+-        issues.append(
+-            "Agent DVR HTTP unavailable"
+-        )
+-
+-    storage = payload.get(
+-        "storage",
+-        {},
+-    )
+-
+-    free_percent = storage.get(
+-        "free_percent"
+-    )
+-
+-    if (
+-        free_percent is not None
+-        and free_percent < 10
+-    ):
+-        issues.append(
+-            "disk space below threshold"
+-        )
+-
+-    cameras = payload.get(
+-        "cameras",
+-        [],
+-    )
+-
+-    if len(cameras) < 4:
+-        issues.append(
+-            "fewer than four configured cameras"
+-        )
+-
+-    for camera in cameras:
+-        if (
+-            camera.get(
+-                "recording_enabled"
+-            )
+-            and not camera.get(
+-                "recording_fresh"
+-            )
+-        ):
+-            issues.append(
+-                f"{camera.get('name', 'camera')} "
+-                "recording stale"
+-            )
+-
+-    return (
+-        "healthy"
+-        if not issues
+-        else "degraded",
+-        issues,
+-    )
++    return evidence.evaluate(payload)
+@@ -343,0 +278,4 @@
++        if not isinstance(payload, dict):
++            self.reply(400, {"ok": False, "error": "invalid_payload_type"})
++            return
++
+@@ -379 +317 @@
+-            if skew > MAX_CLOCK_SKEW:
++            if skew > MAX_CLOCK_SKEW or (observed - now).total_seconds() > evidence.MAX_FUTURE_SECONDS:
+@@ -415,0 +354,16 @@
++            conn.execute("BEGIN IMMEDIATE")
++            previous = conn.execute(
++                "SELECT observed_at FROM blue_field_current WHERE system_id=?",
++                (system,),
++            ).fetchone()
++            if previous:
++                try:
++                    previous_time = evidence.parsed(previous[0])
++                except (ValueError, TypeError, OverflowError):
++                    previous_time = None
++                # Permit recovery from a pre-patch future timestamp.
++                if (previous_time is not None
++                        and (previous_time - now).total_seconds() <= evidence.MAX_FUTURE_SECONDS
++                        and observed <= previous_time):
++                    self.reply(409, {"ok": False, "error": "report_not_newer"})
++                    return

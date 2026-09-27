@@ -47,6 +47,11 @@ def execute(job, config, state, emit, transport=lines, clock=time.time):
                     if saved:
                         emit(json.loads(saved))
                 return prior[3]
+            # The connection pilot has one durable invocation budget, including
+            # a completed prior run. New identifiers cannot replenish that budget.
+            if job["kind"] == "connection_test" and db.execute("SELECT 1 FROM runs").fetchone():
+                db.rollback()
+                return "blocked"
             # Uncertain earlier runs fence this session until an operator audits it.
             if db.execute("SELECT 1 FROM runs WHERE outcome='unknown'").fetchone():
                 db.rollback()
@@ -101,11 +106,15 @@ def main():
         config = json.loads(Path(args.config).read_text())
         # Disabled entrypoint does not even wait on stdin.
         if config.get("mode") != "pilot" or RELEASE_DISABLED.exists() or (Path(args.state) / "DISABLED").exists():
+            print(canonical({"type": "handshake", "protocol": "bmes-diagnostic-v1", "disabled": True}), flush=True)
             return 0
         raw = sys.stdin.buffer.read(4097)
         if len(raw) > 4096:
             return 1
         job = json.loads(raw)
+        if job == {"type": "handshake", "protocol": "bmes-diagnostic-v1"}:
+            print(canonical({"type": "handshake", "protocol": "bmes-diagnostic-v1", "disabled": False}), flush=True)
+            return 0
         outcome = execute(job, config, args.state, lambda item: print(canonical(item), flush=True))
         return 0 if outcome == "success" else 1
     except Exception:

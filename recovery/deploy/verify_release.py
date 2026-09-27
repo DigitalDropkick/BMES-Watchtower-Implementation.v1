@@ -14,7 +14,7 @@ def main():
             raise ValueError("invalid manifest path")
         if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
             raise ValueError("source hash mismatch")
-        if name in ("recovery/config/disabled.json", "recovery/config/worker-disabled.json", "recovery/config/diagnostic-disabled.json"):
+        if name in ("recovery/config/disabled.json", "recovery/config/worker-disabled.json", "recovery/config/diagnostic-disabled.json", "recovery/config/connection-disabled.json"):
             if json.loads((root / name).read_text()).get("mode") != "disabled":
                 raise ValueError("release enabled unexpectedly")
     if not (root / "DISABLED").exists():
