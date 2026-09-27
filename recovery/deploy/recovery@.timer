@@ -1,0 +1,12 @@
+[Unit]
+Description=Sentry recovery role %i schedule (install only after pilot approval)
+
+[Timer]
+OnBootSec=15
+OnUnitInactiveSec=5
+AccuracySec=1
+Persistent=false
+Unit=recovery@%i.service
+
+[Install]
+WantedBy=timers.target

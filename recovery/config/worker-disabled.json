@@ -1,0 +1,10 @@
+{
+  "mode": "disabled",
+  "approval": false,
+  "system": "sentry-ser5",
+  "deployment": "UNCONFIRMED",
+  "allowed_actions": [],
+  "repairable_faults": [],
+  "controller_policy": null,
+  "cooldown_seconds": 3600
+}

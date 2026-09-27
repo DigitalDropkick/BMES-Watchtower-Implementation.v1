@@ -1,0 +1,21 @@
+[Unit]
+Description=Sentry recovery role %i (new isolated coordinator)
+After=network-online.target
+ConditionPathExists=!%h/bmes-recovery/state/DISABLED
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/bmes-recovery/current
+ExecStart=/usr/bin/python3 -B -m recovery.cli --config %h/bmes-recovery/config.json --state %h/bmes-recovery/state %i
+TimeoutStartSec=20
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/bmes-recovery/state
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=128M
+CPUQuota=10%
+StandardOutput=null
+StandardError=journal
