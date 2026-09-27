@@ -1,5 +1,8 @@
 # Phase 1.1 handoff — Rook — September 27, 2026
 
+Historical Phase 1.1 report. Current work and deployed state:
+[PHASE2-HANDOFF.md](PHASE2-HANDOFF.md).
+
 **Local implementation complete; all live components remain disabled. No phase 1.1
 files have been installed remotely. No live agent, repair, message, production incident
 acknowledgment/consumption, service restart, access change or Git push occurred.**

@@ -1,5 +1,8 @@
 # Phase 1.1 integration and minimal live pilot
 
+Historical design/baseline. Phase 2 scoped access, disabled deployment and session
+authorization results are in [PHASE2-HANDOFF.md](PHASE2-HANDOFF.md).
+
 Owner: Rook. Date: 2026-09-27. Status: **implemented locally; PROPOSED and inactive**.
 This is a future operator runbook, not authorization to run a live pilot. No live agent,
 notification, repair, service restart, permission/access change or deployment was run.

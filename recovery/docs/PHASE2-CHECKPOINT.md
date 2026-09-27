@@ -1,54 +1,45 @@
-# Phase 2 controlled connection pilot
+# Phase 2 checkpoint — 2026-09-27 — Vega
 
-Owner: Vega. Authorization: `/home/astro/Desktop/phase2.md`, 2026-09-27.
-Starting release: `6ff8d53`; worktree clean before this phase.
+Authorization: `/home/astro/Desktop/phase2.md`. Worktree:
+`/home/astro/Projects/bmes-recovery-20260927`; branch `pilot/sentry-phase2-20260927`.
+Started clean at `6ff8d53`. Original checkout remains untouched at `9103560`.
 
-## Scope and safety ledger
+**Independent authorized work complete. Model invocation blocked. Everything new DISABLED.**
 
-- Watchtower and Sentry only. Scoped runtime host trust, diagnostic-only SSH access,
-  exact relay permission, protected new deployment paths, and one isolated session
-  are authorized after the documented ownership and interface checks.
-- At most one live model invocation, only after all safety properties are established.
-  A timeout or uncertain invocation is never automatically retried.
-- No repairs, production service restarts, camera/storage/network changes, staff
-  command changes, Telegram or other notifications, production incident writes,
-  other client systems, pushes, or publishing.
-- Repair worker stays disabled, action allowlists and notification routes empty,
-  repairs paused, and automatic timers uninstalled.
-- Synthetic connection state is separate from production monitoring and real-evidence
-  pilot state. The existing `pilot-diagnose` baseline gate must remain intact.
-- Recording evidence discovery and local compatibility work continue independently;
-  reporter/receiver changes are staged only.
+- Implemented separate one-shot synthetic connection path, disabled handshake,
+  protected installer, staged evidence compatibility and tests in `981e42f`.
+- Excluded staged evidence and fixtures from deployment in `d5b84d4`;
+  this is the installed source revision (33 coordinator / 6 diagnostic source files).
+- Verified Sentry host trust, created dedicated diagnostic key only on Watchtower,
+  appended one restricted forced-command public-key grant on Sentry. Existing entries
+  preserved; no private key export, sudoers change or Gateway permission expansion.
+- Installed new disabled components at the Phase 1.1 paths, with root-owned code/config,
+  empty action/notification routes, paused repairs and no timers.
+- Actual dispatcher runtime authenticated to installed relay: PASS, 1.942 seconds.
+- Installed SDK authenticated to actual Gateway 2026.9.3; actual agent ID `main`.
+  Session creation rejected: `FORBIDDEN: missing scope: operator.admin`.
+  Targeted metadata lookup returned no diagnostic session. No session patch or agent call.
+- Live model invocations: **0**. UUID, harness, empty effective tools and no-delivery
+  session gates remain unverified. Do not expand scopes or assert approval booleans.
+  User reports broadly briefing onboard model; that does not resolve the Gateway gate.
+- State directories contain only DISABLED/PAUSE_REPAIRS; no incident/diagnostic ledger
+  or one-shot invocation reservation. Historical releases still intact and disabled.
+- Validation: 118 Python, 9 Gateway adapter and 27 application tests passed; compilation,
+  diff checks, disabled package rehearsals and receiver patch application passed.
+- Recording discovery and local compatibility complete within scope. No reporter found
+  in bounded roots; real recorder cwd is `/home/bmess-ii/agentdvr`. Staged reporter
+  adapter does not collect measurements. No evidence change deployed or footage read.
+- Final production source/config hashes unchanged. Recorder PID/start, tamper/proxy
+  and Watchtower services unchanged. Alert listener alone changed active to inactive;
+  journal records completed stop at 17:04:04 EDT. This work issued no stop/restart;
+  initiating actor unverified. Do not silently restart it.
 
-## Progress
+Resume: [PHASE2-HANDOFF.md](PHASE2-HANDOFF.md), [PHASE2-RESULTS.json](PHASE2-RESULTS.json),
+[PHASE2-ROLLBACK.md](PHASE2-ROLLBACK.md). Private sanitized audit artifacts:
+`.local/phase2/`; archives `.local/releases/phase2/`. No push/merge, repair, notification,
+production incident write or credential export. Desktop Phase-2 packet is redacted.
 
-- Read Phase 2 authorization, current integration runbook, checkpoint, and relay code.
-- Confirmed operator SSH identities on both hosts and existing noninteractive sudo.
-- Live model invocation count: **0**.
-- Captured service/source/ownership baselines; previous disabled release hashes match.
-- Actual installed SDK authenticated to Gateway 2026.9.3; roster identifies `main`.
-  The original ordinary session key cannot accept inherited deny-all policy: installed
-  `sessions-patch-DHzI2Fqw.mjs:123` restricts it to subagent/acp keys. A dedicated
-  subagent-key creation request with read-only permissions and no initial message
-  returned `FORBIDDEN: missing scope: operator.admin`. A subsequent metadata read confirms no diagnostic session
-  exists. Do not invoke the model or expand Gateway permissions to bypass this gate.
-- Verified Sentry ED25519 fingerprint through trusted operator SSH, then installed
-  only `/opt/ddk-watchtower/bmes-recovery/ssh/known_hosts` with that key. New parent
-  directories are root-owned, mode 0750, runtime group; known-hosts mode 0640.
-- Runtime `ddk-watchtower` now verifies Sentry's host identity, but existing key
-  authentication returns `Permission denied (publickey)`. A dedicated forced-command
-  key is therefore required within the Phase 2 authorization.
-- Dedicated ED25519 diagnostic key generated only on Watchtower. Private material
-  never left that host. No Sentry authorized-key rule has been added yet.
-- Local distinct connection-test contract, one-shot durable reservation, disabled
-  relay handshake, protected staging installer, and tests implemented. Receiver
-  round-trip tests confirm no schema change is needed; the prior receiver patch and
-  a transport-free reporter contract adapter are staged without deployment.
-- Bounded reporter search found no candidate in the inspected Sentry script/unit
-  roots. Legacy scripts refer to absent `/opt/AgentDVR`; the real process working
-  directory is `/home/bmess-ii/agentdvr`. No video was opened or decoded.
-- Next: finish disabled staging and authenticated relay handshake; independently
-  complete evidence discovery/compatibility work. No session/UUID/harness safety
-  claim and no model invocation are authorized while the Gateway gate remains unmet.
-
-Update this file after every material remote change and before the live invocation.
+Next dependent step: authorized operator must establish isolated diagnostic session,
+without permanently broadening dispatcher permissions. The single permitted synthetic
+invocation remains unused. Real-evidence pilot still needs actual collector integration,
+approved deployment/inventory/storage and fresh independent recording proof.

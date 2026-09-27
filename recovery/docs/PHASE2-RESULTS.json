@@ -1,0 +1,201 @@
+{
+  "phase": 2,
+  "date": "2026-09-27",
+  "author": "Vega",
+  "recorded_utc": "2026-09-27T22:00:21.155711+00:00",
+  "branch": "pilot/sentry-phase2-20260927",
+  "base_commit": "6ff8d53",
+  "implementation_commit": "981e42f112e63d1360588fd47d316e784f35fcd2",
+  "deployed_commit": "d5b84d43bc1f699aeae10e7238123771d311f839",
+  "overall_model_connection_test": "BLOCKED_BEFORE_INVOCATION",
+  "runtime_relay_handshake": {
+    "status": "PASS",
+    "elapsed_seconds": 1.942,
+    "authenticated": true,
+    "disabled": true
+  },
+  "gateway_preflight": {
+    "authenticated": true,
+    "package_version": "2026.9.3",
+    "server_version": "2026.9.3",
+    "agent_id": "main",
+    "session_created": false,
+    "session_create_error_code": "FORBIDDEN",
+    "session_create_error_message": "missing scope: operator.admin",
+    "scopes_requested": [
+      "operator.read",
+      "operator.write"
+    ],
+    "creation_requests_rejected": 2,
+    "session_patch_requests": 0,
+    "model_invocations": 0,
+    "session_uuid": null,
+    "harness_verified": false,
+    "effective_tools_verified": false,
+    "external_delivery_policy_verified": false
+  },
+  "checks": {
+    "sentry": {
+      "source_config_hashes_unchanged": true,
+      "historical_release_unchanged": true,
+      "service_parity": {
+        "agentdvr.service": true,
+        "bmess-alert-listener.service": false,
+        "bmess-tamper-alert.service": true,
+        "cam-proxy.service": true
+      },
+      "new_disabled_release": {
+        "all_hashes_match": true,
+        "allowed_actions": [],
+        "caller_cannot_write": true,
+        "commit": "d5b84d43bc1f699aeae10e7238123771d311f839",
+        "config_mode": "disabled",
+        "escalation_routes": [],
+        "files": 6,
+        "grant_count": 1,
+        "grant_restrict": true,
+        "primary_routes": [],
+        "release_disabled": true,
+        "repairs_paused": true,
+        "session_approved": false,
+        "state_files": [
+          "DISABLED",
+          "PAUSE_REPAIRS"
+        ]
+      }
+    },
+    "watchtower": {
+      "source_config_hashes_unchanged": true,
+      "historical_release_unchanged": true,
+      "service_parity": {
+        "bmes-controls-bridge.service": true,
+        "caddy.service": true,
+        "ddk-watchtower-field-receiver.service": true,
+        "ddk-watchtower-heartbeat.service": true,
+        "ddk-watchtower-telegram-control.service": true,
+        "ddk-watchtower.timer": true
+      },
+      "new_disabled_release": {
+        "all_hashes_match": true,
+        "allowed_actions": [],
+        "commit": "d5b84d43bc1f699aeae10e7238123771d311f839",
+        "config_mode": "disabled",
+        "connection_state_files": [
+          "DISABLED",
+          "PAUSE_REPAIRS"
+        ],
+        "connection_test_mode": "disabled",
+        "escalation_routes": [],
+        "files": 33,
+        "primary_routes": [],
+        "release_disabled": true,
+        "repairs_paused": true,
+        "state_files": [
+          "DISABLED",
+          "PAUSE_REPAIRS"
+        ]
+      }
+    }
+  },
+  "service_exception": {
+    "unit": "bmess-alert-listener.service",
+    "before": "active",
+    "after": "inactive",
+    "stopped_at": "2026-09-27T17:04:04-04:00",
+    "journal_stop_result": "done",
+    "initiator": "unverified",
+    "task_issued_service_stop_or_restart": false
+  },
+  "tests": {
+    "python": {
+      "passed": 118
+    },
+    "gateway_adapter": {
+      "passed": 9,
+      "isolated": true
+    },
+    "application": {
+      "passed": 27
+    },
+    "compilation": "PASS",
+    "diff_whitespace": "PASS",
+    "receiver_patch_application": "PASS",
+    "disabled_package_rehearsals": 2
+  },
+  "archives": [
+    {
+      "target": "coordinator",
+      "archive_sha256": "a1cd2fd45c4b9060781795b0b4d08a01e6b24c08294c23661afad68e3f0d9f75",
+      "commit": "d5b84d43bc1f699aeae10e7238123771d311f839",
+      "files": 33,
+      "verified": {
+        "verified_files": 33,
+        "commit": "d5b84d43bc1f699aeae10e7238123771d311f839",
+        "mode": "disabled"
+      },
+      "disabled_output": {
+        "model_invocations_requested": 0,
+        "status": "disabled"
+      },
+      "state_created": false,
+      "staged_evidence_shipped": false
+    },
+    {
+      "target": "diagnostic",
+      "archive_sha256": "60a06cff3b0343f97964faef221029e2e223db786ba90c80e69fb26dc6197b3a",
+      "commit": "d5b84d43bc1f699aeae10e7238123771d311f839",
+      "files": 6,
+      "verified": {
+        "verified_files": 6,
+        "commit": "d5b84d43bc1f699aeae10e7238123771d311f839",
+        "mode": "disabled"
+      },
+      "disabled_output": {
+        "disabled": true,
+        "protocol": "bmes-diagnostic-v1",
+        "type": "handshake"
+      },
+      "state_created": false,
+      "staged_evidence_shipped": false
+    }
+  ],
+  "access": {
+    "dedicated_private_key_generated_on_watchtower": true,
+    "private_key_exported": false,
+    "sentry_public_key_entries_added": 1,
+    "existing_public_key_entries_preserved": true,
+    "forced_command": true,
+    "source_restricted": true,
+    "forwarding_restricted": true,
+    "sudoers_changes": false,
+    "gateway_scope_changes": false,
+    "revocation_performed": false,
+    "rollback_document": "PHASE2-ROLLBACK.md"
+  },
+  "recording_evidence": {
+    "discovery": "bounded_read_only",
+    "reporter_located": false,
+    "collector_implemented": false,
+    "contract_adapter_staged": true,
+    "receiver_patch_staged": true,
+    "receiver_schema_change_needed": false,
+    "production_evidence_changes_deployed": false,
+    "footage_read": false,
+    "live_growth_playback_proved": false,
+    "recovery_proved": false
+  },
+  "operations": {
+    "repairs_performed": 0,
+    "notifications_sent": 0,
+    "production_incidents_consumed_or_acknowledged": 0,
+    "new_timers_installed": 0,
+    "git_pushed": false,
+    "other_client_systems_modified": false
+  },
+  "remaining_gates": [
+    "Authorized isolated-session provisioning and policy verification",
+    "One bounded synthetic model test",
+    "Actual collector and approved evidence bindings before real-evidence pilot",
+    "Separate maintenance authorization for evidence deployment"
+  ]
+}
