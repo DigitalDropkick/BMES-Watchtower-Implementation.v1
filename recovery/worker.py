@@ -28,6 +28,8 @@ def execute(request, config, state, runner=subprocess.run, clock=time.time):
     # Before opening a ledger, reading credentials, or spawning any child.
     if config.get("mode") != "pilot" or (state / "DISABLED").exists() or RELEASE_DISABLED.exists():
         return {**answer, "outcome": "disabled"}
+    if config.get("repairs_paused", False) or (state / "PAUSE_REPAIRS").exists():
+        return {**answer, "outcome": "paused"}
     if config.get("approval") is not True or config.get("system") != "sentry-ser5":
         return answer
     try:
@@ -69,7 +71,8 @@ def execute(request, config, state, runner=subprocess.run, clock=time.time):
                 return answer
             db.execute("INSERT INTO jobs VALUES (?,?,?,'unknown')", (request["id"], digest, now))
             db.commit()  # Must survive process death BEFORE invoking systemctl.
-            if (state / "DISABLED").exists() or RELEASE_DISABLED.exists() or clock() >= min(request["expires"], request["deadline"]):
+            if ((state / "DISABLED").exists() or RELEASE_DISABLED.exists() or (state / "PAUSE_REPAIRS").exists()
+                    or config.get("repairs_paused", False) or clock() >= min(request["expires"], request["deadline"])):
                 return answer
             result = runner(COMMANDS[action], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL, timeout=min(10, request["expires"] - clock()), check=False)

@@ -1,0 +1,10 @@
+{
+  "policy_status": "PROPOSED",
+  "active": false,
+  "staff_alias_proposals": {
+    "sale off": "sale over"
+  },
+  "staff_alias_interpretation": "Keep recording and keep motion paging paused while packing; arm only on away.",
+  "critical_fault_candidates": [],
+  "notes": "Decision record only. No runtime code reads this file or changes staff behavior. Exact alias, critical conditions, inventory, budgets and recipients require owner approval."
+}

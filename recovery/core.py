@@ -73,16 +73,35 @@ class Policy:
             raise ValueError("action not implemented")
         if d.get("default_action") is not None and d["default_action"] not in d["allowed_actions"]:
             raise ValueError("default action must be explicitly allowed")
+        for key in ("diagnostics_enabled", "repairs_paused"):
+            if type(d.get(key, False)) is not bool:
+                raise ValueError("invalid switch: " + key)
+        if not number(d.get("diagnostic_seconds", 60)) or not 5 <= d.get("diagnostic_seconds", 60) <= 90:
+            raise ValueError("invalid diagnostic timeout")
+        if not isinstance(d.get("critical_faults", []), list):
+            raise ValueError("invalid critical faults")
+        for value in d.get("critical_faults", []):
+            identifier(value)
+        if d.get("diagnostic_agent") is not None:
+            identifier(d["diagnostic_agent"])
         if d["mode"] == "pilot":
             approval = d.get("pilot_approval")
             required = {"policy", "maintenance_window", "worker", "recording_inventory",
                         "notification_recipients", "notification_delivery", "adapter_contract"}
+            if d.get("pilot_kind") == "diagnostic":
+                required = {"policy", "recording_inventory", "adapter_contract", "scoped_runtime_access", "independent_evidence"}
+                if not d.get("repairs_paused") or d["allowed_actions"] or d["default_action"] is not None:
+                    raise ValueError("diagnostic pilot must prohibit repairs")
+            elif d.get("pilot_kind", "recovery") != "recovery":
+                raise ValueError("unknown pilot kind")
             if d.get("policy_status") != "APPROVED" or d["deployment"] == "UNCONFIRMED":
                 raise ValueError("pilot requires approved policy and deployment")
             if not isinstance(approval, dict) or any(approval.get(k) is not True for k in required):
                 raise ValueError("pilot acceptance gates incomplete")
-            if not d["operators"] or not d["primary_routes"] or not d["escalation_routes"]:
+            if not d["operators"] or (d.get("pilot_kind") != "diagnostic" and (not d["primary_routes"] or not d["escalation_routes"])):
                 raise ValueError("pilot operator and notification routes required")
+            if not d.get("diagnostics_enabled") or not d.get("diagnostic_agent") or approval.get("diagnostic_contract") is not True:
+                raise ValueError("pilot requires bounded agent diagnostics")
 
     def __getitem__(self, key):
         return self.data[key]
@@ -130,6 +149,10 @@ CREATE TABLE IF NOT EXISTS audit (
  sequence INTEGER PRIMARY KEY, incident TEXT, at REAL NOT NULL,
  event TEXT NOT NULL, detail TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS diagnostics (
+ job TEXT PRIMARY KEY REFERENCES jobs(id), run_id TEXT NOT NULL,
+ session_key TEXT NOT NULL, accepted REAL, result TEXT, snapshot TEXT
+);
 CREATE TRIGGER IF NOT EXISTS immutable_audit_update BEFORE UPDATE ON audit
  BEGIN SELECT RAISE(ABORT, 'append-only audit'); END;
 CREATE TRIGGER IF NOT EXISTS immutable_audit_delete BEFORE DELETE ON audit
@@ -142,6 +165,17 @@ class Engine:
         self.root, self.policy, self.clock = Path(state_dir), policy, clock
         self.database = self.root / "recovery.sqlite3"
         self.kill_file = self.root / "DISABLED"
+        self.pause_file = self.root / "PAUSE_REPAIRS"
+
+    @property
+    def repairs_paused(self):
+        return self.policy.data.get("repairs_paused", False) or self.pause_file.exists()
+
+    def pause_repairs(self):
+        """Fail-safe local control; does not disable tracking or alter policy."""
+        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        fd = os.open(self.pause_file, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+        os.close(fd)
 
     @property
     def enabled(self):
@@ -162,7 +196,18 @@ class Engine:
         db.row_factory = sqlite3.Row
         try:
             db.execute("PRAGMA foreign_keys=ON")
-            db.execute("PRAGMA journal_mode=WAL")
+            # First startup can race another role while SQLite switches journal
+            # modes; that PRAGMA can report BUSY without honoring busy_timeout.
+            # Retry only this initialization lock, with an absolute local bound.
+            init_deadline = time.monotonic() + 2
+            while True:
+                try:
+                    db.execute("PRAGMA journal_mode=WAL")
+                    break
+                except sqlite3.OperationalError as error:
+                    if "locked" not in str(error) or time.monotonic() >= init_deadline:
+                        raise
+                    time.sleep(0.01)
             db.execute("PRAGMA synchronous=FULL")
             db.executescript(SCHEMA)
             db.execute("BEGIN IMMEDIATE")
@@ -258,10 +303,12 @@ class Engine:
                            "VALUES (?,?,?,?,?,?,?,?,?,?,?,'open',?,?)",
                            (ident, fingerprint, event["tenant"], event["system"], event["deployment"],
                             event["component"], event["fault"], detected, deadline,
-                            detected + self.policy["ack_seconds"], self.policy.digest, now,
+                            0, self.policy.digest, now,
                             deadline + self.policy["reminder_seconds"]))
                 self.audit(db, ident, now, "opened", {"deadline": deadline})
                 self.notify(db, ident, now, "opened")
+                if event["fault"] in self.policy.data.get("critical_faults", []):
+                    self.escalate(db, self.incident(db, ident), now, "critical_condition")
             db.execute("INSERT INTO sources VALUES (?,?)", (event["source"], ident))
             return ident
 
@@ -316,7 +363,11 @@ class Engine:
         # Reason-specific audit/outbox keys prevent repeated sweeps creating noise.
         if not db.execute("SELECT 1 FROM audit WHERE incident=? AND event='escalated' AND detail=?",
                           (row["id"], canonical({"reason": reason}))).fetchone():
-            db.execute("UPDATE incidents SET state='escalated',escalation=? WHERE id=?", (reason, row["id"]))
+            # Only first escalation starts the human ownership timer. Detection,
+            # worker acceptance and message delivery are not human acknowledgment.
+            db.execute("UPDATE incidents SET state='escalated',escalation=?,ack_due=CASE "
+                       "WHEN escalation IS NULL THEN ? ELSE ack_due END WHERE id=?",
+                       (reason, now + self.policy["ack_seconds"], row["id"]))
             self.audit(db, row["id"], now, "escalated", {"reason": reason})
             self.notify(db, row["id"], now, "escalated:" + reason, True)
 
@@ -328,6 +379,8 @@ class Engine:
             now = self.now(db)
             for row in db.execute("SELECT * FROM incidents WHERE state NOT IN ('resolved','cancelled')").fetchall():
                 ident = row["id"]
+                if row["escalation"] and row["acknowledged"] is None and now >= row["ack_due"]:
+                    self.notify(db, ident, now, "ack_overdue", True)
                 if self.clock_fault(db):
                     self.escalate(db, row, now, "clock_untrusted")
                     db.execute("UPDATE jobs SET state='expired',outcome='clock_untrusted' WHERE incident=? "
@@ -336,15 +389,16 @@ class Engine:
                 if now >= row["deadline"]:
                     self.escalate(db, row, now, "deadline_expired")
                     db.execute("UPDATE jobs SET state='expired',outcome='deadline' WHERE incident=? "
-                               "AND state IN ('queued','leased')", (ident,))
+                               "AND state IN ('queued','leased') AND (kind!='verify' OR ?=0)", (ident, int(self.repairs_paused)))
                     if now >= row["next_reminder"]:
                         self.notify(db, ident, now, "overdue:" + str(int(row["next_reminder"])), True)
                         db.execute("UPDATE incidents SET next_reminder=? WHERE id=?",
                                    (now + self.policy["reminder_seconds"], ident))
                     continue
-                if row["acknowledged"] is None and now >= row["ack_due"]:
-                    self.notify(db, ident, now, "ack_overdue", True)
                 active = db.execute("SELECT * FROM jobs WHERE incident=? AND state IN ('queued','leased')", (ident,)).fetchone()
+                if active and active["kind"] == "repair" and active["state"] == "queued" and self.repairs_paused:
+                    db.execute("UPDATE jobs SET state='cancelled',outcome='repairs_paused' WHERE id=?", (active["id"],))
+                    active = None
                 if active and now >= active["expires"]:
                     db.execute("UPDATE jobs SET state='expired',outcome='unknown' WHERE id=?", (active["id"],))
                     self.audit(db, ident, now, "job_expired", {"job": active["id"], "kind": active["kind"]})
@@ -354,6 +408,19 @@ class Engine:
                         self.escalate(db, row, now, active["kind"] + "_unavailable")
                     continue
                 if active or row["state"] != "open" or now < row["next_action"]:
+                    continue
+                if self.policy.data.get("diagnostics_enabled"):
+                    diagnostic = db.execute("SELECT * FROM jobs WHERE incident=? AND kind='diagnose' ORDER BY rowid DESC LIMIT 1", (ident,)).fetchone()
+                    if not diagnostic:
+                        busy = db.execute("SELECT 1 FROM jobs WHERE kind='diagnose' AND state IN ('queued','leased')").fetchone()
+                        if not busy:
+                            self.queue_job(db, row, now, "diagnose", "investigate", self.policy.data["diagnostic_seconds"])
+                        continue
+                    if diagnostic["outcome"] != "success":
+                        self.escalate(db, row, now, "diagnostic_unavailable")
+                        continue
+                if self.repairs_paused:
+                    self.queue_job(db, row, now, "verify", "recording_evidence", self.policy["verification_seconds"], row["created"])
                     continue
                 if row["attempts"] >= self.policy["max_actions"]:
                     self.escalate(db, row, now, "action_budget_exhausted")
@@ -376,6 +443,19 @@ class Engine:
                     self.escalate(db, row, now, "system_action_budget_exhausted")
                     continue
                 self.queue_job(db, row, now, "repair", action, self.policy["job_seconds"])
+            # A repair pause must not blind independent verification after an
+            # escalation. The original deadline still escalates on time; a fresh
+            # read-only verification lease can establish later recovery.
+            if self.repairs_paused and not self.clock_fault(db):
+                for row in db.execute("SELECT * FROM incidents WHERE state='escalated'").fetchall():
+                    active = db.execute("SELECT * FROM jobs WHERE incident=? AND state IN ('queued','leased')", (row["id"],)).fetchone()
+                    if active and active["kind"] == "verify" and now >= active["expires"]:
+                        db.execute("UPDATE jobs SET state='expired',outcome='unknown' WHERE id=?", (active["id"],))
+                        self.audit(db, row["id"], now, "verification_window_expired", {"job": active["id"]})
+                        active = None
+                    if not active and now >= row["next_action"]:
+                        basis = db.execute("SELECT max(completed) FROM jobs WHERE incident=? AND kind='repair'", (row["id"],)).fetchone()[0]
+                        self.queue_job(db, row, now, "verify", "recording_evidence", self.policy["verification_seconds"], basis or row["created"])
             for notice in db.execute("SELECT * FROM notifications WHERE state='leased' AND lease_until<=?", (now,)).fetchall():
                 self.delivery_failed(db, notice, now)
             db.execute("INSERT OR REPLACE INTO meta VALUES ('last_sweep',?)", (str(now),))
@@ -384,21 +464,32 @@ class Engine:
         ident = str(uuid.uuid4())
         db.execute("INSERT INTO jobs(id,incident,kind,action,state,created,expires,basis) "
                    "VALUES (?,?,?,?,'queued',?,?,?)", (ident, row["id"], kind, action, now,
-                        min(row["deadline"], now + seconds), basis))
+                        now + seconds if kind == "verify" and self.repairs_paused else min(row["deadline"], now + seconds), basis))
         self.audit(db, row["id"], now, "job_queued", {"job": ident, "kind": kind})
+        if kind == "diagnose":
+            agent = self.policy.data.get("diagnostic_agent")
+            if not agent:
+                raise ValueError("diagnostic agent identity required")
+            # Dedicated pre-approved recovery session, never a staff session.
+            db.execute("INSERT INTO diagnostics(job,run_id,session_key) VALUES (?,?,?)",
+                       (ident, ident, "agent:" + agent + ":bmes-recovery-diagnostics"))
 
     def claim(self, kind):
-        if kind not in {"repair", "verify"}:
+        if kind not in {"repair", "verify", "diagnose"}:
             raise ValueError("invalid job kind")
         self.sweep()
         with self.transaction() as db:
             if db is None:
                 return None
             now = self.now(db)
+            monitor = kind == "verify" and self.repairs_paused
             row = db.execute("SELECT j.* FROM jobs j JOIN incidents i ON i.id=j.incident WHERE j.kind=? "
-                             "AND j.state='queued' AND j.expires>? AND i.deadline>? AND i.state='open' "
-                             "AND j.available<=? ORDER BY j.created,j.id LIMIT 1", (kind, now, now, now)).fetchone()
+                             "AND j.state='queued' AND j.expires>? AND (i.deadline>? OR ?) "
+                             "AND (i.state='open' OR (? AND i.state='escalated')) "
+                             "AND j.available<=? ORDER BY j.created,j.id LIMIT 1", (kind, now, now, monitor, monitor, now)).fetchone()
             if not row:
+                return None
+            if kind == "repair" and self.repairs_paused:
                 return None
             if kind == "repair" and row["action"] not in self.policy["allowed_actions"]:
                 raise PermissionError("action revoked")
@@ -412,6 +503,9 @@ class Engine:
             result.update(token=token, started=now, state="leased", deadline=incident["deadline"],
                           system=incident["system"], deployment=incident["deployment"],
                           component=incident["component"], fault=incident["fault"], policy=self.policy.digest)
+            if kind == "diagnose":
+                diagnostic = db.execute("SELECT run_id,session_key FROM diagnostics WHERE job=?", (row["id"],)).fetchone()
+                result.update(dict(diagnostic))
             return result
 
     def current_lease(self, job):
@@ -424,8 +518,10 @@ class Engine:
             now = self.now(db)
             row = db.execute("SELECT j.*,i.state AS incident_state,i.deadline FROM jobs j "
                              "JOIN incidents i ON i.id=j.incident WHERE j.id=?", (job["id"],)).fetchone()
-            return bool(not self.clock_fault(db) and row and row["state"] == "leased" and row["incident_state"] == "open"
-                        and row["token"] == job["token"] and now < min(row["expires"], row["deadline"]))
+            monitor = bool(row and row["kind"] == "verify" and self.repairs_paused)
+            return bool(not self.clock_fault(db) and row and not (row["kind"] == "repair" and self.repairs_paused)
+                        and row["state"] == "leased" and row["incident_state"] in ({"open", "escalated"} if monitor else {"open"})
+                        and row["token"] == job["token"] and now < (row["expires"] if monitor else min(row["expires"], row["deadline"])))
 
     def complete(self, job, outcome, evidence=None):
         """Agent success cannot resolve: only a distinct verification job can."""
@@ -441,7 +537,12 @@ class Engine:
             if not stored or stored["token"] != job.get("token"):
                 return False
             row = self.incident(db, stored["incident"])
-            if self.clock_fault(db) or stored["state"] != "leased" or row["state"] != "open" or now >= min(stored["expires"], row["deadline"]):
+            if stored["kind"] == "diagnose":
+                raise ValueError("diagnostics require validated structured completion")
+            monitor = stored["kind"] == "verify" and self.repairs_paused
+            if (self.clock_fault(db) or stored["state"] != "leased"
+                    or row["state"] not in ({"open", "escalated"} if monitor else {"open"})
+                    or now >= (stored["expires"] if monitor else min(stored["expires"], row["deadline"]))):
                 self.audit(db, row["id"], now, "late_result_rejected", {"job": stored["id"]})
                 return False
             if stored["kind"] == "verify" and outcome == "success":
@@ -471,11 +572,88 @@ class Engine:
                 db.execute("UPDATE notifications SET state='cancelled' WHERE incident=? AND state IN ('queued','leased')", (row["id"],))
                 self.audit(db, row["id"], now, "independently_verified", {"digest": evidence["digest"]})
                 self.notify(db, row["id"], now, "resolved")
+            elif self.repairs_paused:
+                db.execute("UPDATE incidents SET next_action=? WHERE id=?", (now + self.policy["retry_seconds"], row["id"]))
             elif row["attempts"] >= self.policy["max_actions"]:
                 self.escalate(db, row, now, "verification_failed")
             else:
                 db.execute("UPDATE incidents SET next_action=? WHERE id=?", (now + self.policy["retry_seconds"], row["id"]))
             return True
+
+    def diagnostic_accepted(self, job, receipt):
+        if job.get("kind") != "diagnose":
+            return False
+        if not self.current_lease(job):
+            return False
+        from .diagnostic_contract import validate_receipt
+        validate_receipt(job, receipt)
+        with self.transaction() as db:
+            if db is None:
+                return False
+            now = self.now(db)
+            current = db.execute("SELECT j.state,j.token,i.state AS incident_state FROM jobs j JOIN incidents i "
+                                 "ON i.id=j.incident WHERE j.id=?", (job["id"],)).fetchone()
+            if (current["state"] != "leased" or current["token"] != job["token"] or current["incident_state"] != "open"
+                    or now >= min(job["expires"], job["deadline"]) or self.clock_fault(db)):
+                return False
+            db.execute("UPDATE diagnostics SET accepted=COALESCE(accepted,?) WHERE job=?", (now, job["id"]))
+            self.audit(db, job["incident"], now, "diagnostic_accepted", {"job": job["id"], "run_id": job["run_id"]})
+            return True
+
+    def diagnostic_snapshot(self, job, snapshot):
+        from .diagnostic_contract import canonical, validate_snapshot
+        validate_snapshot(snapshot)
+        if not self.current_lease(job):
+            return False
+        with self.transaction() as db:
+            if db is None:
+                return False
+            stored_job = db.execute("SELECT j.*,i.state AS incident_state FROM jobs j JOIN incidents i "
+                                    "ON i.id=j.incident WHERE j.id=?", (job["id"],)).fetchone()
+            now = self.now(db)
+            if (not stored_job or stored_job["kind"] != "diagnose" or stored_job["state"] != "leased"
+                    or stored_job["incident_state"] != "open" or stored_job["token"] != job["token"]
+                    or now >= min(job["expires"], job["deadline"]) or self.clock_fault(db)):
+                return False
+            db.execute("UPDATE diagnostics SET snapshot=? WHERE job=? AND snapshot IS NULL", (canonical(snapshot), job["id"]))
+            stored = db.execute("SELECT snapshot FROM diagnostics WHERE job=?", (job["id"],)).fetchone()
+            return stored[0] == canonical(snapshot)
+
+    def diagnostic_complete(self, job, result):
+        from .diagnostic_contract import validate_result
+        if not self.enabled:
+            return False
+        with self.transaction() as db:
+            if db is None:
+                return False
+            now = self.now(db)
+            stored = db.execute("SELECT * FROM jobs WHERE id=? AND kind='diagnose'", (job["id"],)).fetchone()
+            if not stored:
+                return False
+            row = self.incident(db, stored["incident"])
+            if (self.clock_fault(db) or stored["state"] != "leased" or stored["token"] != job["token"]
+                    or row["state"] != "open" or now >= min(row["deadline"], stored["expires"])):
+                return False
+            saved = db.execute("SELECT * FROM diagnostics WHERE job=?", (job["id"],)).fetchone()
+            try:
+                if saved["accepted"] is None:
+                    raise ValueError("no authenticated agent acceptance")
+                if saved["snapshot"] != canonical(job.get("snapshot")):
+                    raise ValueError("evidence changed after dispatch")
+                validate_result(job, result)
+                valid = True
+            except (ValueError, TypeError, KeyError):
+                valid = False
+            db.execute("UPDATE jobs SET state='done',completed=?,outcome=? WHERE id=?",
+                       (now, "success" if valid else "unknown", job["id"]))
+            self.audit(db, row["id"], now, "diagnostic_completed", {"job": job["id"], "valid": valid})
+            if valid:
+                db.execute("UPDATE diagnostics SET result=? WHERE job=?", (canonical(result), job["id"]))
+                # Agent proposals are advisory. The next sweep applies the fixed
+                # policy and current independent source check, or verifies while paused.
+            else:
+                self.escalate(db, row, now, "diagnostic_unavailable")
+            return valid
 
     def defer_verification(self, job):
         """Wait for new independent evidence without extending either deadline."""
@@ -486,8 +664,8 @@ class Engine:
             row = db.execute("SELECT * FROM jobs WHERE id=?", (job["id"],)).fetchone()
             incident = self.incident(db, job["incident"])
             if (not row or row["kind"] != "verify" or row["state"] != "leased"
-                    or row["token"] != job["token"] or incident["state"] != "open"
-                    or now >= min(row["expires"], incident["deadline"])):
+                    or row["token"] != job["token"] or incident["state"] not in ({"open", "escalated"} if self.repairs_paused else {"open"})
+                    or now >= (row["expires"] if self.repairs_paused else min(row["expires"], incident["deadline"]))):
                 return False
             db.execute("UPDATE jobs SET state='queued',token=NULL,available=? WHERE id=?", (now + 5, row["id"]))
             self.audit(db, row["incident"], now, "verification_pending", {"job": row["id"]})
@@ -544,11 +722,15 @@ class Engine:
 
     def status(self):
         if not self.database.exists():
-            return {"enabled": self.enabled, "mode": self.policy["mode"], "incidents": [], "jobs": [], "notifications": []}
+            return {"enabled": self.enabled, "mode": self.policy["mode"], "repairs_paused": self.repairs_paused,
+                    "incidents": [], "jobs": [], "notifications": [], "diagnostics": []}
         db = sqlite3.connect(self.database.as_uri() + "?mode=ro", uri=True)
         db.row_factory = sqlite3.Row
         try:
-            return {"enabled": self.enabled, "mode": self.policy["mode"],
+            diagnostics = ([dict(row) for row in db.execute("SELECT * FROM diagnostics")]
+                           if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='diagnostics'").fetchone() else [])
+            return {"enabled": self.enabled, "mode": self.policy["mode"], "repairs_paused": self.repairs_paused,
+                    "diagnostics": diagnostics,
                     **{name: [dict(row) for row in db.execute("SELECT * FROM " + name)]
                        for name in ("incidents", "jobs", "notifications")}}
         finally:

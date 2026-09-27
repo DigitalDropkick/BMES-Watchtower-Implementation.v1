@@ -16,18 +16,19 @@ def main(argv=None):
     parser.add_argument("--config", default="recovery/config/disabled.json")
     parser.add_argument("--state", default=".local/recovery")
     parser.add_argument("command", choices=["status", "validate", "disable", "sweep", "source",
-                                           "dispatch", "verify", "notify", "ingest", "ack", "cancel", "health"])
+                                           "dispatch", "diagnose", "pilot-diagnose", "verify", "notify", "ingest", "ack", "cancel", "health", "pause-repairs"])
     parser.add_argument("--event", help="Synthetic event file, simulation mode only")
     parser.add_argument("--incident")
     args = parser.parse_args(argv)
     root = Path(args.state).resolve()
-    if args.command == "disable":
+    if args.command in {"disable", "pause-repairs"}:
         # Explicit local operator control, unlike disabled runtime processing.
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        fd = os.open(root / "DISABLED", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600) if not (root / "DISABLED").exists() else None
+        control = "DISABLED" if args.command == "disable" else "PAUSE_REPAIRS"
+        fd = os.open(root / control, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600) if not (root / control).exists() else None
         if fd is not None:
             os.close(fd)
-        print('{"enabled":false,"control":"DISABLED"}')
+        print(json.dumps({"control": control, **({"enabled": False} if control == "DISABLED" else {"repairs_paused": True})}))
         return 0
     policy = Policy.load(args.config)
     engine = Engine(root, policy)
@@ -86,12 +87,34 @@ def main(argv=None):
             return 0
         if not engine.enabled:
             return 0
-        from .adapters import IndependentVerifier, SSHWorker, TelegramNotifier, WatchtowerSource, run_job, run_notification
+        from .adapters import IndependentVerifier, SSHWorker, OpenClawDiagnostic, TelegramNotifier, WatchtowerSource, run_job, run_notification
         if args.command == "source":
             for event in WatchtowerSource(policy).events():
                 engine.ingest(event)
         elif args.command == "dispatch":
             run_job(engine, "repair", SSHWorker(policy))
+        elif args.command == "pilot-diagnose":
+            if policy.data.get("pilot_kind") != "diagnostic" or not engine.repairs_paused:
+                raise ValueError("diagnostic-only pilot required")
+            adapter = OpenClawDiagnostic(policy)
+            baseline = adapter.snapshot()
+            now = time.time()
+            if baseline["health"] != "healthy" or not 0 <= now - baseline["observed_at"] <= 60:
+                raise ValueError("fresh healthy recording baseline required")
+            proof = IndependentVerifier(policy).verify({"system": policy["system"], "deployment": policy["deployment"], "basis": now - 60})
+            if not proof or proof["digest"] != baseline["digest"]:
+                raise ValueError("independent growth and playback baseline required")
+            # Reuse this explicit pilot incident on repeated commands. Never consume
+            # any Watchtower incident or deliberately break production recording.
+            incident = engine.ingest({"source": "pilot:" + policy.digest, "tenant": policy["tenant"],
+                           "system": policy["system"], "deployment": policy["deployment"],
+                           "component": "recorder", "fault": "diagnostic_pilot", "detected_at": now})
+            run_job(engine, "diagnose", adapter)
+            if not any(job["incident"] == incident and job["kind"] == "diagnose" and job["outcome"] == "success"
+                       for job in engine.status()["jobs"]):
+                raise ValueError("diagnostic pilot did not produce a validated result")
+        elif args.command == "diagnose":
+            run_job(engine, "diagnose", OpenClawDiagnostic(policy))
         elif args.command == "verify":
             run_job(engine, "verify", IndependentVerifier(policy))
         elif args.command == "notify":

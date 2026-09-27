@@ -22,6 +22,7 @@ DEFAULTS = json.loads((ROOT / "recovery/config/disabled.json").read_text())
 def policy(**changes):
     data = copy.deepcopy(DEFAULTS)
     data.update(mode="simulation", deployment="synthetic-pilot", operators=["operator"],
+                diagnostics_enabled=False, repairs_paused=False, diagnostic_agent="synthetic-agent",
                 allowed_actions=["restart_recorder"], repairable_faults=["recording_failed"],
                 default_action="restart_recorder", primary_routes=["primary"], escalation_routes=["backup"],
                 resolution_seconds=100, ack_seconds=10, job_seconds=20, verification_seconds=15,
@@ -129,11 +130,11 @@ class CoreTests(unittest.TestCase):
         self.e.sweep()
         self.assertEqual(self.incident(ident)["escalation"], "deadline_expired")
 
-    def test_unacknowledged_escalation_does_not_wait_for_agent(self):
+    def test_routine_detection_does_not_request_human_acknowledgment(self):
         ident = self.open()
         self.now = 1011
         self.e.sweep()
-        self.assertIn("ack_overdue", [n["event"] for n in self.e.status()["notifications"]])
+        self.assertNotIn("ack_overdue", [n["event"] for n in self.e.status()["notifications"]])
         self.assertIsNone(self.incident(ident)["owner"])
 
     def test_agent_unavailable_before_claim(self):

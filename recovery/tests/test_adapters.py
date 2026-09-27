@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 import uuid
 
-from recovery.adapters import IndependentVerifier, SSHWorker, TelegramNotifier, WatchtowerSource, run_job
+from recovery.adapters import IndependentVerifier, OpenClawDiagnostic, SSHWorker, TelegramNotifier, WatchtowerSource, run_job
 from recovery.core import Engine, Policy
 from recovery.worker import execute
 from test_core import ROOT, DEFAULTS, make_event, policy
@@ -22,9 +22,9 @@ def stamp(value):
 
 
 def pilot(**changes):
-    return policy(mode="pilot", policy_status="APPROVED", pilot_approval={key: True for key in
+    return policy(mode="pilot", policy_status="APPROVED", diagnostics_enabled=True, pilot_approval={key: True for key in
                   ("policy", "maintenance_window", "worker", "recording_inventory",
-                   "notification_recipients", "notification_delivery", "adapter_contract")}, **changes)
+                   "notification_recipients", "notification_delivery", "adapter_contract", "diagnostic_contract")}, **changes)
 
 
 class AdapterTests(unittest.TestCase):
@@ -82,6 +82,8 @@ class AdapterTests(unittest.TestCase):
         with patch("recovery.adapters.readonly", side_effect=AssertionError("must not read")):
             self.assertEqual(WatchtowerSource(disabled).events(), [])
             self.assertIsNone(IndependentVerifier(disabled).verify({}))
+            self.assertIsNone(OpenClawDiagnostic(disabled).snapshot())
+            self.assertIsNone(OpenClawDiagnostic(disabled).execute({}, Mock()))
             self.assertFalse(TelegramNotifier(disabled).send({}))
 
     def test_fresh_bound_measured_fault_is_repairable_but_stale_is_not(self):
@@ -107,6 +109,18 @@ class AdapterTests(unittest.TestCase):
         result = self.verify()
         self.assertTrue(result["healthy"])
         self.assertTrue(result["independent"])
+
+    def test_diagnostic_snapshot_is_typed_and_omits_raw_customer_fields(self):
+        from recovery.diagnostic_contract import validate_snapshot
+        self.payload["private"] = "SYNTHETIC_PRIVATE_FIELD"
+        self.payload["cameras"][0]["name"] = "SYNTHETIC_PRIVATE_FIELD"
+        self.write_report()
+        with patch("recovery.adapters.time.time", return_value=1007):
+            snapshot = OpenClawDiagnostic(self.p).snapshot()
+        validate_snapshot(snapshot)
+        self.assertNotIn("SYNTHETIC_PRIVATE_FIELD", json.dumps(snapshot))
+        self.assertEqual(len(snapshot["checks"]["cameras"]), 4)
+        self.assertTrue(snapshot["checks"]["cameras"][0]["growing"])
 
     def test_wrong_deployment_inventory_and_system_rejected(self):
         for key in ("deployment_id", "inventory_version", "system_id"):
@@ -219,7 +233,7 @@ class AdapterTests(unittest.TestCase):
 
     def test_disabled_cli_roles_leave_state_absent(self):
         state = self.root / "never-created"
-        for role in ("validate", "source", "dispatch", "verify", "notify", "sweep", "ack", "cancel", "ingest", "health"):
+        for role in ("validate", "source", "dispatch", "diagnose", "pilot-diagnose", "verify", "notify", "sweep", "ack", "cancel", "ingest", "health"):
             result = subprocess.run([sys.executable, "-m", "recovery.cli", "--state", str(state), role],
                                     cwd=ROOT, capture_output=True, text=True, timeout=5)
             self.assertEqual(result.returncode, 0, result.stderr)

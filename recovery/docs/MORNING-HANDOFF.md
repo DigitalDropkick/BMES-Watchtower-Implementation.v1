@@ -1,3 +1,40 @@
+# Phase 1.1 handoff — Rook — September 27, 2026
+
+**Local implementation complete; all live components remain disabled. No phase 1.1
+files have been installed remotely. No live agent, repair, message, production incident
+acknowledgment/consumption, service restart, access change or Git push occurred.**
+
+Implemented: bounded authenticated OpenClaw diagnostic dispatch and durable correlation;
+separate agent acceptance, informational notices and human ownership after escalation;
+configurable immediate critical escalation; durable repair pause with continued tracking,
+independent verification, notifications and deadline escalation. Agent proposals remain
+advisory and cannot authorize repairs, change deadlines or verify recovery. The first
+pilot is snapshot analysis through the existing agent identity, with tools and workspace
+bootstrap disabled. Tool-assisted on-host investigation is not activated.
+
+Validation: **96 Python recovery tests and 9 Gateway contract tests passed**, plus all
+27 application tests, 15 bridge tests, JS/Python integration, browser checks, dry-run
+build and service-template validation. These are synthetic/local checks, not live
+recording or Gateway acceptance proof. See [VALIDATION.md](VALIDATION.md).
+
+Read-only blockers: `ddk-watchtower` cannot pass strict host-key verification to Sentry;
+Sentry is still DEPLOYED/no_report with zero receiver rows. Default agent identity,
+scoped relay access, isolated session, installed Gateway runtime behavior and fresh
+recording proof need the supervised pilot. The exact `sale off` alias is absent;
+its proposed mapping stays inactive. Recorder PID/start are unchanged; the motion
+listener was already inactive when this phase began. No repair was attempted.
+
+**Next operator document:** [PHASE1.1-INTEGRATION.md](PHASE1.1-INTEGRATION.md) contains
+exact accounts/paths, required scoped grants, reporter/receiver contract, one minimal
+live diagnostic pilot with repairs disabled, remaining decisions and rollback commands.
+[OPERATIONS.md](OPERATIONS.md) explains current controls. The prior disabled releases
+and archives remain rollback material; no production rollback is needed now.
+
+The following is the historical handoff for the prior release and is retained as
+evidence. Its earlier pilot sequence is superseded by the phase 1.1 integration runbook.
+
+---
+
 # Morning handoff — Vega — September 27, 2026
 
 **Authorized overnight work is complete. New components are DISABLED.** Files are

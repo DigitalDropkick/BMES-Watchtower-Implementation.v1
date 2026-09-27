@@ -187,6 +187,87 @@ class SSHWorker:
             return "unknown"
 
 
+class OpenClawDiagnostic:
+    """Authenticated SSH to a fixed Sentry relay; gateway credentials stay there."""
+    def __init__(self, policy):
+        self.policy = policy
+
+    def snapshot(self):
+        p = self.policy
+        if p["mode"] == "disabled":
+            return None
+        db = readonly(p["source_database"])
+        try:
+            row = db.execute("SELECT payload_json FROM blue_field_current WHERE system_id=?", (p["system"],)).fetchone()
+            if not row:
+                return {"ref": "receiver", "digest": hashlib.sha256(b"missing").hexdigest(),
+                        "observed_at": 0, "health": "missing", "camera_count": 0}
+            payload = json.loads(row[0])
+            expected = json.loads(Path(p["evidence_policy"]).read_text())
+            health, _ = evaluate(payload, expected)
+            bound = (payload.get("system_id") == p["system"] and payload.get("deployment_id") == p["deployment"]
+                     and expected.get("inventory_version") and payload.get("inventory_version") == expected["inventory_version"])
+            def flags(section, fields):
+                return {key: section.get(key) if type(section.get(key)) is bool else None for key in fields}
+            cameras = []
+            for mapping in expected.get("systems", {}).get(p["system"], {}).get("cameras", []):
+                camera = next((c for c in payload.get("cameras", []) if c.get("id") == mapping.get("agent_id")), {})
+                cameras.append({"slot": mapping["slot"], **flags(camera,
+                    ("active", "recording_enabled", "recording_fresh", "growing", "playback_verified"))})
+            storage = payload.get("storage", {})
+            free = storage.get("free_percent")
+            from .diagnostic_contract import finite
+            checks = {"agent": flags(payload.get("agent", {}), ("process_alive", "http_ok")),
+                      "storage": {**flags(storage, ("mount_verified", "baseline_confirmed")),
+                                  "free_percent": free if finite(free) and 0 <= free <= 100 else None},
+                      "cameras": cameras}
+            return {"ref": "receiver", "digest": hashlib.sha256(canonical(payload).encode()).hexdigest(),
+                    "observed_at": parsed(payload["observed_at"]).timestamp(),
+                    "health": ("healthy" if health == "healthy" else "unhealthy") if bound else "unknown",
+                    "camera_count": len(payload.get("cameras", [])), "checks": checks}
+        finally:
+            db.close()
+
+    def execute(self, job, accepted):
+        from .bounded_process import lines
+        from .diagnostic_contract import validate_receipt, validate_result
+        p = self.policy
+        if p["mode"] != "pilot":
+            return None
+        if p["ssh_destination"] != "ddropkick@100.122.49.102":
+            raise ValueError("only Sentry transport is permitted")
+        # This exact scoped sudo command is a proposed future access rule.
+        command = ["sudo", "-n", "-u", "bmess-ii", "/usr/bin/python3", "-B",
+                   "/home/bmess-ii/bmes-recovery-diagnostic/recovery/diagnostic_worker.py",
+                   "--config", "/home/bmess-ii/bmes-recovery-diagnostic/config.json",
+                   "--state", "/home/bmess-ii/bmes-recovery-diagnostic/state"]
+        argv = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
+                "-o", "StrictHostKeyChecking=yes", "-o", "ServerAliveInterval=5",
+                "-o", "ServerAliveCountMax=1", p["ssh_destination"], shlex.join(command)]
+        receipt_seen, result = False, None
+
+        def receive(raw):
+            nonlocal receipt_seen, result
+            item = json.loads(raw)
+            if item.get("type") == "accepted":
+                if receipt_seen or result is not None:
+                    raise ValueError("duplicate receipt")
+                validate_receipt(job, item)
+                if not accepted(item):
+                    raise ValueError("cancelled or expired")
+                receipt_seen = True
+            elif set(item) == {"type", "result"} and item["type"] == "result":
+                if not receipt_seen or result is not None:
+                    raise ValueError("invalid result sequence")
+                validate_result(job, item["result"])
+                result = item["result"]
+            else:
+                raise ValueError("unexpected record")
+
+        code = lines(argv, canonical(job), min(job["expires"], job["deadline"]) - time.time(), receive)
+        return result if code == 0 and receipt_seen else None
+
+
 class TelegramNotifier:
     """Acceptance is recorded separately from acknowledgment; errors omit payloads.
 
@@ -206,7 +287,10 @@ No recipient, key or production route is included in this release.
             return False
         raw = canonical({"chat_id": route["chat_id"], "text":
                          "Sentry recovery " + notice["event"] + "\nIncident: " + notice["incident"]
-                         + "\nDelivery: " + notice["id"] + "\nAcknowledge in the operator console; delivery is not acknowledgment."}).encode()
+                         + "\nDelivery: " + notice["id"]
+                         + ("\nHuman ownership requested in the operator console."
+                            if notice["event"].startswith(("escalated:", "overdue:", "ack_overdue"))
+                            else "\nInformational; no human acknowledgment required.")}).encode()
         request = urllib.request.Request("https://api.telegram.org/bot" + token + "/sendMessage",
                                          data=raw, headers={"Content-Type": "application/json"}, method="POST")
         # Explicitly refuse redirects so a credential-bearing URL cannot be forwarded.
@@ -226,7 +310,15 @@ def run_job(engine, kind, adapter):
     if not job or not engine.current_lease(job):
         return False
     try:
-        if kind == "repair":
+        if kind == "diagnose":
+            job["snapshot"] = adapter.snapshot()
+            from .diagnostic_contract import validate_snapshot
+            validate_snapshot(job["snapshot"])
+            if not engine.diagnostic_snapshot(job, job["snapshot"]) or not engine.current_lease(job):
+                return False
+            result = adapter.execute(job, lambda receipt: engine.diagnostic_accepted(job, receipt))
+            engine.diagnostic_complete(job, result)
+        elif kind == "repair":
             engine.complete(job, adapter.execute(job))
         else:
             evidence = adapter.verify(job)
@@ -236,7 +328,9 @@ def run_job(engine, kind, adapter):
                 engine.defer_verification(job)
     except Exception:
         # Never log adapter exceptions: transport URLs and diagnostics can contain secrets.
-        if kind == "verify":
+        if kind == "diagnose":
+            engine.diagnostic_complete(job, None)
+        elif kind == "verify":
             engine.defer_verification(job)
         else:
             engine.complete(job, "unknown")

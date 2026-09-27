@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Sentry-local durable diagnostic relay. No repairs or notification transports."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+import time
+
+if __package__:
+    from .bounded_process import lines
+    from .diagnostic_contract import canonical, prompt, validate_job, validate_receipt, validate_result
+else:
+    from bounded_process import lines
+    from diagnostic_contract import canonical, prompt, validate_job, validate_receipt, validate_result
+
+RELEASE_DISABLED = Path(__file__).resolve().parents[1] / "DISABLED"
+
+
+def execute(job, config, state, emit, transport=lines, clock=time.time):
+    state = Path(state)
+    disabled = lambda: config.get("mode") != "pilot" or RELEASE_DISABLED.exists() or (state / "DISABLED").exists()
+    if disabled():
+        return "disabled"
+    if (config.get("approval") is not True or config.get("system") != "sentry-ser5" or config.get("tool_free_session_approved") is not True
+            or config.get("package_version") != "2026.9.3"):
+        return "blocked"
+    try:
+        validate_job(job, config, clock())
+        digest = hashlib.sha256(canonical(job).encode()).hexdigest()
+        state.mkdir(mode=0o700, parents=True, exist_ok=True)
+        fd = os.open(state / "diagnostics.sqlite3", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        os.close(fd)
+        db = sqlite3.connect(state / "diagnostics.sqlite3", timeout=2, isolation_level=None)
+        try:
+            db.execute("PRAGMA synchronous=FULL")
+            db.execute("CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, digest TEXT, accepted TEXT, result TEXT, outcome TEXT)")
+            db.execute("BEGIN IMMEDIATE")
+            prior = db.execute("SELECT digest,accepted,result,outcome FROM runs WHERE id=?", (job["id"],)).fetchone()
+            if prior:
+                db.rollback()
+                if prior[0] != digest:
+                    return "unknown"
+                for saved in prior[1:3]:
+                    if saved:
+                        emit(json.loads(saved))
+                return prior[3]
+            # Uncertain earlier runs fence this session until an operator audits it.
+            if db.execute("SELECT 1 FROM runs WHERE outcome='unknown'").fetchone():
+                db.rollback()
+                return "blocked"
+            db.execute("INSERT INTO runs VALUES (?,?,NULL,NULL,'unknown')", (job["id"], digest))
+            db.commit()  # Never redispatch after an ambiguous process/SSH failure.
+            accepted, result = None, None
+
+            def receive(raw):
+                nonlocal accepted, result
+                if disabled() or clock() >= min(job["expires"], job["deadline"]):
+                    raise ValueError("fenced")
+                item = json.loads(raw)
+                if item.get("type") == "accepted":
+                    if accepted is not None or result is not None:
+                        raise ValueError("duplicate acceptance")
+                    validate_receipt(job, item)
+                    accepted = item
+                    db.execute("UPDATE runs SET accepted=? WHERE id=?", (canonical(item), job["id"]))
+                elif item.get("type") == "result" and set(item) == {"type", "result"}:
+                    if accepted is None or result is not None:
+                        raise ValueError("invalid sequence")
+                    validate_result(job, item["result"])
+                    result = item
+                    db.execute("UPDATE runs SET result=? WHERE id=?", (canonical(item), job["id"]))
+                else:
+                    raise ValueError("unrecognized record")
+                emit(item)
+
+            if disabled():
+                return "unknown"
+            envelope = {"job": job, "config": {key: config[key] for key in
+                        ("mode", "approval", "tool_free_session_approved", "package_root", "package_version",
+                         "agent_id", "gateway_config", "session_id")}, "prompt": prompt(job)}
+            code = transport(["/usr/bin/node", str(Path(__file__).with_name("openclaw_gateway.mjs"))],
+                             canonical(envelope), min(job["expires"], job["deadline"]) - clock(), receive)
+            outcome = "success" if code == 0 and accepted and result else "unknown"
+            db.execute("UPDATE runs SET outcome=? WHERE id=?", (outcome, job["id"]))
+            return outcome
+        finally:
+            db.close()
+    except (KeyError, TypeError, ValueError, OSError, sqlite3.Error, TimeoutError):
+        return "unknown"
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--state", required=True)
+    args = parser.parse_args()
+    try:
+        config = json.loads(Path(args.config).read_text())
+        # Disabled entrypoint does not even wait on stdin.
+        if config.get("mode") != "pilot" or RELEASE_DISABLED.exists() or (Path(args.state) / "DISABLED").exists():
+            return 0
+        raw = sys.stdin.buffer.read(4097)
+        if len(raw) > 4096:
+            return 1
+        job = json.loads(raw)
+        outcome = execute(job, config, args.state, lambda item: print(canonical(item), flush=True))
+        return 0 if outcome == "success" else 1
+    except Exception:
+        return 1  # No private errors, config, SDK text or model prose on stdout.
+
+
+if __name__ == "__main__":
+    sys.exit(main())

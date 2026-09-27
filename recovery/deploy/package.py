@@ -13,7 +13,7 @@ import tarfile
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True)
-    parser.add_argument("--target", choices=["coordinator", "worker"], default="coordinator")
+    parser.add_argument("--target", choices=["coordinator", "worker", "diagnostic"], default="coordinator")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     paths = ["recovery", "bridge/vendor/blue_field_evidence.py"]
@@ -24,8 +24,12 @@ def main():
     names = subprocess.check_output(["git", "ls-files", "--", *paths], cwd=root, text=True).splitlines()
     if args.target == "worker":
         names = [name for name in names if name in ("recovery/worker.py", "recovery/config/worker-disabled.json", "recovery/deploy/verify_release.py")]
+    if args.target == "diagnostic":
+        names = [name for name in names if name in ("recovery/diagnostic_worker.py", "recovery/diagnostic_contract.py",
+                 "recovery/bounded_process.py", "recovery/openclaw_gateway.mjs",
+                 "recovery/config/diagnostic-disabled.json", "recovery/deploy/verify_release.py")]
     contents = {name: (root / name).read_bytes() for name in names}
-    for name in ["recovery/config/disabled.json", "recovery/config/worker-disabled.json"]:
+    for name in ["recovery/config/disabled.json", "recovery/config/worker-disabled.json", "recovery/config/diagnostic-disabled.json"]:
         if name in contents and json.loads(contents[name])["mode"] != "disabled":
             raise SystemExit("Release configuration must be disabled")
     manifest = {"commit": commit, "mode": "disabled", "target": args.target, "files":

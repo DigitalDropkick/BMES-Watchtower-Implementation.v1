@@ -1,4 +1,46 @@
-# Validation evidence
+# Phase 1.1 validation — 2026-09-27
+
+Local Acer worktree; project-local existing dependencies, no dependency or lockfile
+change. All agent/repair/notification tests use synthetic data and mocked transports.
+Read-only remote metadata/source inspection is listed separately in
+[PHASE1.1-INTEGRATION.md](PHASE1.1-INTEGRATION.md).
+
+| Check | Current result |
+| --- | --- |
+| `python3 -m unittest discover -s recovery/tests -q` | 96 passed, including original 66 tests with revised acknowledgment expectation |
+| `node recovery/tests/openclaw_gateway.test.mjs` | 9 passed against fake SDK client; no live SDK import or model invocation |
+| `npm test` | 27 passed |
+| `npm run test:bridge` | 15 passed plus JS/workerd/Python HTTP integration PASS |
+| `npm run test:browser` | Passed all synthetic Chromium flows; zero reported accessibility violations/page errors; `.local/browser-runs/run-VzkYkj` |
+| `npm run build` | Asset checks and Wrangler dry-run passed; no publication |
+| Python compilation / Node syntax | Passed |
+| `systemd-analyze --user verify recovery/deploy/recovery@.service recovery/deploy/recovery@.timer` | Passed; no unit installation/start |
+| `git diff --check` | Passed |
+
+Initial application/bridge tests and systemd checks hit sandbox socket restrictions.
+Authorized local reruns outside that restriction passed. This was an execution
+environment restriction, not a reason to weaken the tests or a production access change.
+A concurrent cold SQLite initialization test exposed intermittent journal-mode BUSY;
+a bounded initialization retry fixed it. Late/unknown work remains fenced.
+
+New coverage: automatic bounded diagnostic before repair, durable run/session/snapshot
+correlation, receipt separate from human acknowledgment, strict typed results, rejection
+of arbitrary commands/permissions/deadline edits/verification claims, missing acceptance,
+changed/late/replayed jobs, process crash and no duplicate invocation, bounded child
+hang/output flood, scoped SSH transport, disabled no-I/O, empty-tool Gateway preflight,
+raw-model/no-bootstrap/no-delivery request, critical escalation, persistent pause,
+independent verification after deadline escalation without resetting deadlines,
+minimal-pilot approval gates and rejection of an unproved recording baseline.
+
+No synthetic result proves real recording, live Gateway support, actual tool-policy
+or privacy enforcement, remote abort, recipient receipt or physical staff-device behavior.
+The minimal diagnostic pilot remains gated by runtime host trust/auth, scoped relay
+access, approved isolated session and fresh genuine receiver evidence. The reporter
+and receiver compatibility work has not been deployed.
+
+---
+
+# Historical disabled-release validation
 
 Environment: Acer, isolated worktree, September 27, 2026 UTC. Python 3.12.3, Node
 24.15.0. Existing lockfile installed locally with `npm ci --offline --ignore-scripts`;

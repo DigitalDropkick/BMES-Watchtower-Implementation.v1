@@ -1,5 +1,38 @@
 # Overnight recovery checkpoint
 
+## Phase 1.1 local implementation — Rook — 2026-09-27
+
+Authorization: implement `/home/astro/Desktop/phase1.1.md` locally, test, review,
+and make local commits. Read-only Watchtower/Sentry inspection only. No live
+agent, repair, notification, incident consumption, access change, deployment or push.
+Starting worktree was clean at `134abfa`. Existing disabled installations preserved.
+
+Read-only findings: OpenClaw package `2026.9.3` at Sentry's service-account npm
+installation supports Gateway `agent` RPC and acceptance callbacks. Actual dispatcher
+account `ddk-watchtower`, home `/opt/ddk-watchtower`; strict SSH to Sentry fails
+host-key verification before authentication. Sentry remains DEPLOYED/no_report with
+zero receiver rows. Recorder PID/start unchanged; motion listener now inactive
+(observed before this phase's implementation; no attribution or change made).
+
+Local implementation completed: durable diagnostic jobs/relay with strict structured
+results, SSH plus local authenticated SDK transport, tool-free session preflight,
+human acknowledgment after escalation, configurable critical escalation and repair
+pause controls. No gateway request sent. Installed SDK acceptance/result/tool-inventory
+behavior and restricted-session setup still require an approved live pilot.
+Validation: 96 Python recovery tests and 9 Gateway contract tests pass; existing
+27 application tests, 15 bridge tests, JS/Python integration, browser checks, dry-run
+build and systemd template validation pass. SQLite concurrent startup regression
+passed eight additional cold-start repetitions after its bounded lock retry fix.
+Source/diffs reviewed; changes confined to recovery/. Original checkout remains clean
+at 9103560. Both remote disabled releases checksum-verified unchanged at 4919c27
+(21 coordinator files, 3 worker files). No phase 1.1 remote installation or invocation.
+Next local steps: commit, build/rehearse disabled packages, record package metadata,
+and finish the reviewed credential-free Desktop handoff. Then stop at the documented
+live gates; exact instructions are in PHASE1.1-INTEGRATION.md.
+
+The following historical checkpoint describes the prior disabled release, not a
+phase 1.1 deployment.
+
 Owner: Vega. Started 2026-09-27 UTC (September 26 evening in Kentucky).
 
 Scope: Watchtower and Sentry only. Read-only production audit; isolated implementation,

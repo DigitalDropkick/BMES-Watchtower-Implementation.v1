@@ -1,6 +1,7 @@
 {
   "mode": "disabled",
   "approval": false,
+  "repairs_paused": true,
   "system": "sentry-ser5",
   "deployment": "UNCONFIRMED",
   "allowed_actions": [],

@@ -1,0 +1,14 @@
+{
+  "mode": "disabled",
+  "policy_status": "PROPOSED",
+  "approval": false,
+  "tool_free_session_approved": false,
+  "system": "sentry-ser5",
+  "deployment": "UNCONFIRMED",
+  "controller_policy": null,
+  "agent_id": null,
+  "session_id": null,
+  "package_version": "2026.9.3",
+  "package_root": "/home/bmess-ii/.npm-global/lib/node_modules/openclaw",
+  "gateway_config": "/home/bmess-ii/.openclaw/openclaw.json"
+}
