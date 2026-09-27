@@ -1,0 +1,57 @@
+{
+  "recorded_at": "2026-09-27T02:55:06Z",
+  "source_commit": "4919c27fc9e0a1d3ad2333f11d15caf8e780aac7",
+  "branch": "overnight/sentry-recovery-20260927",
+  "mode": "disabled",
+  "watchtower": {
+    "host": "vps-vii-watchtower",
+    "account": "astro",
+    "release": "/home/astro/bmes-recovery-disabled-20260927",
+    "archive": "/home/astro/bmes-recovery-coordinator-4919c27fc9e0.tar.gz",
+    "archive_sha256": "55b55dac9a2cc272af5ebd4780978a4f4d9da456d848c2eaddaa72ba8af62adb",
+    "verified_manifest_files": 21,
+    "disabled_roles_verified": ["validate", "status", "sweep", "source", "dispatch", "verify", "notify", "ack", "cancel", "ingest", "health"],
+    "runtime_state_created": false,
+    "release_files_unchanged_after_checks": true,
+    "new_recovery_units_present": false,
+    "existing_monitor_timer": "active",
+    "existing_service_pids_unchanged": {
+      "ddk-watchtower-telegram-control.service": 435028,
+      "ddk-watchtower-field-receiver.service": 435015,
+      "ddk-watchtower-heartbeat.service": 435027,
+      "bmes-controls-bridge.service": 435014,
+      "caddy.service": 2160
+    },
+    "existing_source_hashes_unchanged": ["blue_readiness.py", "blue_field_guard.py", "field_report_receiver.py", "telegram_control.py", "blue_staff_alerts.py"]
+  },
+  "sentry": {
+    "host": "bmess2",
+    "account": "ddropkick",
+    "release": "/home/ddropkick/bmes-recovery-disabled-20260927",
+    "archive": "/home/ddropkick/bmes-recovery-worker-4919c27fc9e0.tar.gz",
+    "archive_sha256": "53779a22d677d4d98c6e55f4f496a1a5519a956d85f493099b0d1ea7ca3e4ee9",
+    "verified_manifest_files": 3,
+    "empty_request_outcome": "disabled",
+    "runtime_state_created": false,
+    "release_files_unchanged_after_checks": true,
+    "new_recovery_units_present": false,
+    "existing_service_pids_unchanged": {
+      "agentdvr.service": 1541,
+      "bmess-alert-listener.service": 1146971,
+      "bmess-tamper-alert.service": 1542,
+      "cam-proxy.service": 1543
+    },
+    "existing_source_hashes_unchanged": ["memory/staff-keywords.md", "scripts/sale_mode.py", "scripts/alert_listener.py"]
+  },
+  "local_rehearsals": [
+    "/home/astro/bmes-recovery-disabled-rehearsal-20260927",
+    "/home/astro/bmes-recovery-disabled-worker-rehearsal-20260927"
+  ],
+  "production_service_restarts_performed": 0,
+  "live_agent_jobs_dispatched": 0,
+  "telegram_messages_sent": 0,
+  "production_incidents_consumed_or_acknowledged": 0,
+  "production_database_migrations": 0,
+  "pushes_performed": 0,
+  "live_recording_recovery_verified": false
+}

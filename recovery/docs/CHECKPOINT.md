@@ -35,8 +35,17 @@ read-only source, independent verifier, notifications, cancellation and disable;
 66 recovery tests passing, all existing application/bridge/browser/build checks pass.
 Original checkout remains clean at the base. No existing production code/config edited.
 
-Current phase: reviewed source ready for local commit and disabled deployment rehearsal. New installer
-only creates a fresh user-home directory, never units/keys/routes or existing paths.
-Package safeguards and final diff checks passed. Next: commit locally, build checksum
-archives, install and verify inactive files on Watchtower/Sentry, recheck existing
-service/source baselines, record exact hashes/paths in MORNING-HANDOFF.md, final commit.
+Completed release: `4919c27fc9e0a1d3ad2333f11d15caf8e780aac7`.
+Local checksum package/install rehearsals passed. New inactive files installed:
+- Watchtower `/home/astro/bmes-recovery-disabled-20260927` (21 manifest source files).
+- Sentry `/home/ddropkick/bmes-recovery-disabled-20260927` (3 manifest source files).
+Both disabled configurations and release-root DISABLED markers verified. Runtime
+checks created no ledger/state and left release file hashes unchanged. No recovery
+units installed. Existing service PIDs/activation times and audited source hashes
+unchanged; original checkout and remote main still match base.
+
+All authorized overnight engineering/deployment work is complete. Read
+MORNING-HANDOFF.md, DEPLOYMENT.json and OPERATIONS.md before resuming. Remaining live
+pilot needs approved inventory/evidence, maintenance/repair policy, runtime access and
+recipient verification. Do not enable either component or send a message based on
+the overnight authorization. Final branch-tip documentation commit records handoff.
