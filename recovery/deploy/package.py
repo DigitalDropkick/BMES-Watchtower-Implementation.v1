@@ -22,6 +22,9 @@ def main():
         raise SystemExit("Commit and review recovery source before packaging")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     names = subprocess.check_output(["git", "ls-files", "--", *paths], cwd=root, text=True).splitlines()
+    # Staged reporter/receiver changes are explicitly not authorized for deployment.
+    # Tests and their synthetic source fixtures stay in the development checkout.
+    names = [name for name in names if not name.startswith(("recovery/staged/", "recovery/tests/"))]
     if args.target == "worker":
         names = [name for name in names if name in ("recovery/worker.py", "recovery/config/worker-disabled.json", "recovery/deploy/verify_release.py")]
     if args.target == "diagnostic":
