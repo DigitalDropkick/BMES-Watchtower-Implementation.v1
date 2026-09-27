@@ -26,9 +26,16 @@ passed eight additional cold-start repetitions after its bounded lock retry fix.
 Source/diffs reviewed; changes confined to recovery/. Original checkout remains clean
 at 9103560. Both remote disabled releases checksum-verified unchanged at 4919c27
 (21 coordinator files, 3 worker files). No phase 1.1 remote installation or invocation.
-Next local steps: commit, build/rehearse disabled packages, record package metadata,
-and finish the reviewed credential-free Desktop handoff. Then stop at the documented
-live gates; exact instructions are in PHASE1.1-INTEGRATION.md.
+Implementation commit: `3a709302eee6c20bd2634df9e90ee2769fac7742` (local only).
+Disabled coordinator/diagnostic/worker packages built from that clean commit and
+rehearsed under `.local/phase1.1-rehearsals/`; 33/6/3 manifest source files respectively.
+Every checksum verified before/after, and disabled runs created no runtime state.
+Archives remain in `.local/releases/phase1.1/`; exact hashes and rehearsal paths are
+in PHASE1.1-LOCAL-RELEASE.json. No source archive or credential was copied to Desktop.
+Reviewed redacted phase 1.1 documents are under the authorized Desktop handoff folder.
+The following local documentation commit records those artifacts; runtime source is
+unchanged from the implementation commit. All authorized local work is complete.
+Stop at the documented live gates; exact instructions are in PHASE1.1-INTEGRATION.md.
 
 The following historical checkpoint describes the prior disabled release, not a
 phase 1.1 deployment.

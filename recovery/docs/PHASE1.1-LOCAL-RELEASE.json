@@ -1,0 +1,53 @@
+{
+  "phase": "1.1",
+  "status": "LOCAL_DISABLED_ONLY",
+  "implementation_commit": "3a709302eee6c20bd2634df9e90ee2769fac7742",
+  "production_modified": false,
+  "live_agent_invoked": false,
+  "notifications_sent": false,
+  "real_recording_proof": false,
+  "rehearsals": [
+    {
+      "installed": "/home/astro/Projects/bmes-recovery-20260927/.local/phase1.1-rehearsals/bmes-recovery-disabled-phase1.1-coordinator",
+      "commit": "3a709302eee6c20bd2634df9e90ee2769fac7742",
+      "mode": "disabled",
+      "files": 33,
+      "archive": "/home/astro/Projects/bmes-recovery-20260927/.local/releases/phase1.1/bmes-recovery-coordinator-3a709302eee6.tar.gz",
+      "sha256": "30e7066f7cb4fb3bd2b0b14f3f213e2be848c85fda47649628cf059a7cffdf92",
+      "checked_commands": 10,
+      "state_created": false,
+      "source_hashes_unchanged": true,
+      "environment": "local synthetic home; no production installation"
+    },
+    {
+      "installed": "/home/astro/Projects/bmes-recovery-20260927/.local/phase1.1-rehearsals/bmes-recovery-disabled-phase1.1-diagnostic",
+      "commit": "3a709302eee6c20bd2634df9e90ee2769fac7742",
+      "mode": "disabled",
+      "files": 6,
+      "archive": "/home/astro/Projects/bmes-recovery-20260927/.local/releases/phase1.1/bmes-recovery-diagnostic-3a709302eee6.tar.gz",
+      "sha256": "f1334b8b2e1b6c602c72cda93e8c05d16ca10d4b1d86fa4d1110f0415a25dbc2",
+      "checked_commands": 3,
+      "state_created": false,
+      "source_hashes_unchanged": true,
+      "environment": "local synthetic home; no production installation"
+    },
+    {
+      "installed": "/home/astro/Projects/bmes-recovery-20260927/.local/phase1.1-rehearsals/bmes-recovery-disabled-phase1.1-worker",
+      "commit": "3a709302eee6c20bd2634df9e90ee2769fac7742",
+      "mode": "disabled",
+      "files": 3,
+      "archive": "/home/astro/Projects/bmes-recovery-20260927/.local/releases/phase1.1/bmes-recovery-worker-3a709302eee6.tar.gz",
+      "sha256": "b10f9b845a06d27120423083f6e496fd20fd214aaef92abf7d7ed871db180737",
+      "checked_commands": 2,
+      "state_created": false,
+      "source_hashes_unchanged": true,
+      "environment": "local synthetic home; no production installation"
+    }
+  ],
+  "preserved_remote_release": {
+    "commit": "4919c27fc9e0a1d3ad2333f11d15caf8e780aac7",
+    "mode": "disabled",
+    "watchtower_verified_source_files": 21,
+    "sentry_verified_source_files": 3
+  }
+}

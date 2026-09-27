@@ -20,6 +20,7 @@ recovery/docs/CHECKPOINT.md
 recovery/docs/MORNING-HANDOFF.md
 recovery/docs/OPERATIONS.md
 recovery/docs/PHASE1.1-INTEGRATION.md
+recovery/docs/PHASE1.1-LOCAL-RELEASE.json
 recovery/docs/VALIDATION.md
 recovery/openclaw_gateway.mjs
 recovery/tests/openclaw_gateway.test.mjs

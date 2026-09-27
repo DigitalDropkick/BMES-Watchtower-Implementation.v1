@@ -16,6 +16,11 @@ Read-only remote metadata/source inspection is listed separately in
 | Python compilation / Node syntax | Passed |
 | `systemd-analyze --user verify recovery/deploy/recovery@.service recovery/deploy/recovery@.timer` | Passed; no unit installation/start |
 | `git diff --check` | Passed |
+| Disabled package/install rehearsal | All three targets checksum-verified before/after; 33/6/3 source files; no runtime state created; no remote installation |
+
+The SQLite cold-start concurrency regression additionally passed eight consecutive
+repetitions. Local archive hashes and rehearsal paths are in
+[PHASE1.1-LOCAL-RELEASE.json](PHASE1.1-LOCAL-RELEASE.json).
 
 Initial application/bridge tests and systemd checks hit sandbox socket restrictions.
 Authorized local reruns outside that restriction passed. This was an execution

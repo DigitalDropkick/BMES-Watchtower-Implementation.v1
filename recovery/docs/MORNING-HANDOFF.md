@@ -4,6 +4,12 @@
 files have been installed remotely. No live agent, repair, message, production incident
 acknowledgment/consumption, service restart, access change or Git push occurred.**
 
+Local implementation commit: `3a709302eee6c20bd2634df9e90ee2769fac7742`. Disabled
+coordinator, diagnostic-relay and worker packages are staged in
+`.local/releases/phase1.1/`; installation rehearsals verified 33/6/3 source files
+and created no runtime state. [Release record](PHASE1.1-LOCAL-RELEASE.json).
+The later documentation commit records handoff only; runtime code matches this release.
+
 Implemented: bounded authenticated OpenClaw diagnostic dispatch and durable correlation;
 separate agent acceptance, informational notices and human ownership after escalation;
 configurable immediate critical escalation; durable repair pause with continued tracking,
