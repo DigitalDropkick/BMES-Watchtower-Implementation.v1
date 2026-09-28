@@ -28,12 +28,29 @@ same UUID, read-only, send deny, zero tools/no notices, no parent or delivery re
 Gateway session projection is auto, provider xai/model grok-4.6. Installed
 attempt-execution-crM9pZWL.mjs:386,428,485,751 explicitly forces openclaw for raw-model
 requests; builtin bootstrap code suppresses ambient context and clears system/history.
-No global runtime pin/config change is required. Pre-invocation harness verification is
-from installed execution logic; live completion remains untested.
+No global runtime pin/config change is required. Pre-invocation harness verification
+used installed execution logic; the completed live result is recorded below.
 Prepared one-shot foreground operator guard with finally cleanup, source/config drift
 checks, unchanged 60-second job deadline and 150-second maximum relay enable window.
 Local guard/connection tests: 14 pass. No recurring timer/service is installed.
-Next: arm relay, invoke once from actual Watchtower runtime, then disable and audit.
-Live model invocations remain zero. Do not repeat an uncertain invocation or expand
-runtime permissions. Final self-contained Desktop result must include exact IDs/times,
-access changes, disable state, rollback and any remaining blockers without credentials.
+Live CONNECTION TEST PASS: one requested invocation, correlated acceptance and schema-valid
+completion in 7.650 seconds. Run/job 2735ffe7-e098-4bd6-a5a5-bc2e41807340;
+synthetic incident 36bd12d3-f1d2-4732-8124-7aa983ade490; original deadline
+1790604414.28671. Watchtower finally restored disabled configuration and markers.
+Sentry disabled at 2026-09-28T14:06:38.601Z; both mode flags, approvals and release/state
+markers verified disabled. Both ledgers correlate the same acceptance/result; Sentry
+outcome success, Watchtower PASS event retained alongside its permanent reservation.
+All inspected production service metadata, source/config hashes and previous disabled
+releases match Phase 2.1 baseline. Alert listener remains intentionally unmodified/inactive.
+Post-test metadata confirms same UUID, no active run, send deny and zero effective tools.
+Validation: 121 Python tests, 9 Gateway tests, 27 application tests, compilation/diff
+checks pass. The application runtime test failed inside the restricted sandbox, passed
+alone, and the complete npm suite passed outside the sandbox without source changes.
+Authorized connection work is complete. Full handoff:
+`recovery/docs/PHASE2-CONNECTION-RESULT.md`; required self-contained Desktop export:
+`/home/astro/Desktop/PHASE2-CONNECTION-RESULT.md`. Do not run the test again or delete
+the consumed reservation. Next phase needs fresh independent recording evidence and
+separate real-evidence pilot authorization; no repair permission has been granted.
+Live requested diagnostic invocation count is now one. Do not repeat an uncertain
+invocation or expand runtime permissions. The full report includes exact IDs/times,
+access changes, disable state, rollback and remaining blockers without credentials.

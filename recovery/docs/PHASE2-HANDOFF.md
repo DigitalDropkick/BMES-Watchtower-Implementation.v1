@@ -1,5 +1,8 @@
 # Phase 2 handoff — 2026-09-27 — Vega
 
+Historical result. The successful authorized Phase 2.1 continuation is documented in
+[PHASE2-CONNECTION-RESULT.md](PHASE2-CONNECTION-RESULT.md).
+
 **Model CONNECTION TEST: FAIL / BLOCKED before invocation.** The installed Watchtower
 runtime authenticated to the installed Sentry relay in **1.942 seconds (PASS)**.
 The installed SDK authenticated to the live Gateway. Required isolated session
