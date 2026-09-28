@@ -115,6 +115,19 @@ This intentionally rejects today's legacy reports lacking those bindings.
             payload = json.loads(row[0])
             expected = json.loads(Path(self.policy["evidence_policy"]).read_text())
             now = self.clock()
+            if expected.get("phase3_measurements") is True:
+                from .evidence_ingest import validate
+                try:
+                    validate(payload, expected, now)
+                    production = readonly(self.policy["production_state_database"])
+                    try:
+                        current = production.execute("SELECT state,changed_at FROM operational_state WHERE scope='blue_moon:sentry-ser5'").fetchone()
+                    finally:
+                        production.close()
+                    if not current or current[0] != "DEPLOYED" or current[1] != self.policy["deployment_state_changed_at"]:
+                        return None
+                except (ValueError, TypeError, KeyError):
+                    return None
             observed = parsed(payload.get("observed_at")).timestamp()
             received = parsed(row[1]).timestamp()
             if (payload.get("system_id") != job["system"]
@@ -245,6 +258,28 @@ class OpenClawDiagnostic:
                 "-o", "StrictHostKeyChecking=yes", "-o", "ServerAliveInterval=5",
                 "-o", "ServerAliveCountMax=1", p["ssh_destination"], shlex.join(command)]
         receipt_seen, result = False, None
+        if p.data.get("diagnostic_transport") == "phase3-forced-command":
+            from .connection_test import ssh_command
+            argv = ssh_command()
+            # A separate equally restricted, temporary key; Phase 2 key/state unchanged.
+            argv[argv.index("-i") + 1] = "/opt/ddk-watchtower/bmes-phase3/ssh/id_ed25519_diagnostic"
+            argv[-1] = "bmes-phase3-diagnostic-v1"
+            # Recheck the actual evidence gate at the last point before transport.
+            current = self.snapshot()
+            proof = IndependentVerifier(p).verify({"system": p["system"], "deployment": p["deployment"], "basis": time.time() - 60})
+            if not proof or current["digest"] != job["snapshot"]["digest"] or proof["digest"] != current["digest"]:
+                return None
+            fd = os.open(Path(p["invocation_state"]) / "invocation.json", os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, "w") as stream:
+                stream.write(canonical({"job": job["id"], "run_id": job["run_id"], "started": job["started"],
+                                        "deadline": min(job["expires"], job["deadline"]), "outcome": "unknown"}))
+                stream.flush()
+                os.fsync(stream.fileno())
+            directory = os.open(p["invocation_state"], os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
 
         def receive(raw):
             nonlocal receipt_seen, result

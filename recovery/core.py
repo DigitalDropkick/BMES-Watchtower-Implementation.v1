@@ -84,6 +84,10 @@ class Policy:
             identifier(value)
         if d.get("diagnostic_agent") is not None:
             identifier(d["diagnostic_agent"])
+        if d.get("diagnostic_session_key") is not None and d["diagnostic_session_key"] not in {
+                "agent:" + str(d.get("diagnostic_agent")) + suffix for suffix in
+                (":bmes-recovery-diagnostics", ":subagent:bmes-recovery-diagnostics")}:
+            raise ValueError("unapproved diagnostic session")
         if d["mode"] == "pilot":
             approval = d.get("pilot_approval")
             required = {"policy", "maintenance_window", "worker", "recording_inventory",
@@ -472,7 +476,7 @@ class Engine:
                 raise ValueError("diagnostic agent identity required")
             # Dedicated pre-approved recovery session, never a staff session.
             db.execute("INSERT INTO diagnostics(job,run_id,session_key) VALUES (?,?,?)",
-                       (ident, ident, "agent:" + agent + ":bmes-recovery-diagnostics"))
+                       (ident, ident, self.policy.data.get("diagnostic_session_key") or "agent:" + agent + ":bmes-recovery-diagnostics"))
 
     def claim(self, kind):
         if kind not in {"repair", "verify", "diagnose"}:

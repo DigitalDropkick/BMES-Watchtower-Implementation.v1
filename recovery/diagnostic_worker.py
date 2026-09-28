@@ -49,7 +49,7 @@ def execute(job, config, state, emit, transport=lines, clock=time.time):
                 return prior[3]
             # The connection pilot has one durable invocation budget, including
             # a completed prior run. New identifiers cannot replenish that budget.
-            if job["kind"] == "connection_test" and db.execute("SELECT 1 FROM runs").fetchone():
+            if (job["kind"] == "connection_test" or config.get("one_shot") is True) and db.execute("SELECT 1 FROM runs").fetchone():
                 db.rollback()
                 return "blocked"
             # Uncertain earlier runs fence this session until an operator audits it.
