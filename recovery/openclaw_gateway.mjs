@@ -14,6 +14,16 @@ export function assertToolFree(inventory, job, agentId) {
   }
 }
 
+export function runtimeDisabled(releaseRoot, exists = fs.existsSync) {
+  const state = new Map([
+    ['/home/bmess-ii/bmes-recovery-diagnostic', 'state'],
+    ['/home/bmess-ii/bmes-phase3', 'diagnostic-state'],
+  ]).get(releaseRoot);
+  if (!state) throw new Error('unapproved relay installation');
+  return exists(path.join(releaseRoot, 'DISABLED'))
+    || exists(path.join(releaseRoot, state, 'DISABLED'));
+}
+
 export async function investigate(client, envelope, emit, clock = () => Date.now() / 1000) {
   const {job, config, prompt} = envelope;
   const remaining = () => Math.floor((Math.min(job.expires, job.deadline) - clock()) * 1000);
@@ -57,8 +67,7 @@ export async function investigate(client, envelope, emit, clock = () => Date.now
 
 async function main() {
   const releaseRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  if (fs.existsSync(path.join(releaseRoot, 'DISABLED'))
-      || fs.existsSync('/home/bmess-ii/bmes-recovery-diagnostic/state/DISABLED')) return;
+  if (runtimeDisabled(releaseRoot)) return;
   let input = '';
   for await (const chunk of process.stdin) {
     input += chunk;

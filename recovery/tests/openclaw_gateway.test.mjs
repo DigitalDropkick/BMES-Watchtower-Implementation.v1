@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {investigate} from '../openclaw_gateway.mjs';
+import {investigate, runtimeDisabled} from '../openclaw_gateway.mjs';
+
+test('Phase 3 respects its own controls while the consumed Phase 2 test remains disabled', () => {
+  const old = '/home/bmess-ii/bmes-recovery-diagnostic';
+  const current = '/home/bmess-ii/bmes-phase3';
+  const markers = new Set([`${old}/DISABLED`, `${old}/state/DISABLED`]);
+  const exists = name => markers.has(name);
+  assert.equal(runtimeDisabled(old, exists), true);
+  assert.equal(runtimeDisabled(current, exists), false);
+  markers.add(`${current}/diagnostic-state/DISABLED`);
+  assert.equal(runtimeDisabled(current, exists), true);
+  markers.delete(`${current}/diagnostic-state/DISABLED`);
+  markers.add(`${current}/DISABLED`);
+  assert.equal(runtimeDisabled(current, exists), true);
+  assert.throws(() => runtimeDisabled('/tmp/arbitrary-relay', exists));
+});
 
 const envelope = {job: {id: 'job', incident: 'incident', run_id: 'job',
   session_key: 'agent:synthetic:bmes-recovery-diagnostics', expires: 1060, deadline: 1100},
