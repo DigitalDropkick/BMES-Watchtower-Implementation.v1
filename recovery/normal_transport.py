@@ -39,7 +39,9 @@ def observe(policy):
     argv = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "StrictHostKeyChecking=yes",
             "-o", "IdentitiesOnly=yes", "-o", "IdentityAgent=none",
             "-i", "/home/bmess-ii/bmes-repair-pilot/ssh/report_ed25519",
-            "ddropkick@100.96.25.43", "bmes-sentry-recording-report-v1"]
+            # Watchtower has no ddropkick account. Reuse its supplied non-root
+            # account with a NEW forced-command-only key; do not create a user.
+            "astro@100.96.25.43", "bmes-sentry-recording-report-v1"]
     r = subprocess.run(argv, input=envelope, text=True, capture_output=True, timeout=10)
     if r.returncode or len(r.stdout) > 4096:
         return {"delivered": False}

@@ -95,3 +95,11 @@ Normal operational deployment remains SETUP: seven manual PASS, growth checks 2/
 The exception did not approve deployment. Future operational rollout must complete that
 workflow and the second-human access process without fabricating checks or approvals.
 Any additional model invocation needs a new explicit allowance and new durable state.
+
+## Follow-on preparation, October 7, 2026
+
+The completed diagnostic history above is preserved. Later read-only inspection and
+source preparation are recorded in `REPAIR-PILOT-CHECKPOINT.md` and the self-contained
+`REPAIR-PILOT-PROPOSAL.md`, on branch `prepare/sentry-repair-pilot-20261007`.
+The repair proposal has not been activated; no new model invocation or repair was run.
+Both installed Phase 3.1 roots and their consumed allowances remain unchanged/disabled.

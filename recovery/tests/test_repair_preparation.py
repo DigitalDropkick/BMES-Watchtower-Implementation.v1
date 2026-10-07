@@ -130,6 +130,30 @@ class RepairProofTests(unittest.TestCase):
             self.assertEqual(observe({'mode':'disabled'}),{'disabled':True})
             self.assertEqual(relay({}, {'mode':'disabled'}),{'disabled':True})
 
+    def test_normal_sender_uses_fixed_verified_account_and_signed_measurements(self):
+        from recovery.normal_transport import observe
+        import hashlib,hmac
+        from recovery.recording_evidence import canonical
+        with tempfile.TemporaryDirectory() as tmp:
+            key=Path(tmp)/'synthetic-key';key.write_text('x'*32)
+            p={**self.p,'report_secret_file':str(key),'disable_file':str(Path(tmp)/'DISABLED')}
+            with patch('recovery.normal_transport.measure',return_value=self.v),patch('recovery.normal_transport.time.time',return_value=self.now),patch('recovery.normal_transport.subprocess.run',return_value=Mock(returncode=0,stdout='{"accepted":true}')) as sender:
+                self.assertTrue(observe(p)['delivered'])
+                argv=sender.call_args.args[0];envelope=json.loads(sender.call_args.kwargs['input'])
+                self.assertEqual(argv[-2:],['astro@100.96.25.43','bmes-sentry-recording-report-v1'])
+                self.assertEqual(envelope['signature'],hmac.new(b'x'*32,canonical(self.v).encode(),hashlib.sha256).hexdigest())
+
+    def test_collector_oneshot_has_effective_hard_timeout_and_child_cleanup(self):
+        import configparser
+        unit = configparser.ConfigParser(interpolation=None)
+        unit.read(Path(__file__).resolve().parents[1] / 'deploy/sentry-evidence-proposed.service')
+        service = unit['Service']
+        self.assertEqual(service['Type'], 'oneshot')
+        self.assertEqual(service['TimeoutStartSec'], '90')
+        self.assertEqual(service['TimeoutStopSec'], '2')
+        self.assertEqual(service['KillMode'], 'control-group')
+        self.assertNotIn('RuntimeMaxSec', service)
+
     def test_v3_verifier_uses_production_cycle_deadline_and_full_window(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);dbfile=root/'db';pol=root/'expected.json';pol.write_text(json.dumps(self.p))

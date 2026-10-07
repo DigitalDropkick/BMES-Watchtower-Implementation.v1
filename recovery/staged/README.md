@@ -3,6 +3,25 @@
 Nothing in this directory is installed or executed on production. No reporter
 credentials, footage, database copy, or production payload is included.
 
+## October 7 repair preparation
+
+The current proposal is `../docs/REPAIR-PILOT-PROPOSAL.md`. Its additive v3 collector
+and active-MKV decoder were exercised read-only on Sentry; normal authenticated
+production intake remains unconnected. Use `sentry-normal-receiver.patch`,
+`sentry-normal-field-guard.patch`, `sentry-owner-route.patch` and
+`sentry_normal_guard.py` for that proposed maintenance integration. Do not apply the
+older `field_report_receiver.patch` on top of them. The new source-specific receiver
+patch is independently exercised by `test_normal_receiver.py`.
+
+Those modules need the reviewed `recovery` and `bridge` packages on the production
+Python import path before a patched app imports them. Proposed path:
+`PYTHONPATH=/opt/ddk-watchtower/bmes-repair-pilot`, retaining any existing entries.
+Apply only after fresh base-hash checks, staged compatibility checks and backups.
+This directory does not install those changes or authorize enabling observation,
+diagnosis, repair, or delivery. The sections below describe the earlier package.
+
+## Earlier staged contract
+
 `reporter_contract.py` is a transport-free adapter for a future independently measured
 reporter. It requires an approved deployment and exact four-slot inventory, preserves
 measurement timestamps, and exports only allowlisted nonsecret fields. Missing growth,
