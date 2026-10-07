@@ -20,6 +20,13 @@ Apply only after fresh base-hash checks, staged compatibility checks and backups
 This directory does not install those changes or authorize enabling observation,
 diagnosis, repair, or delivery. The sections below describe the earlier package.
 
+The October 7 review corrections preserve fractional arrival timestamps and optional
+old playback as negative-report data, retain structured action receipts and explicit
+pilot outcomes, and pair pilot degradation/recovery using existing durable routing
+history. See `../docs/OBSERVATION-ONLY-INSTALLATION-SCOPE.md` for the next proposed
+installation. That first milestone excludes `sentry-owner-route.patch`, action/model
+grants, recurring timers and the camera-stop test. None of these patches is live.
+
 ## Earlier staged contract
 
 `reporter_contract.py` is a transport-free adapter for a future independently measured

@@ -1,6 +1,7 @@
+Entire repair preparation, including review corrections
 Compared with 32626fc5a68e653a24997fa9ae56eebae58ad20f
 Branch: prepare/sentry-repair-pilot-20261007
-All changes are local source, tests, proposed templates or documentation.
+All changes are local source, synthetic tests, proposed templates or documentation.
 
 bridge/vendor/blue_field_evidence.py
 recovery/active_video.py
@@ -10,27 +11,35 @@ recovery/config/repair-pilot-proposed.json
 recovery/core.py
 recovery/deploy/bmes-repair-pilot@.service
 recovery/deploy/bmes-repair-pilot@.timer
+recovery/deploy/package.py
 recovery/deploy/sentry-evidence-proposed.service
 recovery/deploy/sentry-evidence-proposed.timer
 recovery/diagnostic_contract.py
+recovery/docs/OBSERVATION-ONLY-INSTALLATION-SCOPE.md
 recovery/docs/PHASE3.1-CHECKPOINT.md
 recovery/docs/REPAIR-PILOT-CHANGED-FILES.txt
 recovery/docs/REPAIR-PILOT-CHECKPOINT.md
 recovery/docs/REPAIR-PILOT-PROPOSAL.md
+recovery/docs/REPAIR-PILOT-REVIEW-CHANGED-FILES.txt
 recovery/normal_collector.py
 recovery/normal_evidence.py
 recovery/normal_transport.py
 recovery/openclaw_gateway.mjs
 recovery/pilot_messages.py
+recovery/repair_receipt.py
 recovery/staged/README.md
 recovery/staged/sentry-normal-field-guard.patch
 recovery/staged/sentry-normal-receiver.patch
 recovery/staged/sentry-owner-route.patch
 recovery/staged/sentry_normal_guard.py
 recovery/tests/fixtures/normal_receiver_method.txt
+recovery/tests/fixtures/staff_delivery.py
+recovery/tests/fixtures/topology_classify.py
 recovery/tests/openclaw_gateway.test.mjs
 recovery/tests/test_adapters.py
 recovery/tests/test_evidence_ingest.py
 recovery/tests/test_normal_receiver.py
+recovery/tests/test_pilot_routing.py
 recovery/tests/test_repair_preparation.py
+recovery/tests/test_repair_receipts.py
 recovery/worker.py

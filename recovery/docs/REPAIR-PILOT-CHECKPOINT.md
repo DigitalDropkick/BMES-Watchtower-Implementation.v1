@@ -2,6 +2,10 @@
 
 **PREPARATION COMPLETE. LIVE ACTIVATION NOT AUTHORIZED.**
 
+**Four review findings corrected.** The next milestone is only
+`OBSERVATION-ONLY-INSTALLATION-SCOPE.md`; return its integration report before a
+separately approved camera-stop pilot. No installation was performed in this review.
+
 Read `REPAIR-PILOT-PROPOSAL.md` for the self-contained proposal and owner decisions.
 Vega performed read-only host inspection and local source/tests/docs work. No live
 repair, fault, deployment, model invocation, notification, timer installation,
@@ -13,15 +17,24 @@ staff-permission change, operational-state change or recorder/Gateway restart oc
 - Branch: `prepare/sentry-repair-pilot-20261007`.
 - Parent diagnostic checkpoint: `32626fc5a68e653a24997fa9ae56eebae58ad20f`.
 - Source preparation: `fd685fb386e8f0e603afcabc31974aa31d65d0cb`.
-- Following handoff commit adds the final SSH-account/oneshot-timeout corrections,
-  regression tests, proposal and this checkpoint. Resolve it with `git log -2`; the
-  Desktop export's `EXPORT-MANIFEST.json` records the exact final commit.
+- Original completed preparation head: `990c0105e204b6916616a64ae64da344cd995063`.
+- Four-finding correction source: `5f989ae65be03fb9d057ec2ccfa830bdf190e9fa`.
+- Following documentation/export commit updates this checkpoint and the proposal.
+  `git log -2` and the new export's `EXPORT-MANIFEST.json` identify that final commit.
 - Original checkout `/home/astro/Projects/bmes-controls` was preserved clean at
   `91035608d1997da5ddd9909f5ebe38b00966ebd7`. No push or merge.
-- Retainable redacted export: `/home/astro/Desktop/BMES-Sentry-Repair-Pilot-20261007/`.
-- Exact scope list: `REPAIR-PILOT-CHANGED-FILES.txt` relative to the parent checkpoint.
+- Current redacted export: `/home/astro/Desktop/BMES-Sentry-Repair-Review-20261007/`.
+  Original `/home/astro/Desktop/BMES-Sentry-Repair-Pilot-20261007/` is retained unchanged.
+- Review scope: `REPAIR-PILOT-REVIEW-CHANGED-FILES.txt` relative to `990c010`.
+  `REPAIR-PILOT-CHANGED-FILES.txt` remains the whole preparation scope from Phase 3.1.
 
 ## Confirmed current live state
+
+Read-only recheck at **2026-10-07 20:44 UTC**: both manifests and Phase 3.1 state
+hashes match the earlier checkpoint; both roots/state markers remain disabled,
+repairs paused, action/routes empty. Neither new repair-pilot root exists. Watchtower
+still shows SETUP at the same state-change timestamp and zero normal Sentry reports.
+No new camera probe was made in this review; measurement details below are historical.
 
 Phase 3.1 runtime remains `d612f73316bc3d2ed3c317afa85db170f09105b7` on both hosts,
 with all 16 manifest hashes matching. Both roots are disabled and repair-paused;
@@ -69,6 +82,24 @@ strict camera/storage/inventory/cycle binding, negative/unknown evidence, replay
 freshness checks, and withdrawal of stale technical PASS values. Separate proposed
 units keep the watchdog independent of model execution. Their configs stay disabled.
 
+Review corrections:
+
+1. Normal receiver arrival timestamps retain microseconds. A same-second fractional
+   observation passes the strict verifier; future evidence and replay still fail.
+2. Worker receipts now carry full correlation, attempted-action flag/reason and
+   action times through the SSH adapter into durable Watchtower `repair_receipts`.
+   Only the new pilot ledger changes. Recording health and pilot result are separate:
+   confirmed action plus independent evidence yields PASS; a skipped action with
+   restored recording yields NOT_DEMONSTRATED. Unknown/late/cancelled outcomes cannot
+   turn into a PASS, and restarts cannot replenish allowances.
+3. Old optional playback no longer rejects a valid negative report. Its original
+   timestamp/warnings remain available, while positive recording/recovery still
+   requires media within age limits and after the recovery boundary where applicable.
+4. The future staff filter pins group/member/deployment identity and pairs recovery
+   with the whole pilot-only degradation chain. Mixed/network events, missing history
+   and previously sent staff faults keep normal delivery. The owner outbox is untouched.
+   That filter is NOT part of the first observation-only installation.
+
 The only proposed repair is camera 1 manual-recording start via the fixed loopback
 API. The only proposed fault is an operator-approved camera 1 normal recording stop.
 The worker has a durable one-action allowance and rejects arbitrary commands/cameras.
@@ -79,10 +110,10 @@ rollover plus active-file decoding fits the proposed fixed 1800s deadline. Old v
 with a new inspection timestamp cannot pass. Relative clock error still needs a
 quantified ≤2s check during preflight; NTP synchronized flags alone are insufficient.
 
-Validated: **168 recovery Python tests**, **12 fake-SDK Node tests**, **15 bridge Python
+Validated after review: **185 recovery Python tests**, **12 fake-SDK Node tests**, **15 bridge Python
 tests plus JS→Python HTTP integration**, **27 application Node tests**, build dry-run,
-patch compatibility, and whitespace check. Network-socket tests passed with the local
-loopback sandbox permission. No dependency/runtime upgrade. Automated fault/recovery
+patch compatibility, and whitespace check. All suites were rerun for this review.
+No dependency/runtime upgrade. Automated fault/recovery
 cases are synthetic; live API mutation and normal authenticated report arrival remain
 unverified. Proposed receiver/guard/staff patches are not installed.
 
@@ -93,16 +124,18 @@ event-routing exception is prepared for approval, leaving other incidents unchan
 
 ## Next action and remaining owner decisions
 
-Return these together: maintenance window/onsite operator; one camera-1 fault/start
-and manual restore authority plus a NEW diagnostic allowance; legitimate readiness
-and second eligible human plus camera-4 policy; proposed timing/attempt limits; and
-Addam DM delivery/owner-only window. Values remain PROPOSED, inactive.
+Next approval: the concrete **observation-only** scope, with a supervised 30-minute
+SETUP window, receiver/bridge maintenance, new reporting-only key/HMAC provisioning,
+normal intake and four technical-check projection. No timer/model/action/delivery
+activation, worker installation, diagnostic/action grants or deployment transition.
+Collect across natural rollover, verify timestamp/field preservation and confidence
+withdrawal after reporting stops, then disable observation and return its report.
 
-Next authorized milestone after approval: guarded **disabled** installation into new
-repair-pilot roots, receiver/bridge compatibility and import-path wiring, scoped
-credential provisioning and authenticated observation; then legitimate DEPLOYED
-readiness and the single maintenance pilot. Do not skip to fault injection. Complete
-new-route/worker/startup/live-proof checks in that window; none is claimed proven now.
+Only after integration passes, return the later pilot decisions together: maintenance
+window/onsite operator; one camera-1 fault/start and manual restore authority plus a
+NEW diagnostic allowance; legitimate readiness/second eligible human and camera-4
+policy; timing/attempt limits; and Addam DM/paired owner-only routing. Values remain
+PROPOSED. Observation approval does not grant any of those repair-pilot authorities.
 
 Safe resume command:
 
@@ -115,5 +148,6 @@ python3 -m unittest discover -s recovery/tests -q
 
 Use the proposal's exact pause/cancel/disable and manual recording-restore commands
 only for the future approved roots. There is no live rollback needed now. Local
-source rollback is switching the clean worktree back to `pilot/sentry-phase31-20261006`;
-do not reset, amend, overwrite or rerun its completed pilot history.
+review-only rollback from a clean worktree is `git switch --detach 990c010`; return
+with `git switch prepare/sentry-repair-pilot-20261007`. Commits remain retained. Do not
+reset, amend, overwrite or rerun completed Phase 3.1 or any older pilot history.

@@ -9,6 +9,10 @@ The recommendation is one **camera-1 manual-recording start**, after a separatel
 approved camera-1 recording-stop fault. No whole-recorder restart is proposed.
 This package does not establish that a repair has worked on the real recorder.
 
+**Next milestone: observation-only installation and integration, followed by a new
+review.** Use `OBSERVATION-ONLY-INSTALLATION-SCOPE.md`. Camera-stop testing, model
+invocation, action grants and pilot delivery are excluded from that installation.
+
 Worktree: `/home/astro/Projects/bmes-recovery-20260927`.
 Branch: `prepare/sentry-repair-pilot-20261007`.
 Source preparation commit: `fd685fb386e8f0e603afcabc31974aa31d65d0cb`;
@@ -20,6 +24,35 @@ Parent checkpoint: `32626fc5a68e653a24997fa9ae56eebae58ad20f`.
 Installed Phase 3.1 remains `d612f73316bc3d2ed3c317afa85db170f09105b7` on both hosts.
 Original checkout `/home/astro/Projects/bmes-controls` is clean at
 `91035608d1997da5ddd9909f5ebe38b00966ebd7`; it was not changed. Nothing was pushed.
+
+Review-correction source commit: `5f989ae65be03fb9d057ec2ccfa830bdf190e9fa`, following
+pre-review head `990c0105e204b6916616a64ae64da344cd995063`. The review export is
+`/home/astro/Desktop/BMES-Sentry-Repair-Review-20261007/`; its manifest records the
+final documentation commit. `REPAIR-PILOT-REVIEW-CHANGED-FILES.txt` lists this review's
+exact scope. The original preparation export is retained unchanged.
+
+## Four review corrections
+
+| Finding | Corrected behavior and regression evidence |
+|---|---|
+| Receiver timestamp precision | The Sentry v3 path stores real UTC arrival time to microsecond precision. Same-second fractional observations now pass the existing `observed <= received` gate. No sender-time clamping, replay allowance or future-time tolerance was added. Test exercises the patched authenticated receiver through the independent verifier. |
+| Structured worker receipt and pilot outcome | The fixed-action receipt retains job/incident/lease/system/deployment/action/policy/allowance identity, whether start was attempted, reason and action timestamps. Watchtower validates and stores it durably; late correlated receipts are retained as unaccepted. Status and notifications distinguish recording health from PASS / NOT_DEMONSTRATED / UNKNOWN / FAIL / CANCELLED. |
+| Old optional playback rejected negative reports | Structurally valid old playback remains measurement data, with original recording time and warning counts. It cannot support positive recording or recovery. Two real zero-growth/recording-false windows can still reach detection when the optional playable clip is old. Future/malformed media and stale reports remain rejected. |
+| Pilot degradation/recovery routing | The future filter pins the real `blue_moon_portable` group, complete expected member set, Sentry deployment timestamp and approved event window. A healthy transition is paired with its whole preceding pilot-only chain using durable history. Missing/mixed/network history or a prior staff delivery preserves ordinary recovery delivery. Tests apply the actual delivery patch to isolated source-derived code, including restart/window expiry. |
+
+Only the new pilot ledger gains a `repair_receipts` table; no production schema or old
+pilot state was modified. A successful API receipt alone remains insufficient. A pilot
+PASS requires both a confirmed attempted action and timely independent post-action
+recording proof. Self-recovery/preflight skip can resolve recording health while the
+repair pilot is **NOT_DEMONSTRATED**. Uncertain remote execution stays UNKNOWN and is
+not retried. The status result is deterministically derived from retained receipts,
+jobs and independent verification, so restarting the process does not change it.
+
+Live read-only recheck at **20:44 UTC** confirmed both installed Phase 3.1 manifests
+and state hashes unchanged, disabled markers present, repairs paused, empty action/
+notification lists, and neither new root installed. Sentry remains SETUP with the
+same state-change timestamp; normal Sentry reports remain zero. Recording samples
+below are the earlier 17:34 observations, not new observations from this review.
 
 ## Current capability and actual readiness gap
 
@@ -181,6 +214,9 @@ The worker reserves its single allowance durably before external I/O. Duplicate
 delivery returns retained state. A timeout/crash/ambiguous result remains UNKNOWN
 and consumes the allowance. Another job ID or process restart cannot replenish it.
 The controller's incident deadline is immutable. No automatic repeat is proposed.
+The future controller's `worker_allowance_id` must match the separately provisioned
+worker allowance. Bare `success`, mismatched or contradictory receipts cannot pass.
+The controller records valid late receipts for audit without accepting their outcome.
 
 **Recovery boundary B:** Watchtower's local time when it receives/records completion
 of the attempted action. This is later than execution and deliberately conservative.
@@ -230,11 +266,20 @@ claimed. The old notifier may separately notify Addam of the same topology event
 
 The prepared messages in `recovery/pilot_messages.py` cover problem, independently
 verified recording and unresolved/needs-help outcomes. They include incident/delivery
-IDs and the fixed deadline, and avoid claiming repair causation without the worker
-receipt. The new owner route references existing host-local files:
+IDs and the fixed deadline. The resolved message explicitly identifies pilot PASS or
+NOT_DEMONSTRATED; it no longer delegates that distinction to manual audit inspection.
+The new owner route references existing host-local files:
 `/etc/ddk-watchtower/telegram_bot_token` and `/etc/ddk-watchtower/telegram_chat_id`.
 Neither their contents nor a recipient ID is copied into this package. There was no
 new test send. Historical owner delivery succeeded; live pilot delivery remains to test.
+
+The later approved `owner_only_window` must contain `approved`, UTC `starts_at` and
+`expires_at` (at most one hour apart), the actual `deployment_state_changed_at`, and
+the complete topology `expected_systems` list. Keep the original window record until
+its event chain is settled; a paired recovery may arrive after expiry. The filter
+never cancels the existing owner outbox. Legacy topology clearing remains a monitoring
+notice, not the new controller's independent repair-pilot PASS. No routing exception
+is installed or enabled in the observation-only milestone.
 
 ## Source changes, tests and installation boundary
 
@@ -245,7 +290,8 @@ new test send. Historical owner delivery succeeded; live pilot delivery remains 
   post-boundary proof, continuity, existing receiver transport and disabled-first checks.
 - `adapters.py`, `core.py`, `worker.py`: persistent-fault source, strict repair proof,
   fixed camera-1 action, durable global one-action allowance, timeout/cancel protection,
-  owner destination-file reference and notification deadline information.
+  structured receipts through `repair_receipt.py`, explicit pilot outcome, owner
+  destination-file reference and notification deadline information.
 - `diagnostic_contract.py`, `openclaw_gateway.mjs`: allowlisted advisory action and
   separate future diagnostic root; existing tool-free session and strict correlation
   remain. No model call occurred.
@@ -254,13 +300,13 @@ new test send. Historical owner delivery succeeded; live pilot delivery remains 
 - New disabled/proposed configs and systemd templates; synthetic receiver/proof/action
   tests. No timer, receiver patch or runtime source was installed.
 
-Validation: **168 recovery Python tests**, **12 fake-SDK Node tests**, **15 bridge
+Validation after review: **185 recovery Python tests**, **12 fake-SDK Node tests**, **15 bridge
 Python tests plus the JS→Python HTTP integration**, **27 application Node tests**,
-and `npm run build` dry-run pass. `git diff --check` passes. Socket-using suites first
-hit the sandbox's loopback restriction and passed when rerun with that permission;
-no dependencies or runtimes were upgraded. The receiver patch was actually applied
+and `npm run build` dry-run pass. `git diff --check` passes. All these commands were
+rerun for this review; no dependencies or runtimes were upgraded. The receiver patch was actually applied
 to a source-derived isolated handler and exercised with synthetic HMAC reports.
-Guard/staff patch hunks apply with zero fuzz to inspected source functions and parse.
+The staff patch was also applied with zero fuzz and its actual delivery function
+executed against synthetic routing/delivery history. Guard compatibility is unchanged.
 
 Coverage includes duplicate/replayed reports, malformed/future/stale/unbound evidence,
 old playable video plus fresh bytes, other-camera gaps, unavailable agents, hung jobs,
@@ -278,6 +324,11 @@ Production Sentry reports remain zero. Both Phase 3.1 roots remain DISABLED,
 repair-paused, with empty action/notification routes. No temporary access was added.
 
 ## Maintenance rollout and rollback proposal — DO NOT RUN during preparation
+
+This describes the eventual overall sequence. **Stop after observation integration
+and return its report.** The detailed installation boundary is in
+`OBSERVATION-ONLY-INSTALLATION-SCOPE.md`; later steps here need separate repair-pilot
+approval after that integration passes.
 
 Use NEW roots: Watchtower `/opt/ddk-watchtower/bmes-repair-pilot`; Sentry diagnostic /
 collector `/home/bmess-ii/bmes-repair-pilot`; Sentry action worker
@@ -297,27 +348,29 @@ successful diagnostic records and retained open isolated incident/deadline.
    guard `e4d1dc7c6180eb0600690946b2353da81e3996841a0e5f9802c7e335d9f4e8e5`;
    staff alerts `25d55c521c749489635a7a2f2f6d261596fca322617c89cbeb93fe8dfd711a74`.
 3. Install the reviewed source/modules into new disabled roots; stage patched copies
-   of the three app files off-path with `patch --fuzz=0`, compile and compare hashes
+   of receiver and guard off-path with `patch --fuzz=0`, compile and compare hashes
    before atomic replacement. The Sentry-only normal policy starts disabled. Set
    Watchtower Python import paths to the new reviewed modules for receiver/monitoring
    and update the bridge's strict evaluator dependency. Preserve other system policy.
    **Pending maintenance actions:** existing receiver restart and bridge module/service
    refresh after backup/compatibility checks; no recorder, Gateway, Telegram bot,
    network or camera restart/configuration change is proposed.
-4. Provision a new text HMAC secret only on the two hosts, and new forced-command
-   reporting/diagnostic/action SSH keys with expiry/cleanup. The report key uses
-   `astro@Watchtower`, forced to the fixed loopback relay as `ddk-watchtower`; diagnostic
-   and action keys use `ddropkick@Sentry`, forced respectively to the restricted
-   diagnostic relay as `bmess-ii` and fixed worker as `ddropkick`. No PTY, forwarding,
+4. For observation, provision only the new text HMAC secret on the two hosts and
+   the new forced-command report key with expiry/cleanup. The report key uses
+   `astro@Watchtower`, forced to the fixed loopback relay as `ddk-watchtower`. Diagnostic
+   and action keys are excluded until a later approval; they would use `ddropkick@Sentry`,
+   forced to the restricted diagnostic relay as `bmess-ii` and fixed worker as `ddropkick`. No PTY, forwarding,
    arbitrary command, default identity or widened sudo rule. Existing scoped session
    access is retained; no `operator.admin` workaround is part of this package.
 5. With action/model/notification dispatch still disabled, enable only approved
    read-only observation and authenticated intake. Confirm real 202 arrivals and
    digest/field preservation; prove replay rejection and freshness withdrawal with
-   isolated fixtures, not forged production data. Confirm four current technical
-   PASS values, independent human checks and two eligible confirmations via the
-   normal deployment workflow. Rebind the actual resulting DEPLOYED timestamp.
-6. Before any fault, verify the proposed owner-only event filter on isolated current
+   isolated fixtures, not forged production data. Compare the four technical checks,
+   test expiry withdrawal, stop observation and return the integration report. Sentry
+   stays SETUP, human checks/confirmations untouched; no recurring timer is enabled.
+6. Only after integration passes and later pilot approval: complete independent human
+   checks and two eligible confirmations through normal workflow; rebind the resulting
+   DEPLOYED timestamp. Before any fault, verify the owner-only event filter on isolated current
    source fixtures, inspect pending delivery queues, approve its exact ≤1h UTC window
    and the Addam route, and arrange its expiry cleanup. Never mute all BMES alerts:
    network/mixed/other-system events keep their existing policy. Obtain two healthy
@@ -407,8 +460,10 @@ camera-mode change or storage cleanup is required by the selected action.
 ```sh
 # Watchtower (root-owned release marker):
 sudo touch /opt/ddk-watchtower/bmes-repair-pilot/DISABLED
+sudo touch /opt/ddk-watchtower/bmes-repair-pilot/OBSERVATION_DISABLED
 # Sentry:
 sudo touch /home/bmess-ii/bmes-repair-pilot/DISABLED
+sudo touch /home/bmess-ii/bmes-repair-pilot/OBSERVATION_DISABLED
 sudo touch /home/ddropkick/bmes-repair-pilot/DISABLED
 ```
 
@@ -444,7 +499,15 @@ Local source rollback today: from a clean worktree, switch back to
 `pilot/sentry-phase31-20261006`; the preparation commits remain on their own branch.
 Do not reset, amend, delete or rerun the completed pilot history.
 
-## One owner-decision block
+## Owner decisions, separated by milestone
+
+**Next, observation-only:** approve the 30-minute supervised SETUP integration scope,
+its receiver/bridge maintenance and report-only credential provisioning described in
+`OBSERVATION-ONLY-INSTALLATION-SCOPE.md`. No camera stop, repair, diagnostic invocation,
+new delivery or staff-permission change is included. Return the integration report
+before considering the later test.
+
+**Later, after integration passes:** the following repair-pilot decisions remain together:
 
 1. **Window and operator:** approve a 45-minute maintenance slot with UTC start/end
    and a named onsite person able to restore camera 1 at the 300s abort threshold.
@@ -464,9 +527,9 @@ Do not reset, amend, delete or rerun the completed pilot history.
    event window, retained delivery-failure behavior and console supervision. No new
    staff-wide delivery is requested; existing mixed/other incident routes remain.
 
-Next task after those decisions: **perform the guarded disabled installation and
-authenticated normal-evidence integration, recheck legitimate DEPLOYED readiness,
-then execute the single approved maintenance pilot**. Do not skip directly to repair.
+Next task: **perform only the approved observation-only installation/integration and
+return its report**. Camera-stop testing follows successful integration and a separate
+explicit approval; do not combine those authorities implicitly.
 Safe resume command now:
 
 ```sh

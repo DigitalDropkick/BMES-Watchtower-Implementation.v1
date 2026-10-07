@@ -1,0 +1,28 @@
+Four review findings and observation-only scope
+Compared with 990c0105e204b6916616a64ae64da344cd995063
+Branch: prepare/sentry-repair-pilot-20261007
+All changes are local source, synthetic tests, proposed templates or documentation.
+
+recovery/adapters.py
+recovery/config/repair-controller-disabled.json
+recovery/core.py
+recovery/deploy/package.py
+recovery/docs/OBSERVATION-ONLY-INSTALLATION-SCOPE.md
+recovery/docs/REPAIR-PILOT-CHANGED-FILES.txt
+recovery/docs/REPAIR-PILOT-CHECKPOINT.md
+recovery/docs/REPAIR-PILOT-PROPOSAL.md
+recovery/docs/REPAIR-PILOT-REVIEW-CHANGED-FILES.txt
+recovery/normal_evidence.py
+recovery/pilot_messages.py
+recovery/repair_receipt.py
+recovery/staged/README.md
+recovery/staged/sentry-normal-receiver.patch
+recovery/staged/sentry-owner-route.patch
+recovery/staged/sentry_normal_guard.py
+recovery/tests/fixtures/staff_delivery.py
+recovery/tests/fixtures/topology_classify.py
+recovery/tests/test_normal_receiver.py
+recovery/tests/test_pilot_routing.py
+recovery/tests/test_repair_preparation.py
+recovery/tests/test_repair_receipts.py
+recovery/worker.py
