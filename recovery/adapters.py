@@ -104,7 +104,7 @@ This intentionally rejects today's legacy reports lacking those bindings.
     def __init__(self, policy, clock=time.time):
         self.policy, self.clock = policy, clock
 
-    def verify(self, job):
+    def verify(self, job, *, diagnostic=False):
         if self.policy["mode"] == "disabled":
             return None
         db = readonly(self.policy["source_database"])
@@ -115,6 +115,10 @@ This intentionally rejects today's legacy reports lacking those bindings.
             payload = json.loads(row[0])
             expected = json.loads(Path(self.policy["evidence_policy"]).read_text())
             now = self.clock()
+            exception = self.policy.data.get("setup_diagnostic_exception")
+            if exception is not None and (not diagnostic or expected.get("phase3_measurements") is not True
+                                          or expected.get("measurement_version") != 2):
+                return None
             if expected.get("phase3_measurements") is True:
                 from .evidence_ingest import validate
                 try:
@@ -122,10 +126,22 @@ This intentionally rejects today's legacy reports lacking those bindings.
                     production = readonly(self.policy["production_state_database"])
                     try:
                         current = production.execute("SELECT state,changed_at FROM operational_state WHERE scope='blue_moon:sentry-ser5'").fetchone()
+                        if exception is not None:
+                            # A diagnostic exception never authorizes recovery or
+                            # writes a production readiness/approval record.
+                            if (not diagnostic or self.policy.data.get("pilot_kind") != "diagnostic"
+                                    or not exception["issued_at"] <= now
+                                    or now + self.policy.data.get("diagnostic_seconds", 60) > exception["expires_at"]):
+                                return None
+                            cycles = production.execute("SELECT cycle_id FROM blue_setup_cycles WHERE system_name='sentry-ser5' "
+                                                        "AND completed_at IS NULL ORDER BY id DESC LIMIT 2").fetchall()
+                            if len(cycles) != 1 or cycles[0][0] != exception["cycle_id"]:
+                                return None
+                        required_state = "SETUP" if exception is not None else "DEPLOYED"
+                        if not current or current[0] != required_state or current[1] != self.policy["deployment_state_changed_at"]:
+                            return None
                     finally:
                         production.close()
-                    if not current or current[0] != "DEPLOYED" or current[1] != self.policy["deployment_state_changed_at"]:
-                        return None
                 except (ValueError, TypeError, KeyError):
                     return None
             observed = parsed(payload.get("observed_at")).timestamp()
@@ -268,7 +284,7 @@ class OpenClawDiagnostic:
             argv[-1] = f"bmes-{phase}-diagnostic-v1"
             # Recheck the actual evidence gate at the last point before transport.
             current = self.snapshot()
-            proof = IndependentVerifier(p).verify({"system": p["system"], "deployment": p["deployment"], "basis": time.time() - 60})
+            proof = IndependentVerifier(p).verify({"system": p["system"], "deployment": p["deployment"], "basis": time.time() - 60}, diagnostic=True)
             if not proof or current["digest"] != job["snapshot"]["digest"] or proof["digest"] != current["digest"]:
                 return None
             fd = os.open(Path(p["invocation_state"]) / "invocation.json", os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)

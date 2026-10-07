@@ -101,7 +101,7 @@ def main(argv=None):
             now = time.time()
             if baseline["health"] != "healthy" or not 0 <= now - baseline["observed_at"] <= 60:
                 raise ValueError("fresh healthy recording baseline required")
-            proof = IndependentVerifier(policy).verify({"system": policy["system"], "deployment": policy["deployment"], "basis": now - 60})
+            proof = IndependentVerifier(policy).verify({"system": policy["system"], "deployment": policy["deployment"], "basis": now - 60}, diagnostic=True)
             if not proof or proof["digest"] != baseline["digest"]:
                 raise ValueError("independent growth and playback baseline required")
             # Reuse this explicit pilot incident on repeated commands. Never consume
@@ -109,6 +109,11 @@ def main(argv=None):
             incident = engine.ingest({"source": "pilot:" + policy.digest, "tenant": policy["tenant"],
                            "system": policy["system"], "deployment": policy["deployment"],
                            "component": "recorder", "fault": "diagnostic_pilot", "detected_at": now})
+            if policy.data.get("setup_diagnostic_exception") is not None:
+                with engine.transaction() as db:
+                    if db is not None:
+                        engine.audit(db, incident, engine.now(db), "owner_setup_diagnostic_exception",
+                                     policy["setup_diagnostic_exception"])
             run_job(engine, "diagnose", adapter)
             if not any(job["incident"] == incident and job["kind"] == "diagnose" and job["outcome"] == "success"
                        for job in engine.status()["jobs"]):

@@ -97,5 +97,89 @@ class EvidenceIntakeTests(unittest.TestCase):
         with sqlite3.connect(production) as db:db.execute("UPDATE operational_state SET state='DEPLOYED',changed_at='approved-binding'")
         self.assertIsNotNone(verifier.verify(job))
 
+    def setup_exception(self):
+        from recovery.adapters import IndependentVerifier
+        from test_core import policy
+        self.policy.update(phase3_measurements=True,measurement_version=2)
+        self.payload['measurement_version']=2
+        for c in self.payload['cameras']:
+            c.update(first_keyframe_seconds=1,sample_offsets_seconds=[1,450,897],decode_warning_samples=0)
+        self.send(self.payload)
+        path=Path(self.tmp.name)/'policy.json';path.write_text(json.dumps(self.policy))
+        production=Path(self.tmp.name)/'production.sqlite3'
+        cycle='a42ea171-f8c1-4fb0-9759-3a6df5bc5a47'
+        with sqlite3.connect(production) as db:
+            db.executescript('CREATE TABLE operational_state(scope TEXT,state TEXT,changed_at TEXT);'
+                             'CREATE TABLE blue_setup_cycles(id INTEGER PRIMARY KEY,cycle_id TEXT,system_name TEXT,completed_at TEXT);')
+            db.execute('INSERT INTO operational_state VALUES (?,?,?)',('blue_moon:sentry-ser5','SETUP','setup-binding'))
+            db.execute('INSERT INTO blue_setup_cycles VALUES (1,?,?,NULL)',(cycle,'sentry-ser5'))
+        p=policy(mode='pilot',policy_status='APPROVED',pilot_kind='diagnostic',deployment='synthetic-deployment',
+                 diagnostics_enabled=True,diagnostic_transport='phase31-forced-command',
+                 repairs_paused=True,allowed_actions=[],repairable_faults=[],default_action=None,primary_routes=[],escalation_routes=[],
+                 pilot_approval={k:True for k in ['policy','recording_inventory','adapter_contract','scoped_runtime_access','independent_evidence','diagnostic_contract']},
+                 source_database=str(self.db),evidence_policy=str(path),production_state_database=str(production),
+                 deployment_state_changed_at='setup-binding',setup_diagnostic_exception={'approved_by':'owner',
+                 'authorization':'synthetic-owner-approval','cycle_id':cycle,'issued_at':self.now-20,'expires_at':self.now+120})
+        job={'system':'sentry-ser5','deployment':'synthetic-deployment','basis':self.now-60}
+        return p,IndependentVerifier(p,lambda:self.now),job,production,path
+
+    def test_owner_setup_exception_only_proves_diagnostic_and_never_writes_production(self):
+        from recovery.adapters import WatchtowerSource
+        from recovery.core import Policy
+        p,verifier,job,production,_=self.setup_exception()
+        before=production.read_bytes()
+        self.assertIsNotNone(verifier.verify(job,diagnostic=True))
+        self.assertIsNone(verifier.verify(job))
+        self.assertEqual(WatchtowerSource(Policy({**p.data,'source_database':str(production)})).events(),[])
+        self.assertEqual(before,production.read_bytes())
+
+    def test_setup_exception_rejects_clock_expiry_state_cycle_and_completed_setup(self):
+        p,verifier,job,production,_=self.setup_exception()
+        original=copy.deepcopy(p.data['setup_diagnostic_exception'])
+        for key,value in [('issued_at',self.now+1),('expires_at',self.now),('expires_at',self.now+59),
+                          ('cycle_id','f18f4b9b-68e9-485d-82a2-5557338fc4df')]:
+            p.data['setup_diagnostic_exception']={**original,key:value}
+            with self.subTest(key=key,value=value):self.assertIsNone(verifier.verify(job,diagnostic=True))
+        p.data['setup_diagnostic_exception']=original
+        for state,changed in [('TRANSIT','setup-binding'),('DEPLOYED','setup-binding'),('SETUP','changed-binding')]:
+            with sqlite3.connect(production) as db:db.execute('UPDATE operational_state SET state=?,changed_at=?',(state,changed))
+            self.assertIsNone(verifier.verify(job,diagnostic=True))
+        with sqlite3.connect(production) as db:
+            db.execute("UPDATE operational_state SET state='SETUP',changed_at='setup-binding'")
+            db.execute("UPDATE blue_setup_cycles SET completed_at='finished'")
+        self.assertIsNone(verifier.verify(job,diagnostic=True))
+        with sqlite3.connect(production) as db:
+            db.execute('UPDATE blue_setup_cycles SET completed_at=NULL')
+            db.execute("INSERT INTO blue_setup_cycles VALUES (2,'another','sentry-ser5',NULL)")
+        self.assertIsNone(verifier.verify(job,diagnostic=True))
+
+    def test_setup_exception_cannot_bypass_recording_evidence_or_downgrade_schema(self):
+        _,verifier,job,_,path=self.setup_exception()
+        no_growth=copy.deepcopy(self.payload['cameras']);no_growth[0]['growth_bytes']=0
+        no_video=copy.deepcopy(self.payload['cameras']);no_video[0]['decoded_frames']=[0,0,0]
+        for field,value in [('observed_at',stamp(self.now-181)),('observed_at',stamp(self.now+1)),
+                            ('deployment_id','other'),('cameras',self.payload['cameras'][:-1]),
+                            ('cameras',no_growth),('cameras',no_video)]:
+            bad={**self.payload,field:value}
+            with sqlite3.connect(self.db) as db:db.execute('UPDATE blue_field_current SET payload_json=?',(canonical(bad),))
+            with self.subTest(field=field):self.assertIsNone(verifier.verify(job,diagnostic=True))
+        with sqlite3.connect(self.db) as db:db.execute('UPDATE blue_field_current SET payload_json=?',(canonical(self.payload),))
+        for field,value in [('phase3_measurements',False),('measurement_version',1)]:
+            path.write_text(json.dumps({**self.policy,field:value}))
+            self.assertIsNone(verifier.verify(job,diagnostic=True))
+
+    def test_setup_exception_policy_rejects_repair_notification_or_unbounded_approval(self):
+        from recovery.core import Policy
+        p,_,_,_,_=self.setup_exception()
+        for key,value in [('repairs_paused',False),('allowed_actions',['restart_recorder']),
+                          ('primary_routes',['staff']),('notification_routes_file','routes.json'),
+                          ('pilot_kind','recovery'),('diagnostic_transport','phase3-forced-command')]:
+            with self.subTest(key=key),self.assertRaises(ValueError):Policy({**p.data,key:value})
+        approval=p.data['setup_diagnostic_exception']
+        for key,value in [('approved_by','agent'),('expires_at',self.now+3601),('cycle_id',None),
+                          ('issued_at',float('nan')),('extra',True)]:
+            with self.subTest(key=key),self.assertRaises(ValueError):
+                Policy({**p.data,'setup_diagnostic_exception':{**approval,key:value}})
+
 
 if __name__ == '__main__': unittest.main()

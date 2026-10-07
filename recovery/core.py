@@ -88,6 +88,25 @@ class Policy:
                 "agent:" + str(d.get("diagnostic_agent")) + suffix for suffix in
                 (":bmes-recovery-diagnostics", ":subagent:bmes-recovery-diagnostics")}:
             raise ValueError("unapproved diagnostic session")
+        exception = d.get("setup_diagnostic_exception")
+        if exception is not None:
+            fields = {"approved_by", "authorization", "cycle_id", "issued_at", "expires_at"}
+            if (not isinstance(exception, dict) or set(exception) != fields
+                    or exception["approved_by"] != "owner"
+                    or d["mode"] not in {"disabled", "pilot"}
+                    or d.get("pilot_kind") != "diagnostic"
+                    or d.get("diagnostic_transport") != "phase31-forced-command"
+                    or d.get("repairs_paused") is not True
+                    or any(d[k] for k in ("allowed_actions", "repairable_faults", "primary_routes", "escalation_routes"))
+                    or d["default_action"] is not None
+                    or d.get("notification_routes_file") is not None):
+                raise ValueError("SETUP exception requires isolated owner-authorized diagnostics only")
+            identifier(exception["authorization"])
+            if not isinstance(exception["cycle_id"], str) or str(uuid.UUID(exception["cycle_id"])) != exception["cycle_id"]:
+                raise ValueError("invalid SETUP cycle")
+            issued, expires = exception["issued_at"], exception["expires_at"]
+            if not number(issued) or not number(expires) or issued < 0 or not 0 < expires - issued <= 3600:
+                raise ValueError("SETUP exception must expire within one hour")
         if d["mode"] == "pilot":
             approval = d.get("pilot_approval")
             required = {"policy", "maintenance_window", "worker", "recording_inventory",
