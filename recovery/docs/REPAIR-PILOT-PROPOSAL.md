@@ -1,5 +1,16 @@
 # Sentry repair pilot — preparation result, October 7, 2026
 
+**Execution update, 23:48 UTC:** the separately approved observation installation
+is now installed but **integration is BLOCKED**. Sentry cannot connect to
+Watchtower TCP/22; zero normal Sentry reports were accepted. Both observation
+policies are disabled and all new reporting credentials/grants are revoked.
+Fourteen local recording windows covered natural rollover on all four cameras;
+this does not prove receiver integration or recovery. Read
+`OBSERVATION-INTEGRATION-RESULT.md` and `OBSERVATION-INTEGRATION-CHECKPOINT.md`
+for current hashes, accounts, rollback and the reporting-path blocker. The
+preparation/review observations below retain their original historical context.
+Camera-stop, repair, model invocation and pilot delivery remain unapproved.
+
 Prepared for Addam / Digital Dropkick by Vega. **SOURCE PREPARATION COMPLETE;
 LIVE ACTIVATION NOT AUTHORIZED.** No repair, induced fault, model invocation,
 notification, live deployment, permission change, operational-state change,
@@ -501,11 +512,13 @@ Do not reset, amend, delete or rerun the completed pilot history.
 
 ## Owner decisions, separated by milestone
 
-**Next, observation-only:** approve the 30-minute supervised SETUP integration scope,
-its receiver/bridge maintenance and report-only credential provisioning described in
-`OBSERVATION-ONLY-INSTALLATION-SCOPE.md`. No camera stop, repair, diagnostic invocation,
-new delivery or staff-permission change is included. Return the integration report
-before considering the later test.
+**Next, complete observation integration:** the first approved installation/window
+was executed and closed with a reporting-path blocker, documented in
+`OBSERVATION-INTEGRATION-RESULT.md`. Resolve the Sentry → Watchtower TCP/22 path
+through the existing authorized network process, then obtain a fresh supervised
+observation window and fresh expiring report-only credentials. Do not reuse the
+closed window. Prove authenticated arrival, timestamp preservation, normal
+evaluation and expiry/resumption before considering the later test.
 
 **Later, after integration passes:** the following repair-pilot decisions remain together:
 
@@ -527,9 +540,9 @@ before considering the later test.
    event window, retained delivery-failure behavior and console supervision. No new
    staff-wide delivery is requested; existing mixed/other incident routes remain.
 
-Next task: **perform only the approved observation-only installation/integration and
-return its report**. Camera-stop testing follows successful integration and a separate
-explicit approval; do not combine those authorities implicitly.
+Next task: **resolve the documented reporting-path conflict and complete a separately
+approved fresh observation window**. Camera-stop testing follows successful
+integration review and a separate explicit approval; do not combine those authorities.
 Safe resume command now:
 
 ```sh

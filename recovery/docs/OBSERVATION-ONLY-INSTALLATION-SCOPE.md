@@ -1,6 +1,13 @@
 # Sentry observation-only integration — proposed scope, October 7, 2026
 
-**Prepared for approval; not executed.** This is the next milestone. It authorizes
+**Execution record:** Addam subsequently approved this scope. It was executed in
+the 23:26:52–23:56:52 UTC bounded window and closed early. Installation completed;
+integration is BLOCKED by Sentry → Watchtower TCP/22. Both observation policies
+are disabled and new reporting credentials/grants revoked. See
+`OBSERVATION-INTEGRATION-RESULT.md`. The text below is the preserved approved scope;
+it does not authorize another window or the camera-stop pilot.
+
+**Original scope, prepared before execution.** This milestone authorizes
 neither a camera-stop test nor diagnosis/repair/delivery. The four source-review
 corrections are described in `REPAIR-PILOT-PROPOSAL.md` and covered by isolated tests.
 

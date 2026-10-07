@@ -1,5 +1,16 @@
 # Sentry repair preparation checkpoint — October 7, 2026
 
+**LATEST EXECUTION:** read `OBSERVATION-INTEGRATION-CHECKPOINT.md` and
+`OBSERVATION-INTEGRATION-RESULT.md`. The approved observation subset of
+`dccbc06fbb30a942a92835d9d273e9065dce8723` is installed, but integration is BLOCKED
+by Sentry → Watchtower TCP/22 timing out before authentication. Zero normal reports
+were accepted. Both observation roots are disabled; new reporting keys, HMACs,
+forced grant and sudoers entry are revoked. No repair/model allowance was created.
+Fourteen local windows proved sampled growth/playback across all four natural
+rollovers; authenticated integration and expiry/resumption still need a new window.
+The remaining text records the earlier preparation/review checkpoint, not the
+current installed state. The new execution report supersedes its deployment claims.
+
 **PREPARATION COMPLETE. LIVE ACTIVATION NOT AUTHORIZED.**
 
 **Four review findings corrected.** The next milestone is only
