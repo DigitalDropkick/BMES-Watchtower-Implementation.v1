@@ -16,13 +16,30 @@ import subprocess
 import sys
 import time
 import uuid
+import urllib.request
 
 
 COMMANDS = {"restart_recorder": ["sudo", "-n", "/usr/bin/systemctl", "restart", "agentdvr.service"]}
+CAMERA_ACTION = "start_camera1_recording"
 RELEASE_DISABLED = Path(__file__).resolve().parents[1] / "DISABLED"
 
 
-def execute(request, config, state, runner=subprocess.run, clock=time.time):
+def camera_api(command):
+    """Only two literal local API URLs; no model-supplied URL, id, or shell."""
+    urls = {"status": "http://127.0.0.1:8090/command/getObjects",
+            "start": "http://127.0.0.1:8090/command/record?ot=2&oid=1"}
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args):
+            return None
+    op = urllib.request.build_opener(NoRedirect, urllib.request.ProxyHandler({}))
+    with op.open(urls[command], timeout=3 if command == "status" else 7) as response:
+        data = response.read(262145 if command == "status" else 4097)
+    if len(data) > (262144 if command == "status" else 4096):
+        raise ValueError("oversize recorder response")
+    return json.loads(data)
+
+
+def execute(request, config, state, runner=subprocess.run, clock=time.time, api=camera_api):
     state = Path(state)
     answer = {"id": request.get("id"), "token": request.get("token"), "outcome": "unknown"}
     # Before opening a ledger, reading credentials, or spawning any child.
@@ -43,7 +60,7 @@ def execute(request, config, state, runner=subprocess.run, clock=time.time):
         if request.get("fault") not in config.get("repairable_faults", []):
             return answer
         action = request.get("action")
-        if action not in COMMANDS or action not in config.get("allowed_actions", []):
+        if action not in {*COMMANDS, CAMERA_ACTION} or action not in config.get("allowed_actions", []):
             return answer
         now = clock()
         for key in ("expires", "deadline", "started"):
@@ -51,6 +68,14 @@ def execute(request, config, state, runner=subprocess.run, clock=time.time):
                 return answer
         if not request["started"] <= now < min(request["expires"], request["deadline"]) <= now + 300:
             return answer
+        if action == CAMERA_ACTION:
+            if (request.get("component") != "camera1" or request.get("fault") != "manual_recording_stopped"
+                    or config.get("one_shot") is not True or config.get("max_actions") != 1
+                    or str(uuid.UUID(config["allowance_id"])) != config["allowance_id"]
+                    or type(config["allowance_expires_at"]) not in (int, float)
+                    or not math.isfinite(config["allowance_expires_at"])
+                    or not now < min(request["expires"], request["deadline"]) <= config["allowance_expires_at"]):
+                return answer
         digest = hashlib.sha256(json.dumps(request, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         state.mkdir(mode=0o700, parents=True, exist_ok=True)
         fd = os.open(state / "worker.sqlite3", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
@@ -59,11 +84,21 @@ def execute(request, config, state, runner=subprocess.run, clock=time.time):
         try:
             db.execute("PRAGMA synchronous=FULL")
             db.execute("CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY,digest TEXT,at REAL,outcome TEXT)")
+            db.execute("CREATE TABLE IF NOT EXISTS pilot_allowance (slot INTEGER PRIMARY KEY CHECK(slot=1), allowance TEXT, job TEXT)")
+            db.execute("CREATE TABLE IF NOT EXISTS receipts (job TEXT PRIMARY KEY, payload TEXT)")
             db.execute("BEGIN IMMEDIATE")
             prior = db.execute("SELECT digest,outcome FROM jobs WHERE id=?", (request["id"],)).fetchone()
             if prior:
                 db.rollback()
+                receipt = db.execute("SELECT payload FROM receipts WHERE job=?", (request["id"],)).fetchone()
+                if receipt and prior[0] == digest:
+                    return json.loads(receipt[0])
                 return {**answer, "outcome": prior[1] if prior[0] == digest else "unknown"}
+            if action == CAMERA_ACTION:
+                if db.execute("SELECT 1 FROM pilot_allowance").fetchone():
+                    db.rollback()
+                    return answer
+                db.execute("INSERT INTO pilot_allowance VALUES (1,?,?)", (config["allowance_id"], request["id"]))
             last = db.execute("SELECT max(at) FROM jobs").fetchone()[0]
             cooldown = config.get("cooldown_seconds", 3600)
             if type(cooldown) is not int or cooldown < 60 or (last is not None and now < last + cooldown):
@@ -74,11 +109,29 @@ def execute(request, config, state, runner=subprocess.run, clock=time.time):
             if ((state / "DISABLED").exists() or RELEASE_DISABLED.exists() or (state / "PAUSE_REPAIRS").exists()
                     or config.get("repairs_paused", False) or clock() >= min(request["expires"], request["deadline"])):
                 return answer
-            result = runner(COMMANDS[action], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL, timeout=min(10, request["expires"] - clock()), check=False)
-            outcome = "success" if result.returncode == 0 else "failed"
+            if action == CAMERA_ACTION:
+                objects = api("status")["objectList"]
+                cameras = [c for c in objects if c.get("id") == 1 and c.get("typeID") == 2]
+                data = cameras[0].get("data", {}) if len(cameras) == 1 else {}
+                if data.get("online") is not True or data.get("recording") is not False or data.get("recordMode") != 2:
+                    outcome = "failed"
+                    answer.update(action_attempted=False, reason="fault_no_longer_confirmed")
+                elif ((state / "DISABLED").exists() or RELEASE_DISABLED.exists() or (state / "PAUSE_REPAIRS").exists()
+                      or clock() + 7 >= min(request["expires"], request["deadline"], config["allowance_expires_at"])):
+                    return answer
+                else:
+                    answer.update(action_attempted=True, action_started_at=clock())
+                    reply = api("start")
+                    outcome = "success" if isinstance(reply, dict) and reply.get("status") == "ok" else "unknown"
+                    answer["action_finished_at"] = clock()
+            else:
+                result = runner(COMMANDS[action], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, timeout=min(10, request["expires"] - clock()), check=False)
+                outcome = "success" if result.returncode == 0 else "failed"
             db.execute("UPDATE jobs SET outcome=? WHERE id=?", (outcome, request["id"]))
-            return {**answer, "outcome": outcome}
+            answer["outcome"] = outcome
+            db.execute("INSERT INTO receipts VALUES (?,?)", (request["id"], json.dumps(answer, sort_keys=True)))
+            return answer
         finally:
             db.close()
     except (KeyError, TypeError, ValueError, OSError, sqlite3.Error, subprocess.TimeoutExpired):

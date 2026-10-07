@@ -26,6 +26,10 @@ def readonly(path):
     return db
 
 
+def ts_order(basis, observed, received, now):
+    return basis < parsed(observed).timestamp() <= parsed(received).timestamp() <= now
+
+
 class WatchtowerSource:
     """Read only Sentry field-guard state. No cursors/acks in the source database.
 
@@ -44,6 +48,9 @@ Full per-camera faults come from an independently approved field-report policy.
             state = db.execute("SELECT state FROM operational_state WHERE scope='blue_moon:sentry-ser5'").fetchone()
             if not state or state[0] != "DEPLOYED":
                 return []
+            policy = json.loads(Path(p["evidence_policy"]).read_text())
+            if policy.get("measurement_version") == 3:
+                return self.normal_events(db, policy)
             guard = db.execute("SELECT * FROM blue_field_guard_current WHERE system_id='sentry-ser5'").fetchone()
             if not guard:
                 return []  # Source absence surfaced by independent verifier/health audit.
@@ -94,6 +101,44 @@ Full per-camera faults come from an independently approved field-report policy.
                 "system": self.policy["system"], "deployment": self.policy["deployment"],
                 "component": component, "fault": fault, "detected_at": detected}
 
+    def normal_events(self, db, policy):
+        from .normal_evidence import assess, ts
+        now = time.time()
+        p = self.policy
+        state = db.execute("SELECT changed_at FROM operational_state WHERE scope='blue_moon:sentry-ser5'").fetchone()
+        cycle = db.execute("SELECT cycle_id FROM blue_setup_cycles WHERE system_name='sentry-ser5' ORDER BY id DESC LIMIT 1").fetchone()
+        if (not state or state[0] != p["deployment_state_changed_at"] or not cycle or cycle[0] != policy["cycle_id"]
+                or policy["deployment_id"] != p["deployment"]):
+            return [self.event("binding:" + p["deployment"], "recorder", "evidence_binding_changed", now)]
+        rows = db.execute("SELECT payload_json FROM blue_field_reports WHERE system_id='sentry-ser5' ORDER BY id DESC LIMIT 2").fetchall()
+        if not rows:
+            return [self.event("missing:" + p["deployment"], "recorder", "evidence_missing", now)]
+        try:
+            payload = json.loads(rows[0][0])
+            current = assess(payload, policy, now)
+            observed = ts(payload["observed_at"])
+            if not 0 <= now-observed <= policy["report_fresh_seconds"]:
+                raise ValueError("stale")
+            events = []
+            if any(s == "unknown" for s in current.values()):
+                events.append(self.event("invalid:" + str(observed), "recorder", "evidence_invalid", now))
+            if len(rows) == 2:
+                prior = json.loads(rows[1][0])
+                before = assess(prior, policy, now)
+                for c in payload["cameras"]:
+                    i = c["id"]
+                    old = next(v for v in prior["cameras"] if v["id"] == i)
+                    # Two complete, non-overlapping 30s windows, bounded gap.
+                    if (current[i] == before[i] == "stopped"
+                            and ts(c["growth_started_at"]) >= ts(old["growth_observed_at"])
+                            and ts(c["growth_started_at"])-ts(old["growth_observed_at"]) <= 120
+                            and all(ts(v["growth_observed_at"])-ts(v["growth_started_at"]) >= 30 for v in [c, old])):
+                        fault = "manual_recording_stopped" if i == 1 and all(current[n] == "recording" for n in [2, 3, 4]) else "recording_stopped_unapproved"
+                        events.append(self.event("stopped:" + str(observed) + ":" + str(i), "camera" + str(i), fault, ts(old["growth_started_at"])))
+            return events
+        except (ValueError, TypeError, KeyError, StopIteration):
+            return [self.event("unavailable:" + p["deployment"], "recorder", "evidence_invalid", now)]
+
 
 class IndependentVerifier:
     """Use receiver-stored evidence, never the repair worker's claimed result.
@@ -115,6 +160,32 @@ This intentionally rejects today's legacy reports lacking those bindings.
             payload = json.loads(row[0])
             expected = json.loads(Path(self.policy["evidence_policy"]).read_text())
             now = self.clock()
+            if expected.get("measurement_version") == 3:
+                from .normal_evidence import assess, continuity, recovered, validate
+                try:
+                    digest = validate(payload, expected, now)
+                    if not diagnostic:
+                        history = [json.loads(r[0]) for r in db.execute("SELECT payload_json FROM blue_field_reports WHERE system_id='sentry-ser5' ORDER BY id DESC LIMIT 128")]
+                        if now >= job["deadline"] or not continuity(history, expected, job["basis"], now):
+                            return None
+                    production = readonly(self.policy["production_state_database"])
+                    try:
+                        state = production.execute("SELECT state,changed_at FROM operational_state WHERE scope='blue_moon:sentry-ser5'").fetchone()
+                        cycle = production.execute("SELECT cycle_id FROM blue_setup_cycles WHERE system_name='sentry-ser5' ORDER BY id DESC LIMIT 1").fetchone()
+                    finally:
+                        production.close()
+                    if (not state or state[0] != "DEPLOYED" or state[1] != self.policy["deployment_state_changed_at"]
+                            or not cycle or cycle[0] != expected["cycle_id"]
+                            or payload["system_id"] != job["system"] or payload["deployment_id"] != job["deployment"]
+                            or not ts_order(job["basis"], payload["observed_at"], row[1], now)
+                            or (any(s == "unknown" for s in assess(payload, expected, now).values()) if diagnostic
+                                else not recovered(payload, expected, job["basis"], now))):
+                        return None
+                    return {"system": job["system"], "deployment": job["deployment"], "independent": True,
+                            "healthy": all(s == "recording" for s in assess(payload, expected, now).values()),
+                            "observed_at": parsed(payload["observed_at"]).timestamp(), "digest": digest}
+                except (ValueError, KeyError, TypeError, sqlite3.Error):
+                    return None
             exception = self.policy.data.get("setup_diagnostic_exception")
             if exception is not None and (not diagnostic or expected.get("phase3_measurements") is not True
                                           or expected.get("measurement_version") != 2):
@@ -167,6 +238,20 @@ This intentionally rejects today's legacy reports lacking those bindings.
                 if not (job["basis"] < growth <= observed and job["basis"] < playback <= observed
                         and 0 <= now - clip_end <= bound):
                     return None
+                if not diagnostic:
+                    # Fresh inspection of an old clip is baseline evidence only.
+                    # Existing diagnostics retain their original baseline contract.
+                    try:
+                        recorded = parsed(camera["recording_started_at"]).timestamp()
+                        growth_start = parsed(camera["growth_started_at"]).timestamp()
+                        frames = camera["decoded_frames"]
+                        if (not job["basis"] < recorded < clip_end or not job["basis"] < growth_start < growth
+                                or type(camera["growth_bytes"]) is not int or camera["growth_bytes"] <= 0
+                                or not isinstance(frames, list) or len(frames) != 3
+                                or any(type(n) is not int or n <= 0 for n in frames)):
+                            return None
+                    except (ValueError, KeyError, TypeError):
+                        return None
             return {"system": job["system"], "deployment": job["deployment"], "independent": True,
                     "healthy": True, "observed_at": observed,
                     "digest": hashlib.sha256(canonical(payload).encode()).hexdigest()}
@@ -200,6 +285,11 @@ class SSHWorker:
         argv = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
                 "-o", "StrictHostKeyChecking=yes", "-o", "ServerAliveInterval=5",
                 "-o", "ServerAliveCountMax=1", p["ssh_destination"], shlex.join(command)]
+        if p.data.get("repair_transport") == "repairpilot-forced-command":
+            argv = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "StrictHostKeyChecking=yes",
+                    "-o", "IdentitiesOnly=yes", "-o", "IdentityAgent=none", "-i",
+                    "/opt/ddk-watchtower/bmes-repair-pilot/ssh/id_ed25519_repair", p["ssh_destination"],
+                    "bmes-repair-pilot-action-v1"]
         remaining = min(15, job["expires"] - time.time())
         if remaining <= 0:
             return "unknown"
@@ -275,16 +365,16 @@ class OpenClawDiagnostic:
                 "-o", "ServerAliveCountMax=1", p["ssh_destination"], shlex.join(command)]
         receipt_seen, result = False, None
         transport_kind = p.data.get("diagnostic_transport")
-        if transport_kind in {"phase3-forced-command", "phase31-forced-command"}:
+        if transport_kind in {"phase3-forced-command", "phase31-forced-command", "repairpilot-forced-command"}:
             from .connection_test import ssh_command
             argv = ssh_command()
             # A separate equally restricted, temporary key; Phase 2 key/state unchanged.
-            phase = "phase31" if transport_kind == "phase31-forced-command" else "phase3"
+            phase = "repair-pilot" if transport_kind == "repairpilot-forced-command" else "phase31" if transport_kind == "phase31-forced-command" else "phase3"
             argv[argv.index("-i") + 1] = f"/opt/ddk-watchtower/bmes-{phase}/ssh/id_ed25519_diagnostic"
             argv[-1] = f"bmes-{phase}-diagnostic-v1"
             # Recheck the actual evidence gate at the last point before transport.
             current = self.snapshot()
-            proof = IndependentVerifier(p).verify({"system": p["system"], "deployment": p["deployment"], "basis": time.time() - 60}, diagnostic=True)
+            proof = IndependentVerifier(p).verify({"system": p["system"], "deployment": p["deployment"], "basis": time.time() - (180 if phase == "repair-pilot" else 60)}, diagnostic=True)
             if not proof or current["digest"] != job["snapshot"]["digest"] or proof["digest"] != current["digest"]:
                 return None
             fd = os.open(Path(p["invocation_state"]) / "invocation.json", os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
@@ -336,14 +426,20 @@ No recipient, key or production route is included in this release.
         routes = json.loads(Path(self.policy["notification_routes_file"]).read_text())
         route = routes[notice["route"]]
         token = Path(route["token_file"]).read_text().strip()
-        if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token) or not re.fullmatch(r"-?[0-9]+", str(route["chat_id"])):
+        if ("chat_id" in route) == ("chat_id_file" in route):
             return False
-        raw = canonical({"chat_id": route["chat_id"], "text":
-                         "Sentry recovery " + notice["event"] + "\nIncident: " + notice["incident"]
+        chat_id = route["chat_id"] if "chat_id" in route else Path(route["chat_id_file"]).read_text().strip()
+        if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token) or not re.fullmatch(r"-?[0-9]+", str(chat_id)):
+            return False
+        message = ("Sentry recovery " + notice["event"] + "\nIncident: " + notice["incident"]
                          + "\nDelivery: " + notice["id"]
                          + ("\nHuman ownership requested in the operator console."
                             if notice["event"].startswith(("escalated:", "overdue:", "ack_overdue"))
-                            else "\nInformational; no human acknowledgment required.")}).encode()
+                            else "\nInformational; no human acknowledgment required."))
+        if self.policy.data.get("notification_format") == "repairpilot-v1":
+            from .pilot_messages import render
+            message = render(notice)
+        raw = canonical({"chat_id": chat_id, "text": message}).encode()
         request = urllib.request.Request("https://api.telegram.org/bot" + token + "/sendMessage",
                                          data=raw, headers={"Content-Type": "application/json"}, method="POST")
         # Explicitly refuse redirects so a credential-bearing URL cannot be forwarded.

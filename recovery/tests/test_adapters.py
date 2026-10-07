@@ -59,6 +59,9 @@ class AdapterTests(unittest.TestCase):
                     "kind": "repair", "action": "restart_recorder", "system": "sentry-ser5", "deployment": "synthetic-pilot",
                     "basis": 1002, "expires": 1020, "deadline": 1100, "started": 1000, "policy": self.p.digest,
                     "fault": "recording_failed"}
+        for camera in self.payload["cameras"]:
+            camera.update(recording_started_at=stamp(1002.5), growth_started_at=stamp(1002.5),
+                          growth_bytes=100, decoded_frames=[20,20,20])
 
     def write_report(self, payload=None):
         payload = payload or self.payload

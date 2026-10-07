@@ -1,0 +1,55 @@
+--- a/field_report_receiver.py
++++ b/field_report_receiver.py
+@@ -118,6 +118,10 @@
+             )
+             return
+ 
++        if system == "sentry-ser5" and not isinstance(payload, dict):
++            self.reply(400, {"ok": False, "error": "invalid_recording_evidence"})
++            return
++
+         if (
+             payload.get(
+                 "system_id"
+@@ -169,11 +173,21 @@
+             )
+             return
+ 
+-        report_status, issues = (
+-            evaluate(
+-                payload
+-            )
+-        )
++        from recovery.staged import sentry_normal_guard as normal
++        from bridge.vendor.blue_field_evidence import load_policy
++        normal_policy = load_policy()
++        use_normal = normal.enabled(system, normal_policy)
++        if use_normal:
++            try:
++                report_status, issues = normal.receiver_check(payload, normal_policy)
++            except (ValueError, KeyError, TypeError):
++                self.reply(400, {"ok": False, "error": "invalid_recording_evidence"})
++                return
++        elif system == "sentry-ser5" and payload.get("measurement_version") == 3:
++            self.reply(403, {"ok": False, "error": "normal_evidence_disabled"})
++            return
++        else:
++            report_status, issues = evaluate(payload)
+ 
+         received_at = utcnow()
+ 
+@@ -190,6 +204,14 @@
+         conn = connect_db()
+ 
+         try:
++            if use_normal:
++                conn.execute("BEGIN IMMEDIATE")
++                try:
++                    normal.reject_regression(conn, payload)
++                except (ValueError, TypeError):
++                    conn.rollback()
++                    self.reply(409, {"ok": False, "error": "report_replay"})
++                    return
+             conn.execute(
+                 """
+                 INSERT INTO blue_field_reports (

@@ -1,0 +1,9 @@
+# PROPOSED; no Install section, never auto-enabled by the release.
+[Unit]
+Description=BMES read-only recording cadence (proposed)
+ConditionPathExists=!/home/bmess-ii/bmes-repair-pilot/DISABLED
+[Timer]
+OnActiveSec=1
+OnUnitInactiveSec=30
+AccuracySec=1
+Unit=sentry-evidence-proposed.service

@@ -1,0 +1,13 @@
+--- a/blue_staff_alerts.py
++++ b/blue_staff_alerts.py
+@@ -16,6 +16,10 @@
+         return
+     if not 0 <= age <= 300:
+         return  # Do not replay old evidence as a current incident.
++    from recovery.staged.sentry_normal_guard import owner_only_event
++    from bridge.vendor.blue_field_evidence import load_policy
++    if owner_only_event(event, load_policy()):
++        return  # Retain existing owner delivery; this specific event is owner-only.
+     eid = event["id"]
+     recovery = event["new_state"] == "healthy"
+     eligible = should_queue(current, event) if not recovery else True

@@ -85,6 +85,16 @@ def evaluate(payload, policy=None, current=None):
     current = current or now()
     if not isinstance(payload, dict):
         return 'degraded', ['field report is not an object']
+    if payload.get('measurement_version') == 3:
+        try:
+            from recovery.normal_evidence import assess
+            supplied = load_policy() if policy is None else policy
+            expected = supplied.get('normal_recording', supplied)
+            states = assess(payload, expected, current.timestamp())
+            issues = ['Camera ' + str(i) + ' recording evidence ' + s for i, s in states.items() if s != 'recording']
+            return ('healthy' if not issues else 'degraded'), issues
+        except (ImportError, KeyError, TypeError, ValueError):
+            return 'degraded', ['normal recording evidence unavailable']
     try:
         policy = load_policy() if policy is None else policy
         limit = fresh_limit(policy)

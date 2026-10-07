@@ -1,0 +1,20 @@
+# PROPOSED; not installed. A disabled policy returns before touching the recorder.
+[Unit]
+Description=BMES read-only recording measurements (proposed)
+ConditionPathExists=!/home/bmess-ii/bmes-repair-pilot/DISABLED
+
+[Service]
+Type=oneshot
+User=bmess-ii
+WorkingDirectory=/home/bmess-ii/bmes-repair-pilot
+ExecStart=/usr/bin/python3 -B -m recovery.normal_transport observe --policy collector.json
+RuntimeMaxSec=90
+CPUQuota=40%
+MemoryMax=512M
+Nice=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+UMask=0077
+# Standard output contains delivery status/digest only; footage stays local.

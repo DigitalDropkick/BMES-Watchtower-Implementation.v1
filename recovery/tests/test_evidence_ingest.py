@@ -95,7 +95,8 @@ class EvidenceIntakeTests(unittest.TestCase):
             with sqlite3.connect(production) as db:db.execute('UPDATE operational_state SET state=?,changed_at=?',(state,changed))
             self.assertIsNone(verifier.verify(job))
         with sqlite3.connect(production) as db:db.execute("UPDATE operational_state SET state='DEPLOYED',changed_at='approved-binding'")
-        self.assertIsNotNone(verifier.verify(job))
+        self.assertIsNotNone(verifier.verify(job, diagnostic=True))
+        self.assertIsNone(verifier.verify(job))  # Old clip remains baseline, not post-repair proof.
 
     def setup_exception(self):
         from recovery.adapters import IndependentVerifier

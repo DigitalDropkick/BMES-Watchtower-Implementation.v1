@@ -1,0 +1,10 @@
+# PROPOSED; no Install section, no unattended enablement from this source tree.
+# Each role has an independent unit/lock. A hung diagnostic cannot block sweep.
+[Unit]
+Description=BMES Sentry repair pilot role cadence %i
+ConditionPathExists=!/opt/ddk-watchtower/bmes-repair-pilot/DISABLED
+[Timer]
+OnActiveSec=1
+OnUnitInactiveSec=5
+AccuracySec=1
+Unit=bmes-repair-pilot@%i.service

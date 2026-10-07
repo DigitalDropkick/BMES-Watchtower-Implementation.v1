@@ -18,7 +18,7 @@ import uuid
 
 
 TERMINAL = {"resolved", "cancelled"}
-ACTIONS = {"restart_recorder"}
+ACTIONS = {"restart_recorder", "start_camera1_recording"}
 SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z")
 RELEASE_DISABLED = Path(__file__).resolve().parents[1] / "DISABLED"
 
@@ -709,6 +709,7 @@ class Engine:
             db.execute("UPDATE notifications SET state='leased',attempts=attempts+1,token=?,lease_until=? WHERE id=?", (token, until, row["id"]))
             result = dict(row)
             result.update(token=token, lease_until=until, attempts=row["attempts"] + 1)
+            result["deadline"] = self.incident(db, row["incident"])["deadline"]
             return result
 
     def delivery_failed(self, db, row, now):

@@ -1,0 +1,21 @@
+# PROPOSED Sentry-only coordinator; not installed or enabled by preparation.
+[Unit]
+Description=BMES Sentry repair pilot role %i
+After=network-online.target
+ConditionPathExists=!/opt/ddk-watchtower/bmes-repair-pilot/DISABLED
+[Service]
+Type=oneshot
+User=ddk-watchtower
+WorkingDirectory=/opt/ddk-watchtower/bmes-repair-pilot
+ExecStart=/usr/bin/python3 -B -m recovery.cli --config pilot.json --state pilot-state %i
+TimeoutStartSec=95
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/opt/ddk-watchtower/bmes-repair-pilot/pilot-state
+MemoryMax=128M
+CPUQuota=10%
+StandardOutput=null
+StandardError=journal

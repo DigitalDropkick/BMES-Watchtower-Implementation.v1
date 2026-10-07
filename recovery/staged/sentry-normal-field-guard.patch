@@ -1,0 +1,12 @@
+--- a/blue_field_guard.py
++++ b/blue_field_guard.py
+@@ -3,6 +3,9 @@
+     system,
+     policy,
+ ):
++    from recovery.staged import sentry_normal_guard as normal
++    if normal.configured(system, policy):
++        return normal.guard(conn, system, policy, operational_state(conn, system))
+     now = datetime.datetime.now(
+         datetime.timezone.utc
+     )

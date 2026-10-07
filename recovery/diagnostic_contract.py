@@ -102,7 +102,7 @@ def validate_result(job, result):
                        {"recording_fault", "evidence_gap", "no_fault_observed", "inconclusive"})
     if result["classification"] not in classifications:
         raise ValueError("invalid classification")
-    if result["proposed_action"] not in {None, "restart_recorder"}:
+    if result["proposed_action"] not in {None, "restart_recorder", "start_camera1_recording"}:
         raise ValueError("invalid proposed action")
     if job.get("kind") == "connection_test" and result["proposed_action"] is not None:
         raise ValueError("connection test cannot propose repairs")
@@ -126,7 +126,7 @@ def prompt(job):
     return ("Investigate this Sentry recording incident using only the supplied receiver summary. "
             "Do not modify anything, send messages, request more permissions, or run staff commands. "
             "The caller enforces a snapshot-only turn. Missing evidence is not a recording failure. "
-            "You may propose restart_recorder only as advice for deterministic policy review. "
+            "You may propose restart_recorder or start_camera1_recording only as advice for deterministic policy review. "
             "You cannot verify recovery. Return exactly one JSON object matching this example, "
             "with classification recording_fault, evidence_gap, no_fault_observed, or inconclusive. "
             "No prose, shell commands, extra fields, or paths.\n"

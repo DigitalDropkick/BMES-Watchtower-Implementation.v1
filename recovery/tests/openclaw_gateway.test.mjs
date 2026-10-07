@@ -31,6 +31,16 @@ test('Phase 3.1 uses only its own stops while both consumed pilots remain disabl
   assert.throws(() => runtimeDisabled('/home/bmess-ii/bmes-phase32', exists));
 });
 
+test('Repair pilot root has separate stops and cannot change consumed Phase 3.1', () => {
+  const old = '/home/bmess-ii/bmes-phase31', root = '/home/bmess-ii/bmes-repair-pilot';
+  const stops = new Set([old+'/DISABLED', old+'/diagnostic-state/DISABLED']);
+  assert.equal(runtimeDisabled(old, p => stops.has(p)), true);
+  assert.equal(runtimeDisabled(root, p => stops.has(p)), false);
+  stops.add(root+'/diagnostic-state/DISABLED');
+  assert.equal(runtimeDisabled(root, p => stops.has(p)), true);
+  assert.equal(runtimeDisabled(old, p => stops.has(p)), true);
+});
+
 const envelope = {job: {id: 'job', incident: 'incident', run_id: 'job',
   session_key: 'agent:synthetic:bmes-recovery-diagnostics', expires: 1060, deadline: 1100},
 config: {agent_id: 'synthetic', session_id: 'session'}, prompt: 'synthetic diagnostic'};
