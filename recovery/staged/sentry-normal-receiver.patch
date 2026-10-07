@@ -3,7 +3,7 @@
 @@ -118,6 +118,10 @@
              )
              return
- 
+
 +        if system == "sentry-ser5" and not isinstance(payload, dict):
 +            self.reply(400, {"ok": False, "error": "invalid_recording_evidence"})
 +            return
@@ -14,7 +14,7 @@
 @@ -169,11 +173,21 @@
              )
              return
- 
+
 -        report_status, issues = (
 -            evaluate(
 -                payload
@@ -35,12 +35,12 @@
 +            return
 +        else:
 +            report_status, issues = evaluate(payload)
- 
+
          received_at = utcnow()
- 
+
 @@ -190,6 +204,14 @@
          conn = connect_db()
- 
+
          try:
 +            if use_normal:
 +                conn.execute("BEGIN IMMEDIATE")
