@@ -1,111 +1,97 @@
-# Phase 3.1 checkpoint — October 6, 2026 — Vega
+# Phase 3.1 checkpoint — completed October 7, 2026 — Vega
 
-Authorization: Addam's current “Please proceed” following the project summary.
-Resume read-only verification and fresh recording evidence, then one newly authorized
-diagnostic pilot only after its prerequisites pass. Repairs, staff notifications,
-recurring jobs and existing-service restarts remain prohibited. Preserve both earlier
-consumed allowances, isolated session and audit records. Never reset or reuse them.
+**Diagnostic PASS. New allowance CONSUMED. Both hosts DISABLED. Temporary key REVOKED.**
+Never rerun the consumed pilot or reset its reservation, session, ledger or audit.
+No repairs, staff notifications or recurring model/collector schedules were enabled.
 
-Starting revision: `379c02365648471250c642d97fdfcbf53a7c41cd`.
-Branch: `pilot/sentry-phase31-20261006`. Worktree was clean before this phase.
+## Authorization and outcome
 
-Plan: reconcile host/deployment/inventory/storage and prior disabled state; collect
-fresh bounded evidence, including a longer camera-4 sample and live rollover; validate
-authenticated intake; prepare separate durable pilot state and narrowly scoped access;
-verify the corrected stop checks and session isolation before exactly one dispatch;
-collect post-evidence, disable execution and revoke temporary access; report results.
+Addam authorized continued real recording evidence and one new diagnostic with “Please
+proceed”, then explicitly authorized bypassing the deployment prerequisite for this pilot.
+We implemented a narrow, owner-authorized, one-hour diagnostic-only SETUP exception.
+Operational deployment, checklist, staff permissions and two-person approvals are unchanged.
+Fresh recording evidence and session isolation remained mandatory. This exception cannot
+serve as recovery proof, permit repairs, notify staff or create a second invocation.
 
-Initial access: both expected hostnames reachable. Sentry accepts `ddropkick` through
-its existing alias. Watchtower rejects `ddropkick`; its previously supplied non-root
-`astro` account still works. No account, credential or permission change made.
-Network sandbox approvals were required for SSH. No model invocation has occurred.
+All four authoritative configured/expected/enabled cameras are observed. Three real
+60-second observations passed, including camera 4 gaining 693,668 bytes across one
+natural rollover. Fresh 30-second pre/post diagnostic measurements again passed all four.
+Storage identity remains unchanged; post-test available space 78.4459%.
+Measured clips decode at their first bounded keyframe/middle/end. Opening delays and
+warning counts remain explicit; this is not uninterrupted-recording or every-frame proof.
 
-Current stage: recording evidence and disabled installation complete. Owner subsequently
-authorized bypassing the deployment prerequisite for this one diagnostic. A narrow
-SETUP-cycle exception is implemented/tested locally; rollout/configuration/pilot pending.
-It leaves production checklist, deployment state and two-person approvals unchanged.
-New allowance UNUSED.
-Prior Phase 3 evidence is historical; never reuse the old deployment binding after a move.
+One run through Watchtower UID 999 and the existing isolated Sentry session completed:
 
-Read-only findings (October 7 UTC / October 6 EDT): both earlier releases match their
-manifests and remain disabled, with prior consumed outcomes unchanged. Recorder boot
-is October 5; no restart performed here. Four cameras and disk identity match the prior
-configuration; free space is about 81%. Existing staff/Gateway/source hashes match.
-Watchtower was TRANSIT; Addam reported “up and running. updating via telegram now”.
-Read-back is SETUP at 00:26:18Z with checklist items pending. No lifecycle changes by us.
-The isolated session still has the same UUID, read-only/send-deny, zero tools, no active
-run and only operator.read/write. No model call made.
+- Job/run: `44ec0d45-cecc-48f8-a981-3af3274eeb2d`.
+- Started 2026-10-07T14:17:19.034475Z; accepted 14:17:21.162528Z;
+  completed 14:17:47.768182Z, before fixed 14:18:19.013819Z deadline.
+- Schema-valid `no_fault_observed`, no proposed action, exact baseline citation.
+- Baseline digest `646e69ab692aab53c8ddd71ee298f053485f09510fdd06c4001827286c0f8d9f`.
+- Post digest `1f18c3021aefa3426a1a9a97f535ea8236c7e94312c85514559f4ca481184fdd`.
+- Both durable ledgers agree; exactly one run/job, zero repairs and notifications.
+- Reservation retains its original conservative unknown sentinel; final success is in
+  correlated job/result/run records. The isolated incident remains retained open with
+  an elapsed deadline; no job is active, no scheduler is processing it, no recovery claimed.
 
-An observation-only policy directory was created on Sentry beneath the old Phase 3 root:
-`phase31-observation-20261006/` with two nonsecret JSON policies. Watchtower preparation
-correctly refused when the owner changed TRANSIT to SETUP concurrently; its matching
-directory was not created. This incomplete observation package is inert and not used.
+Session unchanged: `agent:main:subagent:bmes-recovery-diagnostics`, UUID
+`5a113577-b29f-424e-baf9-3c4444108a7d`. Post-check: read-only, send deny, zero tools/notices,
+no parent, recipient or active run, operator.read/write only. Never repeat the prior
+Phase 2 synthetic success or Phase 3 consumed unknown. Both prior budgets are preserved.
 
-Fresh 60-second measurement at 00:30:27Z: all four cameras grew (7,864,320 / 2,883,584 /
-4,718,592 / 1,048,576 bytes). Strict two-second opening decode found zero frames.
-Further bounded reads found first keyframes at 2.824 / 5.349 / 2.203 / 1.139 seconds
-in then-current completed clips; later samples decoded. No camera/file changes made.
-The new collector explicitly measures first-keyframe delay, actual sample offsets and
-decode warning counts; version 2 intake requires those fields. Unknown timing or missing
-opening keyframes within ten seconds stays insufficient. This does not claim every
-frame or the pre-keyframe opening is playable. Synthetic delayed-keyframe video tests
-exercise actual FFmpeg decoding. Backward compatibility with version 1 is retained.
+## Changes, current installation and verification
 
-Phase 3.1 code uses separately pinned installation roots, SSH key and invocation state.
-The operator window now verifies the installed bridge's stop resolver as the runtime
-before and after arming, without contacting Gateway. Prior roots remain disabled.
-Tests: 140 Python recovery tests and 11 Node Gateway tests pass. Live collector, rollover
-and authenticated intake results are recorded below; the new diagnostic is still blocked.
+Worktree `/home/astro/Projects/bmes-recovery-20260927`, branch `pilot/sentry-phase31-20261006`.
+Initial revision `379c02365648471250c642d97fdfcbf53a7c41cd`.
+Runtime revisions:
 
-Current verified state:
+- `ffd544592efa5fbad77a829c325e552bd228243d`: collector v2/keyframe evidence and isolated
+  Phase 3.1 paths plus installed stop-resolver checks.
+- `d612f73316bc3d2ed3c317afa85db170f09105b7`: bounded owner diagnostic SETUP exception.
+  This revision is installed on both hosts, all 16 manifest hashes verified.
 
-- Runtime commit `ffd544592efa5fbad77a829c325e552bd228243d` installed at new roots
-  `/home/bmess-ii/bmes-phase31` and `/opt/ddk-watchtower/bmes-phase31`; 16 source files
-  match on both hosts. Prior releases were not upgraded or re-enabled.
-- Observation-only policies are `observation-collector-policy.json` (Sentry) and
-  `observation-evidence-policy.json` (both), using a distinct observation identity,
-  not the old deployment identity. HMAC keys remain in the prior protected roots and
-  are reused in place. No key material was exported or copied.
-- Three v2 live 60-second reports were authenticated into the new isolated
-  `evidence/observation.sqlite3`, at 00:49:54Z, 01:31:39Z and 01:54:03Z. All four cameras
-  showed growth and three decoded samples. Camera 4 grew 786,432 bytes in the first
-  two intervals and 693,668 bytes across one natural rollover in the final interval.
-  All observation processes have finished; no recurring timer exists. Final measurement
-  and receipt: `.local/phase31/camera4-rollover-{signed,receipt}.json`.
-- Installed disabled entrypoints passed on both actual runtime accounts. State dirs
-  still contain only DISABLED and PAUSE_REPAIRS. Sentry's installed JS stop resolver
-  recognizes the new root and blocks. No pilot configs, SSH key grant or diagnostic
-  ledger have been created. New allowance is authorized but unused.
-- Latest read-back at 02:05:24Z remains SETUP: seven PASS, recording_2/3/4_growing
-  PENDING. Addam completed some checklist entries and said it should be good to go;
-  read-back still blocks. Installed source and DB confirm 0/2 approvals,
-  only one enabled admin and zero confirmers. Second eligible human is required; staff
-  permission changes remain unauthorized. Owner must select/authorize that access step.
-  Existing buttons: Sentry → CHECKLIST → verified items → CONFIRM READY twice from
-  distinct eligible humans → admin DEPLOY. Admin-only check buttons cycle states;
-  do not blanket-mark them. Network probe passes; production recording-report count0.
-  Never fabricate manual checks, bypass approvals, send Telegram or change this state.
-  The pilot must await DEPLOYED and a fresh deployment-bound baseline; authorization
-  for the one new allowance remains valid and does not need to be requested again.
-- Final disabled verification passed on both hosts; state contains only the two stops,
-  no new config/key/ledger. Final audits preserve historical budgets, source/config/key
-  hashes, recorder/Gateway processes and all inspected service activation timestamps.
-  Files: `.local/phase31/final-preservation-comparison.json`, `final-*-disabled.jsonl`,
-  `final-readiness.jsonl`. The existing Watchtower timer's running→waiting change is normal.
-- Full report: `recovery/docs/PHASE3.1-EVIDENCE-RESULT.md`; export target:
-  `/home/astro/Desktop/PHASE3-EVIDENCE-RESULT.md`. Existing September report remains in Git.
-  Next: resolve normal owner-side readiness/approver gate, read DEPLOYED, prepare separate
-  disabled pilot configs/scoped relay key bound to that deployment, refresh isolation
-  and fresh evidence, run the already-authorized one diagnostic, collect post-evidence,
-  disable/revoke, preserve any uncertain outcome without retry. Never run old pilot helpers.
+Roots `/home/bmess-ii/bmes-phase31` and `/opt/ddk-watchtower/bmes-phase31` are disabled;
+configs mode disabled; root/state DISABLED and PAUSE_REPAIRS present. Sentry approvals false.
+Source backups of three exception-modified files plus manifest are in each root's
+`rollback-before-setup-exception/`. Older Phase 2/3 installations stay untouched/disabled.
+New observation and pilot policies/ledgers are separate. HMAC keys are reused in place.
+The new WT-local private key was never exported; its forced-command grant was removed
+from Sentry and the original authorized_keys hash restored. Do not provision another key
+or re-arm this state. The recorded dispatch exception expires 2026-10-07T14:44:37.570004Z,
+but is already inoperative because stops, consumed budgets and revoked access fence it.
+No existing recorder/Gateway/receiver service was restarted or reconfigured.
 
-Owner-authorized exception supersedes the preceding deployment prerequisite for this one
-diagnostic only. Policy is limited to phase31 forced-command transport, diagnostics-only,
-no repairs/routes, one setup cycle + unchanged state timestamp, and a maximum one-hour
-dispatch approval with time remaining for the whole diagnostic. The independent verifier
-accepts it only when explicitly called for a diagnostic, never as recovery proof. Version-2
-recording evidence remains mandatory. Existing one-shot controller/relay budgets remain.
-Tests now 144 Python (plus unchanged 11 Gateway tests); added cases cover expired/future
-approval, changed/completed/ambiguous cycle, changed lifecycle, stale/missing/non-growing/
-unplayable evidence, schema downgrade, no production writes and no repair authority.
-Code rollout must preserve disabled roots and original ffd5445 source/manifest backups.
+Tests: 144 Python recovery tests and 11 Node Gateway tests passed. New cases reject
+expired/future exception, changed/completed/ambiguous cycle, changed lifecycle, malformed/
+stale/missing/non-growing/unplayable recording evidence, schema downgrade, repairs/routes.
+Default recovery still rejects SETUP. Disabled entrypoints changed no state bytes.
+Real measurements and synthetic tests are separate; no repair/recovery demonstrated.
+
+Preservation audit at approximately 14:21 UTC: old Phase 2/3 manifests/config/ledgers
+unchanged, recorder config and Gateway processes unchanged, original SSH key hash restored.
+Existing alert listener stopped at 11:00:01 UTC under its existing 7 a.m. cron rule,
+before the pilot. No intervention was made. Original checkout bmes-controls remains
+at `91035608d1997da5ddd9909f5ebe38b00966ebd7`; no push or merge.
+
+## Handoff, retained artifacts and next milestone
+
+Full self-contained report: `recovery/docs/PHASE3.1-EVIDENCE-RESULT.md`.
+Required redacted Desktop export: `/home/astro/Desktop/PHASE3-EVIDENCE-RESULT.md`.
+Ignored `.local/phase31/` contains:
+
+- `pilot-baseline-{signed,receipt}.json`, `post-pilot-{signed,receipt}.json`.
+- `camera4-rollover-{signed,receipt}.json` and two earlier accepted observation pairs.
+- `sentry-pilot-result.jsonl`, `watchtower-pilot-result.jsonl`, `runtime-after-pilot.jsonl`.
+- `diagnostic-grant.json`, `diagnostic-revoked.json`, `pilot-operation-reservation.json`.
+- `post-pilot-preservation-comparison.json`, `post-pilot-*-preservation.jsonl`.
+- `alert-listener-schedule.jsonl`, `post-pilot-deployment.jsonl`, `report-final-readiness.jsonl`.
+- Nonsecret configuration copies, package manifests and bounded operator helper scripts.
+  Never rerun `run_pilot_once.py` or any old Phase 3 pilot helper.
+
+No further owner action is needed to complete this diagnostic phase. The next milestone
+requires separately approved repair scope and a maintenance window, exact prerequisites/
+recording impact/rollback, fixed escalation deadline/attempt limits and recipients.
+Normal operational deployment remains SETUP: seven manual PASS, growth checks 2/3/4 PENDING;
+14:33 UTC readiness read still showed 0/2 confirmations, one enabled admin/no confirmers.
+The exception did not approve deployment. Future operational rollout must complete that
+workflow and the second-human access process without fabricating checks or approvals.
+Any additional model invocation needs a new explicit allowance and new durable state.
