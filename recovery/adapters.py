@@ -258,12 +258,14 @@ class OpenClawDiagnostic:
                 "-o", "StrictHostKeyChecking=yes", "-o", "ServerAliveInterval=5",
                 "-o", "ServerAliveCountMax=1", p["ssh_destination"], shlex.join(command)]
         receipt_seen, result = False, None
-        if p.data.get("diagnostic_transport") == "phase3-forced-command":
+        transport_kind = p.data.get("diagnostic_transport")
+        if transport_kind in {"phase3-forced-command", "phase31-forced-command"}:
             from .connection_test import ssh_command
             argv = ssh_command()
             # A separate equally restricted, temporary key; Phase 2 key/state unchanged.
-            argv[argv.index("-i") + 1] = "/opt/ddk-watchtower/bmes-phase3/ssh/id_ed25519_diagnostic"
-            argv[-1] = "bmes-phase3-diagnostic-v1"
+            phase = "phase31" if transport_kind == "phase31-forced-command" else "phase3"
+            argv[argv.index("-i") + 1] = f"/opt/ddk-watchtower/bmes-{phase}/ssh/id_ed25519_diagnostic"
+            argv[-1] = f"bmes-{phase}-diagnostic-v1"
             # Recheck the actual evidence gate at the last point before transport.
             current = self.snapshot()
             proof = IndependentVerifier(p).verify({"system": p["system"], "deployment": p["deployment"], "basis": time.time() - 60})

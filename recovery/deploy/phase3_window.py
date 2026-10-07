@@ -1,4 +1,5 @@
 """Single foreground real-evidence pilot window. Always reassert disabled markers."""
+import argparse
 import contextlib
 import hashlib
 import json
@@ -11,6 +12,16 @@ import subprocess
 import time
 
 from .connection_pilot import replace_config
+
+
+def check_bridge_stop(root, expected):
+    """Inspect the installed bridge stop resolver as its runtime, without Gateway access."""
+    script = ("const root=process.argv[1];const {runtimeDisabled}=await import("
+              "'file://'+root+'/recovery/openclaw_gateway.mjs');"
+              "if(runtimeDisabled(root)!==(process.argv[2]==='true'))process.exit(1);")
+    subprocess.run(["sudo", "-n", "-u", "bmess-ii", "/usr/bin/node", "--input-type=module", "-e",
+                    script, str(root), "true" if expected else "false"],
+                   check=True, capture_output=True, timeout=10)
 
 
 @contextlib.contextmanager
@@ -48,17 +59,24 @@ def window(root, sentry):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--phase", choices=("phase3", "phase31"), default="phase3")
+    args = parser.parse_args()
     if os.geteuid() != 0 or socket.gethostname() not in {"bmess2", "vps-vii-watchtower"}:
         raise ValueError("wrong operator/host")
     sentry = socket.gethostname() == "bmess2"
-    root = Path("/home/bmess-ii/bmes-phase3" if sentry else "/opt/ddk-watchtower/bmes-phase3")
+    root = Path("/home/bmess-ii" if sentry else "/opt/ddk-watchtower") / ("bmes-" + args.phase)
     for sig in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: (_ for _ in ()).throw(SystemExit("interrupted; disabling")))
     for p in (root, root / ("diagnostic.json" if sentry else "pilot.json")):
         if p.is_symlink() or p.stat().st_uid != 0 or p.stat().st_mode & 0o022:
             raise ValueError("unprotected configuration")
     code = 0
+    if sentry:
+        check_bridge_stop(root, True)
     with window(root, sentry) as state:
+        if sentry:
+            check_bridge_stop(root, False)
         print(json.dumps({"stage": "armed", "at": time.time(), "sentry": sentry}), flush=True)
         if sentry:
             end = time.monotonic() + 150

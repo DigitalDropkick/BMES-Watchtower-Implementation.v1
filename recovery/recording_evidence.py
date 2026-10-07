@@ -8,6 +8,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -136,21 +137,36 @@ def recorder_writers(pid):
 
 
 def decode(clip, pid):
-    """Decode two-second start/middle/end samples, one CPU thread, no output footage."""
+    """Decode bounded opening-keyframe/middle/end samples; report the opening delay."""
     path = clip["path"]
     if clip["indexed_bytes"] <= 0 or clip["indexed_bytes"] != clip["size"] or clip["duration"] <= 0:
         return {"playback_verified": None, "reason": "recording_not_finalized"}
     if clip["inode"] in recorder_writers(pid):
         return {"playback_verified": None, "reason": "recording_still_open"}
     probe = subprocess.run(["/usr/bin/ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe", "-show_entries",
-                            "format=duration", "-of", "json", str(path)], capture_output=True, text=True, timeout=8)
+                            "format=start_time,duration", "-of", "json", str(path)], capture_output=True, text=True, timeout=8)
     if probe.returncode:
         return {"playback_verified": False, "reason": "probe_failed"}
-    duration = float(json.loads(probe.stdout)["format"]["duration"])
+    metadata = json.loads(probe.stdout)["format"]
+    duration = float(metadata["duration"])
+    if "start_time" not in metadata:
+        return {"playback_verified": None, "reason": "recording_time_origin_unverified"}
+    start_time = float(metadata["start_time"])
     if not 1 <= duration <= 3600 or abs(duration - clip["duration"]) > 10:
         return {"playback_verified": None, "reason": "recording_duration_inconsistent"}
-    frames = []
-    for offset in (0, duration / 2, max(0, duration - 3)):
+    packets = subprocess.run(["/usr/bin/ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe",
+                              "-select_streams", "v:0", "-read_intervals", "%+10", "-show_packets",
+                              "-show_entries", "packet=pts_time,flags", "-of", "json", str(path)],
+                             capture_output=True, text=True, timeout=8)
+    if packets.returncode or len(packets.stdout) > 131072:
+        return {"playback_verified": None, "reason": "opening_keyframe_unverified"}
+    first = next((float(p["pts_time"]) - start_time for p in json.loads(packets.stdout).get("packets", [])
+                  if "K" in p.get("flags", "")), None)
+    if first is None or not math.isfinite(first) or not 0 <= first < min(10, duration):
+        return {"playback_verified": None, "reason": "opening_keyframe_unverified"}
+    offsets = [first, duration / 2, max(0, duration - 3)]
+    frames, warning_samples = [], 0
+    for offset in offsets:
         cmd = ["/usr/bin/nice", "-n", "10", "/usr/bin/ffmpeg", "-nostdin", "-hide_banner", "-v", "error", "-xerror",
                "-protocol_whitelist", "file,pipe", "-threads", "1", "-ss", str(offset), "-i", str(path),
                "-t", "2", "-map", "0:v:0", "-an", "-sn", "-dn", "-threads", "1", "-filter_threads", "1",
@@ -160,11 +176,14 @@ def decode(clip, pid):
         if proc.returncode or count < 1:
             return {"playback_verified": False, "reason": "video_decode_failed"}
         frames.append(count)
+        warning_samples += bool(proc.stderr.strip())
     end = path.stat()
     if ((end.st_dev, end.st_ino) != clip["inode"] or end.st_size != clip["size"]
             or end.st_mtime_ns != clip["mtime_ns"] or clip["inode"] in recorder_writers(pid)):
         return {"playback_verified": None, "reason": "recording_changed_during_decode"}
     return {"playback_verified": True, "reason": None, "decoded_frames": frames, "sample_seconds": 2,
+            "first_keyframe_seconds": first, "sample_offsets_seconds": offsets,
+            "decode_warning_samples": warning_samples,
             "duration_seconds": duration, "recording_started_at": stamp(clip["created"]),
             "completed_clip_at": stamp(clip["created"] + duration), "playback_checked_at": stamp(),
             "clip_ref": hashlib.sha256((str(path) + str(clip["created"])).encode()).hexdigest()}
@@ -242,7 +261,7 @@ def collect(root, policy, interval=20):
         pass
     return {"system_id": "sentry-ser5", "deployment_id": policy["deployment_id"],
             "inventory_version": policy["inventory_version"], "observed_at": stamp(),
-            "measurement_version": 1, "inventory_matched": bound, "configuration_unchanged": unchanged,
+            "measurement_version": 2, "inventory_matched": bound, "configuration_unchanged": unchanged,
             "measurement_started_at": stamp(began), "measurement_ended_at": stamp(ended),
             "measurement_seconds": time.monotonic() - monotonic,
             "agent": {"process_alive": pid == after_pid and Path(f"/proc/{pid}").exists(), "http_ok": http_ok},

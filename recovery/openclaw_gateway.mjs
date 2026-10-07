@@ -18,6 +18,7 @@ export function runtimeDisabled(releaseRoot, exists = fs.existsSync) {
   const state = new Map([
     ['/home/bmess-ii/bmes-recovery-diagnostic', 'state'],
     ['/home/bmess-ii/bmes-phase3', 'diagnostic-state'],
+    ['/home/bmess-ii/bmes-phase31', 'diagnostic-state'],
   ]).get(releaseRoot);
   if (!state) throw new Error('unapproved relay installation');
   return exists(path.join(releaseRoot, 'DISABLED'))

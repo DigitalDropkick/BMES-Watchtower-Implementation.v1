@@ -27,6 +27,7 @@ CAMERA_FIELDS = {"id", "active", "recording_enabled", "recording_fresh", "growin
                  "reason", "decoded_frames", "sample_seconds", "duration_seconds", "recording_started_at",
                  "clip_ref", "growth_bytes", "rollovers", "growth_reason", "latest_recording_started_at"}
 STORAGE_FIELDS = {"mount_verified", "baseline_confirmed", "disk_identity_digest", "free_percent", "available_bytes", "total_bytes"}
+CAMERA_V2_FIELDS = {"first_keyframe_seconds", "sample_offsets_seconds", "decode_warning_samples"}
 
 
 def numeric(value):
@@ -37,7 +38,8 @@ def validate(payload, policy, now):
     if not isinstance(payload, dict) or set(payload) != ROOT_FIELDS:
         raise ValueError("invalid report schema")
     if (payload["system_id"] != "sentry-ser5" or payload["deployment_id"] != policy["deployment_id"]
-            or payload["inventory_version"] != policy["inventory_version"] or type(payload["measurement_version"]) is not int or payload["measurement_version"] != 1
+            or payload["inventory_version"] != policy["inventory_version"] or type(payload["measurement_version"]) is not int or payload["measurement_version"] not in {1, 2}
+            or ("measurement_version" in policy and payload["measurement_version"] != policy["measurement_version"])
             or payload["inventory_matched"] is not True or payload["configuration_unchanged"] is not True):
         raise ValueError("report binding mismatch")
     observed = parsed(payload["observed_at"]).timestamp()
@@ -63,7 +65,8 @@ def validate(payload, policy, now):
             or sorted(c["id"] for c in cameras) != sorted(expected)):
         raise ValueError("inventory incomplete")
     for camera in cameras:
-        if set(camera) - CAMERA_FIELDS or any(k not in camera for k in CAMERA_FIELDS - {"reason", "growth_reason"}):
+        fields = CAMERA_FIELDS | (CAMERA_V2_FIELDS if payload["measurement_version"] == 2 else set())
+        if set(camera) - fields or any(k not in camera for k in fields - {"reason", "growth_reason"}):
             raise ValueError("camera schema incomplete")
         if camera.get("reason") is not None or camera.get("growth_reason") is not None:
             raise ValueError("recording evidence insufficient")
@@ -83,6 +86,15 @@ def validate(payload, policy, now):
         duration = camera["duration_seconds"]
         if not numeric(duration) or not 1 <= duration <= 3600 or abs(duration - (clip_end - clip_start)) > .01:
             raise ValueError("invalid recording duration")
+        if payload["measurement_version"] == 2:
+            first, offsets, warnings = (camera[k] for k in
+                ("first_keyframe_seconds", "sample_offsets_seconds", "decode_warning_samples"))
+            if (not numeric(first) or not 0 <= first < min(10, duration)
+                    or not isinstance(offsets, list) or len(offsets) != 3
+                    or any(not numeric(n) for n in offsets)
+                    or offsets != [first, duration / 2, max(0, duration - 3)]
+                    or type(warnings) is not int or not 0 <= warnings <= 3):
+                raise ValueError("invalid bounded playback sample positions")
         import re
         if not isinstance(camera["clip_ref"], str) or not re.fullmatch(r"[a-f0-9]{64}", camera["clip_ref"]):
             raise ValueError("invalid recording reference")

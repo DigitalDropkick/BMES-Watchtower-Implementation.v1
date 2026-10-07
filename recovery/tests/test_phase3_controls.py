@@ -78,6 +78,24 @@ class Phase3ControlsTests(unittest.TestCase):
             self.assertIsNone(adapter.execute(self.job,lambda _:True))
             self.assertFalse((state/'invocation.json').exists());transport.assert_not_called()
 
+    def test_new_allowance_preserves_prior_reservation_and_uses_separate_key(self):
+        old=self.root/'previous';old.mkdir();(old/'invocation.json').write_text('consumed-unknown')
+        state=self.root/'new';state.mkdir()
+        p=policy(diagnostic_transport='phase31-forced-command',invocation_state=str(state),
+                 ssh_destination='ddropkick@100.122.49.102')
+        p.data['mode']='pilot';adapter=OpenClawDiagnostic(p)
+        with patch.object(adapter,'snapshot',return_value=self.job['snapshot']), \
+             patch('recovery.adapters.IndependentVerifier.verify',return_value={'digest':'a'*64}), \
+             patch('recovery.bounded_process.lines',return_value=1) as transport:
+            self.assertIsNone(adapter.execute(self.job,lambda _:True))
+            self.assertTrue((state/'invocation.json').exists())
+            self.assertEqual((old/'invocation.json').read_text(),'consumed-unknown')
+            argv=transport.call_args.args[0]
+            self.assertIn('/opt/ddk-watchtower/bmes-phase31/ssh/id_ed25519_diagnostic',argv)
+            self.assertEqual(argv[-1],'bmes-phase31-diagnostic-v1')
+            with self.assertRaises(FileExistsError):adapter.execute(self.job,lambda _:True)
+            self.assertEqual(transport.call_count,1)
+
 
 if __name__=='__main__':unittest.main()
 

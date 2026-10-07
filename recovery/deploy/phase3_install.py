@@ -1,4 +1,5 @@
 """Additive, exclusive-create Phase 3 installation. No service/access modifications."""
+import argparse
 import hashlib
 import io
 import json
@@ -10,14 +11,14 @@ import sys
 import tarfile
 
 
-def install(raw):
-    if os.geteuid() != 0 or len(raw) > 2000000:
+def install(raw, phase="phase3"):
+    if os.geteuid() != 0 or len(raw) > 2000000 or phase not in {"phase3", "phase31"}:
         raise ValueError("operator or package invalid")
     host = socket.gethostname()
     if host not in {"bmess2", "vps-vii-watchtower"}:
         raise ValueError("wrong host")
     sentry = host == "bmess2"
-    root = Path("/home/bmess-ii/bmes-phase3" if sentry else "/opt/ddk-watchtower/bmes-phase3")
+    root = Path("/home/bmess-ii" if sentry else "/opt/ddk-watchtower") / ("bmes-" + phase)
     account = pwd.getpwnam("bmess-ii" if sentry else "ddk-watchtower")
     if root.exists() or root.is_symlink():
         raise ValueError("never overwrite an existing installation")
@@ -66,7 +67,10 @@ def install(raw):
 
 if __name__ == "__main__":
     try:
-        print(json.dumps(install(sys.stdin.buffer.read(2000001))))
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("--phase", choices=("phase3", "phase31"), default="phase3")
+        args = parser.parse_args()
+        print(json.dumps(install(sys.stdin.buffer.read(2000001), args.phase)))
     except Exception as exc:
         print(json.dumps({"error": "installation_failed", "type": type(exc).__name__}))
         raise SystemExit(1)

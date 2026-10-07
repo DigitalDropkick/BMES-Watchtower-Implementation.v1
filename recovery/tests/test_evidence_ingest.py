@@ -1,6 +1,7 @@
 import copy
 import hashlib
 import hmac
+import json
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -60,6 +61,41 @@ class EvidenceIntakeTests(unittest.TestCase):
             with self.subTest(p=p):
                 with self.assertRaises((ValueError, TypeError)): self.send(p)
         self.assertFalse(self.db.exists())
+
+    def test_v2_preserves_opening_delay_and_rejects_incomplete_or_forged_sample_positions(self):
+        self.policy['measurement_version']=2
+        with self.assertRaises(ValueError):self.send(self.payload)
+        self.payload['measurement_version']=2
+        for c in self.payload['cameras']:
+            c.update(first_keyframe_seconds=5.3,sample_offsets_seconds=[5.3,450,897],decode_warning_samples=1)
+        self.assertTrue(self.send(self.payload)['authenticated'])
+        for key,value in [('first_keyframe_seconds',10),('first_keyframe_seconds',float('nan')),
+                          ('sample_offsets_seconds',[0,450,897]),('sample_offsets_seconds',[5.3,450]),
+                          ('decode_warning_samples',True),('decode_warning_samples',4)]:
+            bad=copy.deepcopy(self.payload);bad['cameras'][0][key]=value
+            with self.subTest(key=key,value=value),self.assertRaises(ValueError):validate(bad,self.policy,self.now)
+        missing=copy.deepcopy(self.payload);del missing['cameras'][0]['first_keyframe_seconds']
+        with self.assertRaises(ValueError):validate(missing,self.policy,self.now)
+
+    def test_healthy_recording_cannot_bypass_transit_setup_or_changed_deployment(self):
+        from recovery.adapters import IndependentVerifier
+        from test_core import policy
+        self.send(self.payload)
+        expected={**self.policy,'phase3_measurements':True}
+        path=Path(self.tmp.name)/'policy.json';path.write_text(json.dumps(expected))
+        production=Path(self.tmp.name)/'production.sqlite3'
+        with sqlite3.connect(production) as db:
+            db.execute('CREATE TABLE operational_state(scope TEXT,state TEXT,changed_at TEXT)')
+            db.execute('INSERT INTO operational_state VALUES (?,?,?)',('blue_moon:sentry-ser5','TRANSIT','approved-binding'))
+        p=policy(deployment='synthetic-deployment',source_database=str(self.db),evidence_policy=str(path),
+                 production_state_database=str(production),deployment_state_changed_at='approved-binding')
+        verifier=IndependentVerifier(p,lambda:self.now)
+        job={'system':'sentry-ser5','deployment':'synthetic-deployment','basis':self.now-60}
+        for state,changed in [('TRANSIT','approved-binding'),('SETUP','approved-binding'),('DEPLOYED','other-binding')]:
+            with sqlite3.connect(production) as db:db.execute('UPDATE operational_state SET state=?,changed_at=?',(state,changed))
+            self.assertIsNone(verifier.verify(job))
+        with sqlite3.connect(production) as db:db.execute("UPDATE operational_state SET state='DEPLOYED',changed_at='approved-binding'")
+        self.assertIsNotNone(verifier.verify(job))
 
 
 if __name__ == '__main__': unittest.main()

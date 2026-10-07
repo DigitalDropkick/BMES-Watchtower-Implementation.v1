@@ -17,6 +17,20 @@ test('Phase 3 respects its own controls while the consumed Phase 2 test remains 
   assert.throws(() => runtimeDisabled('/tmp/arbitrary-relay', exists));
 });
 
+test('Phase 3.1 uses only its own stops while both consumed pilots remain disabled', () => {
+  const prior = ['/home/bmess-ii/bmes-recovery-diagnostic', '/home/bmess-ii/bmes-phase3'];
+  const current = '/home/bmess-ii/bmes-phase31';
+  const markers = new Set(prior.flatMap(root => [root+'/DISABLED', root+'/state/DISABLED', root+'/diagnostic-state/DISABLED']));
+  const exists = name => markers.has(name);
+  assert.equal(runtimeDisabled(current, exists), false);
+  for (const marker of [current+'/DISABLED', current+'/diagnostic-state/DISABLED']) {
+    markers.add(marker);
+    assert.equal(runtimeDisabled(current, exists), true);
+    markers.delete(marker);
+  }
+  assert.throws(() => runtimeDisabled('/home/bmess-ii/bmes-phase32', exists));
+});
+
 const envelope = {job: {id: 'job', incident: 'incident', run_id: 'job',
   session_key: 'agent:synthetic:bmes-recovery-diagnostics', expires: 1060, deadline: 1100},
 config: {agent_id: 'synthetic', session_id: 'session'}, prompt: 'synthetic diagnostic'};

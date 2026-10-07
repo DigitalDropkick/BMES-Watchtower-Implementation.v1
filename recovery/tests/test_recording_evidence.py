@@ -55,10 +55,34 @@ class RecordingEvidenceTests(unittest.TestCase):
                 result = decode(clip, 123)
                 self.assertTrue(result['playback_verified'])
                 self.assertEqual(len(result['decoded_frames']), 3)
+                self.assertEqual(result['sample_offsets_seconds'][0],result['first_keyframe_seconds'])
                 self.assertNotIn(str(p), json.dumps(result))
                 p.write_bytes(b'broken recording')
                 clip['size'] = clip['indexed_bytes'] = p.stat().st_size
                 self.assertFalse(decode(clip, 123)['playback_verified'])
+
+    @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'FFmpeg required')
+    def test_non_keyframe_segment_start_reports_delay_and_decodes_actual_video(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/'source.mkv';target=root/'delayed.mkv'
+            subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','testsrc2=size=64x64:rate=10',
+                            '-f','lavfi','-i','anullsrc=r=8000:cl=mono','-t','18','-threads','1',
+                            '-c:v','libx264','-g','60','-keyint_min','60','-sc_threshold','0','-bf','0',
+                            '-c:a','pcm_alaw',str(source)],check=True,capture_output=True)
+            subprocess.run(['ffmpeg','-v','error','-i',str(source),'-ss','1','-t','12',
+                            '-c','copy','-copyinkf',str(target)],check=True,capture_output=True)
+            probe=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','json',str(target)],
+                                 check=True,capture_output=True,text=True)
+            info=target.stat();duration=float(json.loads(probe.stdout)['format']['duration'])
+            clip={'path':target,'indexed_bytes':info.st_size,'size':info.st_size,'duration':duration,
+                  'inode':(info.st_dev,info.st_ino),'mtime_ns':info.st_mtime_ns,'created':100}
+            with patch('recovery.recording_evidence.recorder_writers',return_value=set()):
+                result=decode(clip,123)
+            self.assertTrue(result['playback_verified'],result)
+            self.assertGreater(result['first_keyframe_seconds'],2)
+            self.assertLess(result['first_keyframe_seconds'],10)
+            self.assertTrue(all(n>0 for n in result['decoded_frames']))
+            self.assertEqual(result['sample_offsets_seconds'][0],result['first_keyframe_seconds'])
 
 
 if __name__ == '__main__': unittest.main()
