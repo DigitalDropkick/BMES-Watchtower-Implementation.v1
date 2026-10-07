@@ -11,7 +11,7 @@
          if (
              payload.get(
                  "system_id"
-@@ -169,11 +173,21 @@
+@@ -169,13 +173,23 @@
              )
              return
 
@@ -20,6 +20,8 @@
 -                payload
 -            )
 -        )
+-
+-        received_at = utcnow()
 +        from recovery.staged import sentry_normal_guard as normal
 +        from bridge.vendor.blue_field_evidence import load_policy
 +        normal_policy = load_policy()
@@ -35,9 +37,11 @@
 +            return
 +        else:
 +            report_status, issues = evaluate(payload)
++
++        received_at = normal.received_at() if use_normal else utcnow()
 
-         received_at = utcnow()
-
+         serialized = json.dumps(
+             payload,
 @@ -190,6 +204,14 @@
          conn = connect_db()
 

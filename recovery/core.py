@@ -108,6 +108,10 @@ class Policy:
             if not number(issued) or not number(expires) or issued < 0 or not 0 < expires - issued <= 3600:
                 raise ValueError("SETUP exception must expire within one hour")
         if d["mode"] == "pilot":
+            if d.get("default_action") == "start_camera1_recording":
+                allowance = d.get("worker_allowance_id")
+                if not isinstance(allowance, str) or str(uuid.UUID(allowance)) != allowance:
+                    raise ValueError("camera repair requires a separate correlated worker allowance")
             approval = d.get("pilot_approval")
             required = {"policy", "maintenance_window", "worker", "recording_inventory",
                         "notification_recipients", "notification_delivery", "adapter_contract"}
@@ -175,6 +179,10 @@ CREATE TABLE IF NOT EXISTS audit (
 CREATE TABLE IF NOT EXISTS diagnostics (
  job TEXT PRIMARY KEY REFERENCES jobs(id), run_id TEXT NOT NULL,
  session_key TEXT NOT NULL, accepted REAL, result TEXT, snapshot TEXT
+);
+CREATE TABLE IF NOT EXISTS repair_receipts (
+ job TEXT PRIMARY KEY REFERENCES jobs(id), payload TEXT NOT NULL,
+ received REAL NOT NULL, accepted INTEGER NOT NULL CHECK(accepted IN (0,1))
 );
 CREATE TRIGGER IF NOT EXISTS immutable_audit_update BEFORE UPDATE ON audit
  BEGIN SELECT RAISE(ABORT, 'append-only audit'); END;
@@ -546,7 +554,7 @@ class Engine:
                         and row["state"] == "leased" and row["incident_state"] in ({"open", "escalated"} if monitor else {"open"})
                         and row["token"] == job["token"] and now < (row["expires"] if monitor else min(row["expires"], row["deadline"])))
 
-    def complete(self, job, outcome, evidence=None):
+    def complete(self, job, outcome, evidence=None, *, worker_receipt=None, not_dispatched=False):
         """Agent success cannot resolve: only a distinct verification job can."""
         if not self.enabled:
             return False
@@ -563,9 +571,30 @@ class Engine:
             if stored["kind"] == "diagnose":
                 raise ValueError("diagnostics require validated structured completion")
             monitor = stored["kind"] == "verify" and self.repairs_paused
-            if (self.clock_fault(db) or stored["state"] != "leased"
+            current = not (self.clock_fault(db) or stored["state"] != "leased"
                     or row["state"] not in ({"open", "escalated"} if monitor else {"open"})
-                    or now >= (stored["expires"] if monitor else min(stored["expires"], row["deadline"]))):
+                    or now >= (stored["expires"] if monitor else min(stored["expires"], row["deadline"])))
+            if stored["kind"] == "repair" and stored["action"] == "start_camera1_recording":
+                from .repair_receipt import validate as validate_receipt
+                expected = {**dict(stored), **{k: row[k] for k in ("system", "deployment", "component", "fault", "policy", "deadline")}}
+                try:
+                    if worker_receipt is not None:
+                        validate_receipt(worker_receipt, expected, self.policy.data.get("worker_allowance_id"))
+                        if worker_receipt["outcome"] != outcome:
+                            raise ValueError("receipt outcome mismatch")
+                        saved = db.execute("SELECT payload FROM repair_receipts WHERE job=?", (job["id"],)).fetchone()
+                        payload = canonical(worker_receipt)
+                        if saved and saved[0] != payload:
+                            raise ValueError("conflicting repair receipt")
+                        db.execute("INSERT OR IGNORE INTO repair_receipts VALUES (?,?,?,?)", (job["id"], payload, now, int(current)))
+                    elif not (not_dispatched is True and outcome == "failed"):
+                        raise ValueError("structured camera receipt missing")
+                    elif current:
+                        self.audit(db, row["id"], now, "repair_not_dispatched", {"job": job["id"], "reason": "fault_not_confirmed_at_dispatch"})
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    outcome = "unknown"
+                    self.audit(db, row["id"], now, "repair_receipt_rejected", {"job": job["id"]})
+            if not current:
                 self.audit(db, row["id"], now, "late_result_rejected", {"job": stored["id"]})
                 return False
             if stored["kind"] == "verify" and outcome == "success":
@@ -710,6 +739,8 @@ class Engine:
             result = dict(row)
             result.update(token=token, lease_until=until, attempts=row["attempts"] + 1)
             result["deadline"] = self.incident(db, row["incident"])["deadline"]
+            from .repair_receipt import pilot_outcome
+            result["pilot_outcome"] = pilot_outcome(db, self.incident(db, row["incident"]))
             return result
 
     def delivery_failed(self, db, row, now):
@@ -747,14 +778,18 @@ class Engine:
     def status(self):
         if not self.database.exists():
             return {"enabled": self.enabled, "mode": self.policy["mode"], "repairs_paused": self.repairs_paused,
-                    "incidents": [], "jobs": [], "notifications": [], "diagnostics": []}
+                    "incidents": [], "jobs": [], "notifications": [], "diagnostics": [], "repair_receipts": [], "pilot_outcomes": []}
         db = sqlite3.connect(self.database.as_uri() + "?mode=ro", uri=True)
         db.row_factory = sqlite3.Row
         try:
             diagnostics = ([dict(row) for row in db.execute("SELECT * FROM diagnostics")]
                            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='diagnostics'").fetchone() else [])
+            receipts = ([dict(row) for row in db.execute("SELECT * FROM repair_receipts")]
+                        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='repair_receipts'").fetchone() else [])
+            from .repair_receipt import pilot_outcome
+            outcomes = [v for row in db.execute("SELECT * FROM incidents") if (v := pilot_outcome(db, row)) is not None]
             return {"enabled": self.enabled, "mode": self.policy["mode"], "repairs_paused": self.repairs_paused,
-                    "diagnostics": diagnostics,
+                    "diagnostics": diagnostics, "repair_receipts": receipts, "pilot_outcomes": outcomes,
                     **{name: [dict(row) for row in db.execute("SELECT * FROM " + name)]
                        for name in ("incidents", "jobs", "notifications")}}
         finally:

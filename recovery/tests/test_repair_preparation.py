@@ -173,11 +173,12 @@ class RepairProofTests(unittest.TestCase):
 
     def test_only_sentry_only_application_events_use_owner_exception(self):
         from recovery.staged.sentry_normal_guard import owner_only_event
-        pol={'normal_recording':{'policy_status':'APPROVED','owner_only_window':{'approved':True,'starts_at':stamp(self.now-50),'expires_at':stamp(self.now+50)}}}
+        pol={'normal_recording':{'mode':'observe','policy_status':'APPROVED','owner_only_window':{'approved':True,'starts_at':stamp(self.now-50),'expires_at':stamp(self.now+50),
+             'deployment_state_changed_at':'binding','expected_systems':['sentry-ser5','other-test-system']}}}
         ctx={'members':[{'name':'sentry-ser5','state':'healthy'},{'name':'other-test-system','state':'healthy'}],
-             'operational_state':{'systems':{'sentry-ser5':{'state':'DEPLOYED'},'other-test-system':{'state':'DEPLOYED'}},
+             'operational_state':{'systems':{'sentry-ser5':{'state':'DEPLOYED','changed_at':'binding'},'other-test-system':{'state':'DEPLOYED'}},
                                   'field_states':{'sentry-ser5':{'field_state':'field_degraded'},'other-test-system':{'field_state':'healthy'}}}}
-        event=dict(new_state='deployment_application_degraded',observed_at=stamp(self.now),context_json=json.dumps(ctx))
+        event=dict(group_name='blue_moon_portable',new_state='deployment_application_degraded',observed_at=stamp(self.now),context_json=json.dumps(ctx))
         self.assertTrue(owner_only_event(event,pol))
         self.assertFalse(owner_only_event({**event,'observed_at':stamp(self.now+51)},pol))
         self.assertFalse(owner_only_event({**event,'new_state':'deployment_network_outage'},pol))

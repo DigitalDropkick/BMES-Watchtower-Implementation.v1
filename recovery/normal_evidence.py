@@ -25,8 +25,10 @@ def ts(value):
 def validate(payload, policy, now):
     """Authenticity is handled by the receiver. This validates complete binding.
 
-Unknown measurements must be explicitly null, not omitted. A valid negative
-report can withdraw confidence; it cannot be used as recording/recovery proof.
+    Unknown measurements must be explicitly null, not omitted. A valid negative
+    report can withdraw confidence; it cannot be used as recording/recovery proof.
+    Optional playback may be old: retain its timestamps/warnings as data, and
+    enforce its age only when assessing positive recording or recovery proof.
 """
     if policy.get("mode") != "observe" or policy.get("policy_status") != "APPROVED":
         raise ValueError("normal policy not approved")
@@ -104,7 +106,7 @@ report can withdraw confidence; it cannot be used as recording/recovery proof.
                     or s["sample_seconds"] != 2):
                 raise ValueError("normal media sample")
             if (not start <= ts(s["check_started_at"]) <= ts(s["checked_at"]) <= observed
-                    or not 0 <= now-ts(s["recording_started_at"]) <= policy["media_age_seconds"]
+                    or not 0 <= ts(s["recording_started_at"]) <= observed
                     or ts(s["recording_started_at"]) + s["sample_offset_seconds"] + 2 > ts(s["checked_at"])):
                 raise ValueError("normal media timing")
             w = s["warnings"]
@@ -134,7 +136,8 @@ def assess(payload, policy, now):
                 if c["growth_bytes"] == 0 and c["recording_now"] is False:
                     if ts(c["growth_observed_at"])-ts(c["growth_started_at"]) >= 30:
                         state = "stopped"
-                elif c["growth_bytes"] and c["media_sample"] is not None and c["recording_now"] is True:
+                elif (c["growth_bytes"] and c["media_sample"] is not None and c["recording_now"] is True
+                      and 0 <= now-ts(c["media_sample"]["recording_started_at"]) <= policy["media_age_seconds"]):
                     state = "recording"
             result[c["id"]] = state
         return result

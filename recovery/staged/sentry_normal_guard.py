@@ -3,10 +3,16 @@
 Existing systems and employee live-view/hardware/Telegram checks are untouched.
 This module is source-only; the current production services do not import it.
 """
+import datetime as dt
 import json
 import time
 
 from recovery.normal_evidence import assess, recording_checks, ts, validate
+
+
+def received_at():
+    """Keep real receiver precision; never round/clamp to a sender's timestamp."""
+    return dt.datetime.fromtimestamp(time.time(), dt.timezone.utc).isoformat(timespec="microseconds")
 
 
 def enabled(system, policy):
@@ -60,34 +66,81 @@ def guard(conn, system, policy, operational, now=None):
             "report_status": "healthy" if state == "healthy" else "degraded"}, []
 
 
-def owner_only_event(event, policy):
-    """Proposed staff-routing exception for a solely Sentry application event.
+def routing_context(event, policy):
+    """Validate the actual group, complete member set and deployment binding."""
+    p = policy["normal_recording"]
+    window = p["owner_only_window"]
+    if (p.get("mode") != "observe" or p["policy_status"] != "APPROVED"
+            or window["approved"] is not True or event["group_name"] != "blue_moon_portable"
+            or not 0 < ts(window["expires_at"])-ts(window["starts_at"]) <= 3600):
+        raise ValueError("routing window not approved")
+    ctx = json.loads(event["context_json"])
+    systems, fields = (ctx["operational_state"][k] for k in ("systems", "field_states"))
+    network = {v["name"]: v["state"] for v in ctx["members"]}
+    expected = set(window["expected_systems"])
+    if ("sentry-ser5" not in expected or set(systems) != expected or set(fields) != expected
+            or set(network) != expected or len(network) != len(ctx["members"])
+            or systems["sentry-ser5"]["state"] != "DEPLOYED"
+            or systems["sentry-ser5"]["changed_at"] != window["deployment_state_changed_at"]):
+        raise ValueError("routing deployment context changed")
+    faults = []
+    for name, state in systems.items():
+        if state["state"] == "DEPLOYED":
+            if network[name] != "healthy":
+                raise ValueError("network incident is not a recording pilot")
+            if fields[name]["field_state"] != "healthy":
+                faults.append(name)
+    return window, faults
 
-Never suppress network incidents, another system's incident, or mixed causes.
-The event's own timestamp binds the exception, including delayed delivery after
-the window. Existing owner delivery and the new durable owner outbox continue.
-"""
+
+def owner_only_event(event, policy):
+    """Only the approved Sentry degradation, with no network/mixed cause."""
     try:
-        p = policy["normal_recording"]
-        window = p["owner_only_window"]
-        if (p["policy_status"] != "APPROVED" or window["approved"] is not True
-                or not 0 < ts(window["expires_at"])-ts(window["starts_at"]) <= 3600
-                or not ts(window["starts_at"]) <= ts(event["observed_at"]) < ts(window["expires_at"])
-                or event["new_state"] not in {"deployment_application_degraded", "deployment_observability_degraded"}):
+        window, faults = routing_context(event, policy)
+        return (ts(window["starts_at"]) <= ts(event["observed_at"]) < ts(window["expires_at"])
+                and event["new_state"] in {"deployment_application_degraded", "deployment_observability_degraded"}
+                and faults == ["sentry-ser5"])
+    except (KeyError, ValueError, TypeError, IndexError):
+        return False
+
+
+def owner_only_route(conn, event, policy):
+    """Pair a healthy transition with its complete preceding pilot-only chain.
+
+    Uses durable topology/delivery history, including after restart/window expiry.
+    Missing history or a mixed/prior staff incident preserves ordinary staff delivery.
+    This does not touch the existing owner outbox or invent a recovery message.
+    """
+    if owner_only_event(event, policy):
+        return True
+    try:
+        if event["new_state"] != "healthy":
             return False
-        ctx = json.loads(event["context_json"])
-        ops = ctx["operational_state"]
-        systems, fields = ops["systems"], ops["field_states"]
-        network = {v["name"]: v["state"] for v in ctx["members"]}
-        if systems["sentry-ser5"]["state"] != "DEPLOYED" or network["sentry-ser5"] != "healthy":
+        _, faults = routing_context(event, policy)
+        if faults:
             return False
-        faults = []
-        for name, state in systems.items():
-            if state["state"] == "DEPLOYED":
-                if network[name] != "healthy":
-                    return False
-                if fields[name]["field_state"] != "healthy":
-                    faults.append(name)
-        return faults == ["sentry-ser5"]
-    except (KeyError, ValueError, TypeError):
+        baseline = conn.execute("SELECT id,observed_at FROM topology_group_events WHERE group_name=? "
+                                "AND new_state='healthy' AND id<? ORDER BY id DESC LIMIT 1",
+                                (event["group_name"], event["id"])).fetchone()
+        if not baseline:
+            return False
+        chain = conn.execute("SELECT * FROM topology_group_events WHERE group_name=? AND id>? AND id<? "
+                             "ORDER BY id LIMIT 129", (event["group_name"], baseline["id"], event["id"])).fetchall()
+        if not 1 <= len(chain) <= 128:
+            return False
+        previous_state, previous_time = "healthy", ts(baseline["observed_at"])
+        for prior in chain:
+            if (prior["old_state"] != previous_state or ts(prior["observed_at"]) < previous_time
+                    or not owner_only_event(prior, policy)):
+                return False
+            previous_state, previous_time = prior["new_state"], ts(prior["observed_at"])
+        if event["old_state"] != previous_state or ts(event["observed_at"]) < previous_time:
+            return False
+        # A staff recipient who already received a fault must still receive its
+        # legitimate recovery, even if it preceded installation of this filter.
+        sent = conn.execute("SELECT 1 FROM blue_alert_deliveries d JOIN topology_group_events e ON e.id=d.event_id "
+                            "WHERE e.group_name=? AND e.id>? AND e.id<? AND d.sent_at IS NOT NULL LIMIT 1",
+                            (event["group_name"], baseline["id"], event["id"])).fetchone()
+        return not sent
+    except (KeyError, ValueError, TypeError, IndexError):
         return False

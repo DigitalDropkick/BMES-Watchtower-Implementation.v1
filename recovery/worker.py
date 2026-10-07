@@ -3,7 +3,7 @@
 
 No shell, camera config edits, arbitrary commands, Telegram, or model-generated
 actions. A crash after reservation produces UNKNOWN and never repeats the action.
-This file is standalone so it can be installed separately on Sentry in a pilot.
+This worker and repair_receipt.py can be installed separately on Sentry in a pilot.
 """
 import argparse
 import hashlib
@@ -17,6 +17,11 @@ import sys
 import time
 import uuid
 import urllib.request
+
+if __package__:
+    from .repair_receipt import receipt
+else:
+    from repair_receipt import receipt
 
 
 COMMANDS = {"restart_recorder": ["sudo", "-n", "/usr/bin/systemctl", "restart", "agentdvr.service"]}
@@ -90,9 +95,9 @@ def execute(request, config, state, runner=subprocess.run, clock=time.time, api=
             prior = db.execute("SELECT digest,outcome FROM jobs WHERE id=?", (request["id"],)).fetchone()
             if prior:
                 db.rollback()
-                receipt = db.execute("SELECT payload FROM receipts WHERE job=?", (request["id"],)).fetchone()
-                if receipt and prior[0] == digest:
-                    return json.loads(receipt[0])
+                saved_receipt = db.execute("SELECT payload FROM receipts WHERE job=?", (request["id"],)).fetchone()
+                if saved_receipt and prior[0] == digest:
+                    return json.loads(saved_receipt[0])
                 return {**answer, "outcome": prior[1] if prior[0] == digest else "unknown"}
             if action == CAMERA_ACTION:
                 if db.execute("SELECT 1 FROM pilot_allowance").fetchone():
@@ -106,31 +111,39 @@ def execute(request, config, state, runner=subprocess.run, clock=time.time, api=
                 return answer
             db.execute("INSERT INTO jobs VALUES (?,?,?,'unknown')", (request["id"], digest, now))
             db.commit()  # Must survive process death BEFORE invoking systemctl.
+            if action == CAMERA_ACTION:
+                answer = receipt(request, config["allowance_id"])
             if ((state / "DISABLED").exists() or RELEASE_DISABLED.exists() or (state / "PAUSE_REPAIRS").exists()
                     or config.get("repairs_paused", False) or clock() >= min(request["expires"], request["deadline"])):
                 return answer
             if action == CAMERA_ACTION:
-                objects = api("status")["objectList"]
-                cameras = [c for c in objects if c.get("id") == 1 and c.get("typeID") == 2]
-                data = cameras[0].get("data", {}) if len(cameras) == 1 else {}
-                if data.get("online") is not True or data.get("recording") is not False or data.get("recordMode") != 2:
-                    outcome = "failed"
-                    answer.update(action_attempted=False, reason="fault_no_longer_confirmed")
-                elif ((state / "DISABLED").exists() or RELEASE_DISABLED.exists() or (state / "PAUSE_REPAIRS").exists()
-                      or clock() + 7 >= min(request["expires"], request["deadline"], config["allowance_expires_at"])):
-                    return answer
-                else:
-                    answer.update(action_attempted=True, action_started_at=clock())
-                    reply = api("start")
-                    outcome = "success" if isinstance(reply, dict) and reply.get("status") == "ok" else "unknown"
-                    answer["action_finished_at"] = clock()
+                outcome = "unknown"
+                try:
+                    objects = api("status")["objectList"]
+                    cameras = [c for c in objects if c.get("id") == 1 and c.get("typeID") == 2]
+                    data = cameras[0].get("data", {}) if len(cameras) == 1 else {}
+                    if data.get("online") is not True or data.get("recording") is not False or data.get("recordMode") != 2:
+                        outcome = "failed"
+                        answer["reason"] = "fault_no_longer_confirmed"
+                    elif ((state / "DISABLED").exists() or RELEASE_DISABLED.exists() or (state / "PAUSE_REPAIRS").exists()
+                          or clock() + 7 >= min(request["expires"], request["deadline"], config["allowance_expires_at"])):
+                        answer["reason"] = "cancelled_before_action"
+                    else:
+                        answer.update(action_attempted=True, action_started_at=clock(), reason="execution_uncertain")
+                        reply = api("start")
+                        outcome = "success" if isinstance(reply, dict) and reply.get("status") == "ok" else "unknown"
+                        answer.update(action_finished_at=clock(), reason="api_accepted" if outcome == "success" else "execution_uncertain")
+                except (KeyError, TypeError, ValueError, OSError):
+                    pass  # Keep the structured uncertain receipt, including whether start was issued.
             else:
                 result = runner(COMMANDS[action], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, timeout=min(10, request["expires"] - clock()), check=False)
                 outcome = "success" if result.returncode == 0 else "failed"
-            db.execute("UPDATE jobs SET outcome=? WHERE id=?", (outcome, request["id"]))
             answer["outcome"] = outcome
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("UPDATE jobs SET outcome=? WHERE id=?", (outcome, request["id"]))
             db.execute("INSERT INTO receipts VALUES (?,?)", (request["id"], json.dumps(answer, sort_keys=True)))
+            db.commit()
             return answer
         finally:
             db.close()

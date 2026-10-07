@@ -34,6 +34,7 @@
   "worker_path": null,
   "worker_config": null,
   "worker_state": null,
+  "worker_allowance_id": null,
   "notification_routes_file": null,
   "pilot_approval": null,
   "pilot_kind": "recovery",

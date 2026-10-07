@@ -271,16 +271,20 @@ class SSHWorker:
 
     def execute(self, job):
         p = self.policy
+        from .repair_receipt import ACTION, RepairResult, validate as validate_receipt
+        structured = job.get("action") == ACTION
+        def result(outcome, receipt=None, not_dispatched=False):
+            return RepairResult(outcome, receipt, not_dispatched) if structured else outcome
         if p["mode"] != "pilot":
-            return "unknown"
+            return result("unknown")
         # Re-read lifecycle and fault immediately before transport. A queued job
         # must not restart a recorder after a case moves to transit or recovers.
         try:
             current = WatchtowerSource(p).events()
             if not any(all(event[key] == job[key] for key in ("system", "deployment", "component", "fault")) for event in current):
-                return "failed"  # No repair performed; independent verification follows.
+                return result("failed", not_dispatched=True)
         except Exception:
-            return "unknown"
+            return result("unknown")
         command = ["python3", "-B", p["worker_path"], "--config", p["worker_config"], "--state", p["worker_state"]]
         argv = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
                 "-o", "StrictHostKeyChecking=yes", "-o", "ServerAliveInterval=5",
@@ -292,18 +296,21 @@ class SSHWorker:
                     "bmes-repair-pilot-action-v1"]
         remaining = min(15, job["expires"] - time.time())
         if remaining <= 0:
-            return "unknown"
+            return result("unknown")
         try:
-            result = subprocess.run(argv, input=canonical(job), text=True,
+            process = subprocess.run(argv, input=canonical(job), text=True,
                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=remaining)
-            if result.returncode or len(result.stdout) > 4096:
-                return "unknown"
-            reply = json.loads(result.stdout)
+            if process.returncode or len(process.stdout) > 4096:
+                return result("unknown")
+            reply = json.loads(process.stdout)
             if reply.get("id") != job["id"] or reply.get("token") != job["token"]:
-                return "unknown"
-            return reply["outcome"] if reply.get("outcome") in {"success", "failed", "unknown"} else "unknown"
-        except (OSError, ValueError, subprocess.TimeoutExpired):
-            return "unknown"
+                return result("unknown")
+            if structured:
+                validate_receipt(reply, job, p.data.get("worker_allowance_id"))
+                return result(reply["outcome"], receipt=reply)
+            return result(reply["outcome"] if reply.get("outcome") in {"success", "failed", "unknown"} else "unknown")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired):
+            return result("unknown")
 
 
 class OpenClawDiagnostic:
@@ -468,7 +475,12 @@ def run_job(engine, kind, adapter):
             result = adapter.execute(job, lambda receipt: engine.diagnostic_accepted(job, receipt))
             engine.diagnostic_complete(job, result)
         elif kind == "repair":
-            engine.complete(job, adapter.execute(job))
+            from .repair_receipt import RepairResult
+            result = adapter.execute(job)
+            if isinstance(result, RepairResult):
+                engine.complete(job, result.outcome, worker_receipt=result.receipt, not_dispatched=result.not_dispatched)
+            else:
+                engine.complete(job, result)
         else:
             evidence = adapter.verify(job)
             if evidence:

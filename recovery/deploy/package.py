@@ -26,7 +26,7 @@ def main():
     # Tests and their synthetic source fixtures stay in the development checkout.
     names = [name for name in names if not name.startswith(("recovery/staged/", "recovery/tests/"))]
     if args.target == "worker":
-        names = [name for name in names if name in ("recovery/worker.py", "recovery/config/worker-disabled.json", "recovery/deploy/verify_release.py")]
+        names = [name for name in names if name in ("recovery/worker.py", "recovery/repair_receipt.py", "recovery/config/worker-disabled.json", "recovery/deploy/verify_release.py")]
     if args.target == "diagnostic":
         names = [name for name in names if name in ("recovery/diagnostic_worker.py", "recovery/diagnostic_contract.py",
                  "recovery/bounded_process.py", "recovery/openclaw_gateway.mjs",
