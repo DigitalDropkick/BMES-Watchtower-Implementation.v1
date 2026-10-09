@@ -22,7 +22,7 @@ It records a new `OWNER-AUTHORIZATION.json`, bound to:
 - One new UUID pilot and authorization ID, one exact candidate commit, `sentry-ser5`,
   SETUP cycle `4527399c-cf39-4aed-ab6a-6956b4dc573f`, state timestamp
   `2026-10-07T00:26:18Z`. Recheck these against the machine before activation.
-- All four cameras, one camera1 manual-recording stop, at most one fixed
+- All four cameras, one Camera1 manual-recording stop, at most one fixed
   `start_camera1_recording` attempt and one isolated diagnostic invocation.
 - Only the two named waivers: two distinct human confirmations and DEPLOYED as a
   prerequisite for this maintenance test. Other systems and ordinary readiness retain
@@ -37,7 +37,7 @@ records contain the pilot ID, scope, record hashes and identity-match result onl
 
 Future activation requires a separate root-controlled approval record explicitly
 stating live-scope approval and restoration readiness, from the same administrator,
-with a recent approval timestamp and a window of at most2700 seconds. A preparation
+with a recent approval timestamp and a window of at most 2700 seconds. A preparation
 record alone cannot activate the exception. `owner_maintenance activate` runs only
 from the installed Watchtower candidate and reads the actual production DB query-only.
 
@@ -46,7 +46,7 @@ maintenance lease. A crash consumes that identity; it cannot renew or retry acti
 The reservation fixes an absolute start/expiry, authorization digest and live-approval
 digest. MAINTENANCE.json separately binds each host's boot ID and monotonic deadline.
 When copying the exact authorization/activation receipts to Sentry's fresh candidate
-roots, retain that same absolute expiry. Local claim must not start another45-minute clock.
+roots, retain that same absolute expiry. Local claim must not start another 45-minute clock.
 No consumed observation or diagnostic manifest is reopened.
 
 Every receiver/controller eligibility check rereads the fixed authorization and exact
@@ -77,29 +77,29 @@ this pilot. Prepared source and ordinary deployment readiness can remain install
 
 Fresh authenticated, complete measurements from all four cameras must match the current
 inventory, storage and SETUP cycle. Two consecutive qualifying fault windows are still
-required; missing/invalid evidence is unknown. The action remains only camera1's fixed
+required; missing/invalid evidence is unknown. The action remains only Camera1's fixed
 loopback recording-start API, with no arbitrary shell command or recorder restart.
 The model only diagnoses; it cannot change the action list or declare recording restored.
 
-The fault receipt F fixes the1800-second incident deadline. Without independent post-action
-camera1 growth before F+300s, the onsite operator takes over. Neither retries nor restarts
+The fault receipt F fixes the 1800-second incident deadline. Without independent post-action
+Camera1 growth before F+300s, the onsite operator takes over. Neither retries nor restarts
 extend those limits. Recording proof requires all-four fresh growth and decoded new
 segments recorded after the Watchtower action boundary B+2s, plus sampled continuity of
 cameras2–4 from before F through verification. Old playable clips plus new growth cannot
 pass. Self-recovery is NOT_DEMONSTRATED; uncertain execution remains UNKNOWN.
 
 The all-four fresh baseline must be repeated under the proposed resource caps. Clock
-uncertainty must be measured≤2s. Recording policy/physical coverage checks remain separate;
+uncertainty must be measured ≤2s. Recording policy/physical coverage checks remain separate;
 slot4 Constant is a proposed future approved setting, not a setting changed by this task.
 The already accepted sampler observation remains closed and is not new recovery proof.
 
 ## Validation
 
-305 recovery Python tests pass, including15 focused owner/import cases. Tests use
+305 recovery Python tests pass, including 15 focused owner/import cases. Tests use
 synthetic administrator identities, reports, activation approvals, databases and API/SDK
 seams. They demonstrate:
 
-- Preparation cannot activate; live approval/restoration flags are required; max45min.
+- Preparation cannot activate; live approval/restoration flags are required; max 45min.
 - Actual enabled-admin/SETUP/cycle binding; zero human/operational writes.
 - Expiry, revocation, reboot, wall rollback and repeat/crashed activation cannot renew.
 - Argus, Ranger, other systems, reduced inventory, other actions and candidate drift fail.
@@ -109,7 +109,7 @@ seams. They demonstrate:
 - Ordinary two-person deployment path remains in the full regression suite unchanged.
 
 The bridge import correction was additionally reproduced and fixed under the actual
-`ddk-watchtower` service account/environment. Its signed loopback health returns200;
+`ddk-watchtower` service account/environment. Its signed loopback health returns 200;
 the native gate returns four unknown recording rows while observation is disabled.
 No live camera, model, repair, notification or observation test was performed here.
 

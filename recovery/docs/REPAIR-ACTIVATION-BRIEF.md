@@ -6,31 +6,34 @@
 
 # Sentry controlled repair — activation brief, October 9, 2026
 
-**Preparation only. No live activation is authorized or performed.** Vega completed
-read-only host inspection and local engineering. The accepted sampled-observation
+**Disabled installation complete. No live activation is authorized or performed.**
+Vega completed local engineering and the separately authorized disabled installation.
+Use `OWNER-MAINTENANCE-INSTALLATION-RESULT.md` for actual installed hashes and backups.
+The accepted sampled-observation
 milestone is CLOSED; window `sentry-observation-20261009-1439` is never reopened.
-Source candidate: `90c9933fd83916a171543c6438b62a216ae05c5b`.
-Archive SHA256: `68ae41af5b7591545b4a675d770d8c1730447d52c9a5e87a1a81599a182f4a2b`.
-Full revisions and per-file hashes are in `CANDIDATE-MANIFEST.json`; the Desktop
+Source candidate: `b1c6932c831f1ee9ebc3328e77d60c6e25835d04`.
+Archive SHA256: `01000e96596e90aff28bb159603846fa7174b3a39824b54e4d49ea7d5fb7d9e0`.
+Full revisions and per-file hashes are in `INSTALLED-SOURCE-HASHES.json`; the Desktop
 `EXPORT-MANIFEST.json` identifies the final handoff commit.
 
 Worktree: `/home/astro/Projects/bmes-observation-demo-20261008`.
-Branch: `prepare/sentry-repair-readiness-20261009`.
-Parent: `96e9d2a919c47868cce20c60dc64895f0645bb0c`.
+Branch: `install/sentry-repair-disabled-20261009`.
+Parent: `fbb1cd3d34cac4df102e1e6f5f6512bc4dcc6565`.
 The original two checkouts, prior budgets, reports, approvals, stopped controls and
-owner TCP/22 grant remain preserved. No live file, role, setting, grant or service
-was changed. No new recording collection, model call, notification or repair ran.
+owner TCP/22 grant remain preserved. Approved source/import wiring changed; receiver
+and bridge were briefly refreshed. No role, camera setting or access grant changed.
+No new recording collection, model call, notification or repair ran.
 
 ## Current capability versus activation requirement
 
 | Capability | Confirmed current state | Prepared requirement for the future window |
 |---|---|---|
 | Recording evidence | Accepted reports 5511–5524; consecutive range 5511–5523 spans 910.413222s with four rollovers. Sampled video/growth, not every-frame continuity or recovery. | Fresh all-four baseline under proposed resource caps; never reuse October 9 evidence as post-action proof. |
-| Live installation | Normal receiver/guard/evaluator and corrected sampler installed; observation disabled and credentials revoked. Normal report count 32 at audit. | Add fresh candidate roots. Keep the installed sampler byte-identical. Wire new lifecycle dependencies after account/import checks. |
-| Lifecycle | Sentry SETUP, cycle `4527399c-cf39-4aed-ab6a-6956b4dc573f`, six manual PASS, four technical PENDING, confirmations 0/2. | New 45-minute maintenance lease. Reporting during real SETUP; two legitimate humans confirm; normal deploy completes that cycle. Explicitly capture DEPLOYED binding without SQL mutation, then obtain new baseline. |
-| Human readiness | Installed helper gates on cached checklist rows. Bridge has its separate strict gate. One enabled admin, no confirmer; station/viewer roles do not qualify. | Sentry-only fresh evidence check at both confirmation and deployment. No invented PASS, roles or confirmations. App-local bootstrap supports the existing bot's fresh subprocess without restarting the bot. |
-| Persistent detection | Normal evidence pipeline installed; repair controller not active. | Two fresh non-overlapping ≥30s stopped-camera1 windows, gap ≤120s; cameras 2–4 recording in BOTH windows. Unknown evidence cannot authorize repair. |
-| Dispatch/action | Isolated prior diagnostic consumed. No new allowance/grant exists. | One fresh tool-free diagnostic, then at most one fixed camera1 start. New controller, worker, diagnostic and invocation state. |
+| Live installation | New candidate installed disabled in all three roots; imports pass as each runtime account. Existing sampler is byte-identical. Normal report count remains 32. | Activation-time source and access checks, new scoped credentials and fresh baseline only after separate live approval. |
+| Lifecycle | Sentry SETUP, cycle `4527399c-cf39-4aed-ab6a-6956b4dc573f`, six manual PASS, four technical PENDING, confirmations 0/2. | Explicitly activate the new single-owner exception for at most 45 minutes, retaining this exact SETUP state/cycle. No normal deployment or second human is required for this exception. |
+| Human readiness | Fresh technical gate installed in native readiness and verified through the actual bridge. Existing enabled Addam administrator privately matched. | Actual owner authorization is recorded; later live approval and restoration readiness remain mandatory. Ordinary deployment keeps its two-human rule. |
+| Persistent detection | Normal evidence pipeline installed; repair controller not active. | Two fresh non-overlapping ≥30s stopped-Camera1 windows, gap ≤120s; cameras 2–4 recording in BOTH windows. Unknown evidence cannot authorize repair. |
+| Dispatch/action | Isolated prior diagnostic consumed. No new allowance/grant exists. | One fresh tool-free diagnostic, then at most one fixed Camera1 start. New controller, worker, diagnostic and invocation state. |
 | Independent proof | Prior healthy observation accepted. No repair demonstrated. | Receiver evidence, post-action segment times, fresh growth, fault-to-proof sampled continuity; independent verifier and watchdog. |
 | Owner delivery | Existing configured private destination matches the enabled Addam admin; owner outboxes retain 70/26 historical successful Telegram sends. No new send. | Existing route files referenced in place. Bounded, correlated owner-only pilot routing, delivery audit/retries; other incidents retain normal routing. |
 
@@ -54,8 +57,8 @@ mapping exercise. Addam delegated this policy choice during preparation. The sel
 is continuous recording on all four slots. Prepare an explicitly approved
 **slot4 Recording → Mode: Constant (6)** change through the installed UI, followed by
 new inventory binding and baseline. Do not change it during this preparation or reuse
-the old inventory digest afterward. Retain camera1 Manual for this narrow pilot;
-Constant camera1 would invalidate the normal-stop fault scenario. A subsequent decision
+the old inventory digest afterward. Retain Camera1 Manual for this narrow pilot;
+Constant Camera1 would invalidate the normal-stop fault scenario. A subsequent decision
 about Constant on cameras1–3 must not be smuggled into this pilot. Their present manual
 recording is not proof of restart-persistent continuous policy.
 
@@ -78,7 +81,7 @@ not cited as mutation proof.
 
 ## Exact fault, repair and proof
 
-**Fault:** one normal camera1 manual-recording stop via loopback
+**Fault:** one normal Camera1 manual-recording stop via loopback
 `GET /command/recordStop?ot=2&oid=1` on Sentry port8090. **Action:**
 `start_camera1_recording` maps solely to `GET /command/record?ot=2&oid=1`.
 No recorder restart, mode change, camera disable, retention/storage change or action
@@ -96,28 +99,28 @@ two actual stopped windows must follow. No second stop if it recovers itself.
 
 The diagnostic receives only the receiver summary and must return a correlated,
 schema-valid result citing its exact digest. For this fault it can recommend only
-camera1 start or null. It has no tools, repairs or delivery capability. The deterministic
+Camera1 start or null. It has no tools, repairs or delivery capability. The deterministic
 policy and fresh detector authorize the fixed worker, independently of the model's
-recommendation. The worker reserves one durable action before I/O, rechecks camera1
+recommendation. The worker reserves one durable action before I/O, rechecks Camera1
 Manual/online/stopped and action expiry, and returns a correlated structured receipt.
 Unknown transport/API execution is retained and never automatically retried.
 
 Let **F** be the durable pre-stop timestamp and **B** the Watchtower receipt boundary
 for the action. A causal PASS requires exactly one accepted attempted start and:
 
-- Current authenticated, complete all-four evidence matching system, current completed
+- Current authenticated, complete all-four evidence matching system, exact SETUP
   cycle, maintenance deployment, approved inventory and recording-volume digest.
 - ≥30s positive recording-byte growth per camera beginning strictly after **B+2s**.
 - Decoded video in a NEW raw MKV segment whose recording start is strictly after **B+2s**,
   for every expected camera. Zero prebuffer and measured relative clock uncertainty ≤2s
   are prerequisites. Inspection time cannot turn an old clip into new recording.
 - Consecutive retained sampled evidence from before **F** through proof, cameras2–4
-  positive throughout, no skipped bad report and no missing interval over180s.
+  positive throughout, no skipped bad report and no missing interval over 180s.
 - Receipt/proof before **F+1800s**, no cancellation, manual takeover or unknown execution.
 
-Positive camera1 growth after B, independently observed **before F+300s**, permits
+Positive Camera1 growth after B, independently observed **before F+300s**, permits
 waiting for natural rollover. That intermediate fact is explicitly NOT recovery.
-If absent at300s, the watchdog fences work and escalates `manual_takeover_due`; the
+If absent at 300s, the watchdog fences work and escalates `manual_takeover_due`; the
 onsite operator restores recording independently. A manual-takeover marker prevents a
 later healthy report from being called a controller-caused PASS. Self recovery or a
 skipped action is NOT_DEMONSTRATED; unresolved/ambiguous execution is FAIL/UNKNOWN.
@@ -142,55 +145,54 @@ Provider acceptance, independent recording proof and human acknowledgment are di
 ledger facts. If delivery is unavailable the onsite operator must watch local status.
 
 Reserve45 minutes with an onsite rollback operator and local recorder UI/terminal.
-Use the first≤10 minutes for capped fresh SETUP evidence, two human confirmations,
-normal deployment, explicit binding and fresh DEPLOYED baseline. Stop if these do not
+Use the first ≤10 minutes for capped fresh SETUP evidence and the all-four baseline
+under the explicitly activated owner exception. Preserve human confirmations and real
+operational state unchanged. Stop if preflight and the baseline do not
 fit. Fault must start by T+600s, leaving1800s resolution and≥300s cleanup. Begin fault
 just after a completed baseline run to bound detection latency. With measured~40–43s
 collections, two stopped windows,60s diagnosis and15s action leave limited margin for
-post-action growth before300s. The worst permitted90s collection duration does NOT
+post-action growth before 300s. The worst permitted 90s collection duration does NOT
 promise success within300s: slow/unknown evidence means takeover, not relaxed limits.
 
 Bind F+300 and F+1800 to the operator's independent timer as well as the controller.
 A dead model does not stop source evaluation or sweep. If Watchtower or networking
 fails completely, onsite restore remains necessary; no software can promise a hard
-maximum outage while its host/API is unavailable. Only camera1 should be interrupted,
+maximum outage while its host/API is unavailable. Only Camera1 should be interrupted,
 roughly1–5min if the experiment works. Other-camera failure aborts causal acceptance.
 
-## Concrete installation scope — pending approval
+## Disabled installation completed; remaining activation work
 
-Use the new archive's full revision, never an old pilot helper/archive. Add these NEW
-root-owned source/config roots; runtime may write only their state subdirectories:
+Use the new archive's full revision, never an old pilot helper/archive. These roots
+are now installed disabled; runtime may write only their state subdirectories:
 
 | Host/role | Destination | Runtime |
 |---|---|---|
-| Watchtower/controller | `/opt/ddk-watchtower/repair-candidates/<SOURCE_COMMIT>` | ddk-watchtower UID999/GID988 |
-| Sentry/collector+diagnostic | `/home/bmess-ii/repair-candidates/<SOURCE_COMMIT>` | bmess-ii UID1000 |
+| Watchtower/controller | `/opt/ddk-watchtower/repair-candidates/<SOURCE_COMMIT>` | ddk-watchtower UID 999/GID 988 |
+| Sentry/collector+diagnostic | `/home/bmess-ii/repair-candidates/<SOURCE_COMMIT>` | bmess-ii UID 1000 |
 | Sentry/action | `/home/ddropkick/repair-candidates/<SOURCE_COMMIT>` | ddropkick |
 
 `recovery.deploy.stage_repair_candidate` verifies archive/hash, all-disabled configs,
 unchanged sampler SHA `05fddc363c97ce34fb66758c5df1ce7baed7bdf72c0334c329945c26459c1e37`,
 new destination and role. It creates DISABLED/repair-pause markers and proposed units;
 it installs no unit, grant, app patch or database. Repeating it refuses overwrite.
-Future root operator command from the reviewed source directory (repeat appropriate roles):
+Installation command retained for reference only; do not rerun against existing roots:
 
 ```sh
 sudo /usr/bin/python3 -B -m recovery.deploy.stage_repair_candidate stage --role watchtower --archive "$ARCHIVE" --sha256 "$ARCHIVE_SHA256"
 # On Sentry use --role sentry and --role worker with the SAME reviewed archive/hash.
 ```
 
-Before activation, back up current app/policy/bridge/import drop-ins to a new root-only
-backup, capture exact hashes and SQLite backup API audit copy. Never restore that DB.
-Verify account IDs and all prior hashes/cycle; stop on unapproved drift. Apply the new
-`sentry-fresh-readiness.patch` to `app/blue_readiness.py` and add the reviewed
-`app/sentry_readiness_gate.py`. Update Sentry normal policy with the candidate
-`runtime_source`, `maintenance_window`, current cycle/inventory/disk and approved mode.
-Change the receiver/bridge/normal-monitor import drop-ins to the new WT candidate.
-Existing receiver schema patch and corrected live sampler need no replacement.
-Install the already-tested Sentry owner-route hook only for the separately approved
-pilot. Approve its `bind_completed_cycle` transition option and
-`retain_after_observation_disable` option explicitly: the former reads the actual
-completed cycle and two eligible confirmations for delivery only, covering the
-DEPLOYED/import-binding interval without authorizing a model or repair. Recheck patch against the actual installed staff delivery function off-path.
+The app/policy/bridge/import backups and SQLite backup-API audit copies are retained
+in the installation result's root-only directories. Never restore those databases.
+Fresh-readiness patch, app bootstrap and source-path drop-ins are installed. The owner
+route hook is installed but inactive, with no approved routing window or new sender.
+Existing receiver schema patch and corrected live sampler were preserved.
+
+At activation recheck accounts, hashes, SETUP state/cycle and all-four inventory/storage.
+Bind the scoped normal policy to the new owner maintenance lease; only then authorize
+its observation mode. For this SETUP-only test, do not use `bind_completed_cycle` or
+create a DEPLOYED transition/suppression window. Existing SETUP alert classification
+continues unchanged. Any later ordinary DEPLOYED pilot needs its own delivery plan.
 
 Actual wiring: receiver `ddk-watchtower-field-receiver.service`, bridge
 `bmes-controls-bridge.service` at `/opt/bmes-controls-bridge/current`, both
@@ -198,7 +200,8 @@ Actual wiring: receiver `ddk-watchtower-field-receiver.service`, bridge
 under those actual accounts before switching. Receiver and bridge require brief refresh
 for new imports. The monitor is a fresh scheduled process. The Telegram bot uses a new
 readiness subprocess; the prepared bootstrap resolves its absent PYTHONPATH, so the
-readiness fix needs **no bot restart**. Do not restart recorder/Gateway/bot.
+readiness fix needed **no bot restart**. Receiver and bridge refreshes are complete.
+Do not restart recorder/Gateway/bot.
 
 Provision only NEW forced-command reporting, diagnostic and action keys, pinned host
 keys and literal wrappers. Reporting: bmess-ii→astro@100.96.25.43, fixed
@@ -227,13 +230,16 @@ Generated proposed unit names are `bmes-rp-<commit12>@ROLE` and
 `bmes-rp-<commit12>-collector`. They contain the exact candidate cwd/import source,
 resource limits and separate invocation-state write access. Start only finite-window
 units after their specific gates; no boot enablement/Install target. The maintenance
-lease independently refuses expired, rebooted, closed or drifted state. Use
-`python3 -B -m recovery.maintenance claim --policy ... --manifest ...` with new immutable
-approved45min inputs, then `bind-deployed --policy ...` only AFTER normal human deploy.
-Neither command writes Watchtower state. A fresh baseline is obtained via
+lease independently refuses expired, rebooted, closed or drifted state. Use the
+root-only `recovery.owner_maintenance activate` entrypoint with the prepared owner
+policy and a separate fresh live approval. It exclusively records the fixed start and
+expiry. Copy matching receipts to Sentry and retain the SAME absolute expiry in the
+host-local leases. Do not call `bind-deployed` for this exception. No human/state SQL
+is written. A fresh baseline is obtained via
 `python3 -B -m recovery.pilot_safety baseline --config pilot.json --output maintenance/BASELINE.json`.
-Fault/model/action configs cannot be finalized against an unconfirmed deployment;
-create their immutable policy hash/allowance only after binding. Never rewrite an
+Fault/model/action configs must use the same owner pilot, authorization digest, exact
+SETUP binding and fixed expiry; create immutable hashes/allowances only after separate
+live approval. Never rewrite an
 open controller policy to enable another attempt.
 
 Disabled-route handshake, pinned account access, tool inventory/session isolation,
@@ -256,7 +262,7 @@ On Sentry, mark the worker's `maintenance/MANUAL_TAKEOVER` and
 `worker-state/PAUSE_REPAIRS`, plus the collector's corresponding takeover marker before
 manual restore. A leased HTTP action might already be underway; retain UNKNOWN, allow
 its15s bound, never repeat it automatically. The direct operator rollback, as ddropkick
-on Sentry, is camera1 **start** through the local UI or this fixed command:
+on Sentry, is Camera1 **start** through the local UI or this fixed command:
 
 ```sh
 curl --noproxy '*' --fail --silent --show-error --max-time 7 'http://127.0.0.1:8090/command/record?ot=2&oid=1'
@@ -295,24 +301,26 @@ does not invalidate the independently configured owner DM route.
 
 Default post-pilot: all NEW observation, model/action and notifier execution disabled;
 no standing remediation grant, no recurring collector. Existing monitoring continues.
-If Sentry remains legitimately DEPLOYED, evidence expiry produces a REAL observability
-fault after the bounded owner-only window. Choose explicitly whether to authorize a
-separate ongoing read-only observation service, or accept ordinary existing alerting
-for this loss of confidence. Do not fake healthy evidence, extend suppression, mark
-TEARDOWN automatically, or assume a successful pilot authorizes ongoing repairs.
+This exception leaves Sentry in SETUP. Current normal deployed-system classification
+does not send recording/application alerts for SETUP; unrelated existing monitoring
+continues. Evidence still expires to unknown/PENDING. State drift fences the exception.
+Do not fake healthy evidence, change state, extend suppression, or assume a successful
+pilot authorizes recurring observation or repairs.
 
 ## Validation and remaining integration limits
 
-Validation passed: 290 recovery Python tests, 13 fake-SDK Node tests, 27 application
-Node tests, 15 bridge Python tests plus HTTP integration, and build dry-run. The
-full 47-file runtime archive staged locally for all three roles; 27 Python imports
-per role and disabled/no-state-change entrypoints passed. See `VALIDATION-RESULTS.json`
-for commands, timings and limits. Tests use synthetic reports/keys/DBs/API results/model SDK seams; no mocked
+Validation passed: 305 recovery Python tests (including 15 focused owner/import cases),
+13 fake-SDK Node tests, and 15 bridge Python tests plus HTTP integration. The prior
+27 application tests/build dry-run remain applicable to untouched frontend behavior.
+The 50-file runtime archive staged locally and on both hosts; 29 Python imports per
+role and disabled/no-state-change entrypoints passed. See `VALIDATION-RESULTS.json`
+for commands and limits. Tests use synthetic reports/keys/DBs/API results/model SDK seams; no mocked
 recovery is represented as actual recording recovery. The accepted 910.413222s window
 is retained real sampled evidence. Local synthetic resource tests used actual cgroup
 CPU/memory enforcement: sampler42.601s including35s wait, four50-frame1080p decodes,
 36,311,040-byte cgroup peak; controller tests under10%/128MiB passed. Host hardware,
-real capped Sentry workload and new runtime imports still require preflight.
+real capped Sentry workload still requires activation-time preflight. Actual runtime
+imports now pass; signed loopback bridge health is 200 and four fresh gates are unknown.
 
 Live mutation behavior, API reply/causal effect, new candidate reporting and diagnostic
 credentials, action transport, clock-error measurement and Addam message delivery are
@@ -326,12 +334,14 @@ window; no access/login intervention is currently required for preparation.
    setting change in activation approval before rebinding the inventory. The onsite
    operator must confirm the actual scene/placement in normal readiness; no scene or
    deployment confirmation is inferred from the policy delegation.
-2. **Humans:** arrange one additional eligible admin/confirmer through the existing
-   access process; two distinct eligible humans must complete normal readiness. No role
-   change or bypass is included in this work.
-3. **Maintenance:**45min date/time and named onsite rollback operator with UI/terminal;
-   approve the listed disabled staging/app/import maintenance and receiver/bridge refresh.
-4. **Pilot/delivery:** one camera1 stop, at most one fixed start, one NEW isolated diagnostic,
+2. **Maintenance eligibility:** the single-owner exception is implemented and recorded.
+   No second approver is needed for this specific test. Ordinary two-person deployment
+   remains unchanged, as do physical coverage/scene verification and human records.
+3. **Maintenance readiness:** a specific window of at most 45 minutes and a fresh
+   statement that Addam and the onsite helper have working recording-restoration access.
+   Disabled staging and receiver/bridge integration are already complete.
+4. **Pilot/delivery:** one Camera1 stop, at most one fixed start, one NEW isolated diagnostic,
    manual restore authority, proposed1800/300s limits and Addam-only DM delivery. Explicitly
-   choose post-pilot observability behavior; recurring repair/model/notification operation
-   remains a separate decision. Approvals are required before credentials or live actions.
+   finish disabled in unchanged SETUP. Recurring repair/model/notification operation
+   remains a separate decision. Separate live approval is required before temporary
+   credentials or live actions; the earlier restoration confirmation does not start it.

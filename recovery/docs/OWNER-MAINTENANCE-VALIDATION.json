@@ -1,0 +1,148 @@
+{
+  "source_commit": "b1c6932c831f1ee9ebc3328e77d60c6e25835d04",
+  "classification": "isolated synthetic tests plus explicitly identified read-only host checks",
+  "tests": [
+    {
+      "command": "python3 -B -m unittest discover -s recovery/tests -q",
+      "passed": 305,
+      "elapsed_seconds": 11.839
+    },
+    {
+      "command": "python3 -B -m unittest discover -s recovery/tests -p test_owner_maintenance.py -v",
+      "passed": 15,
+      "subset_of_recovery_suite": true,
+      "elapsed_seconds": 0.519
+    },
+    {
+      "command": "node --test recovery/tests/openclaw_gateway.test.mjs",
+      "passed": 13,
+      "model_transport": "fake SDK only"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s bridge/tests -v",
+      "passed": 15
+    },
+    {
+      "command": "node scripts/bridge-integration.mjs",
+      "result": "PASS",
+      "state": "isolated fixture database and synthetic credential"
+    }
+  ],
+  "package_checks": [
+    {
+      "role": "watchtower",
+      "verified_files": 50,
+      "imports": 29,
+      "disabled_no_state_change": true,
+      "activation_absent": true,
+      "rollback": "PASS"
+    },
+    {
+      "role": "sentry",
+      "verified_files": 50,
+      "imports": 29,
+      "disabled_no_state_change": true,
+      "activation_absent": true,
+      "rollback": "PASS"
+    },
+    {
+      "role": "worker",
+      "verified_files": 50,
+      "imports": 29,
+      "disabled_no_state_change": true,
+      "activation_absent": true,
+      "rollback": "PASS"
+    }
+  ],
+  "actual_runtime_imports": {
+    "watchtower": [
+      {
+        "role": "watchtower",
+        "root": "/opt/ddk-watchtower/repair-candidates/b1c6932c831f1ee9ebc3328e77d60c6e25835d04",
+        "account": "ddk-watchtower",
+        "uid": 999,
+        "gid": 988,
+        "verified_runtime_files": 50,
+        "imports": 29,
+        "source": "/opt/ddk-watchtower/repair-candidates/b1c6932c831f1ee9ebc3328e77d60c6e25835d04",
+        "disabled_no_state_change": true,
+        "disabled_roles": [
+          "source",
+          "sweep",
+          "diagnose",
+          "dispatch",
+          "verify",
+          "notify"
+        ],
+        "root_owned_source": true
+      }
+    ],
+    "sentry": [
+      {
+        "role": "sentry",
+        "root": "/home/bmess-ii/repair-candidates/b1c6932c831f1ee9ebc3328e77d60c6e25835d04",
+        "account": "bmess-ii",
+        "uid": 1000,
+        "gid": 1000,
+        "verified_runtime_files": 50,
+        "imports": 29,
+        "source": "/home/bmess-ii/repair-candidates/b1c6932c831f1ee9ebc3328e77d60c6e25835d04",
+        "disabled_no_state_change": true,
+        "disabled_roles": [
+          "source",
+          "sweep",
+          "diagnose",
+          "dispatch",
+          "verify",
+          "notify"
+        ],
+        "root_owned_source": true
+      },
+      {
+        "role": "worker",
+        "root": "/home/ddropkick/repair-candidates/b1c6932c831f1ee9ebc3328e77d60c6e25835d04",
+        "account": "ddropkick",
+        "uid": 1001,
+        "gid": 1001,
+        "verified_runtime_files": 50,
+        "imports": 29,
+        "source": "/home/ddropkick/repair-candidates/b1c6932c831f1ee9ebc3328e77d60c6e25835d04",
+        "disabled_no_state_change": true,
+        "disabled_roles": [
+          "source",
+          "sweep",
+          "diagnose",
+          "dispatch",
+          "verify",
+          "notify"
+        ],
+        "root_owned_source": true
+      }
+    ]
+  },
+  "actual_service_check": {
+    "bridge": {
+      "technical_gate": false,
+      "readiness": false,
+      "unknown_rows": [
+        "fresh_recording_1=unknown",
+        "fresh_recording_2=unknown",
+        "fresh_recording_3=unknown",
+        "fresh_recording_4=unknown"
+      ]
+    },
+    "actual_pythonpath": "/opt/ddk-watchtower/repair-candidates/b1c6932c831f1ee9ebc3328e77d60c6e25835d04:/opt/ddk-watchtower/app",
+    "signed_bridge_health": 200,
+    "database_readable": true,
+    "receiver_listener": true,
+    "normal_db_mutations": 0,
+    "bridge_health_nonce_retained": true
+  },
+  "archive_sha256": "01000e96596e90aff28bb159603846fa7174b3a39824b54e4d49ea7d5fb7d9e0",
+  "archive_runtime_matches_final_local_source": true,
+  "live_camera_action": "NOT TESTED",
+  "live_model": "NOT CALLED",
+  "new_notification": "NOT SENT",
+  "new_recording_observation": "NOT RUN",
+  "note": "Test counts and timings recorded from inspected successful output in this implementation task. Prior frontend tests/build are reused for untouched behavior; no live recovery claim."
+}
