@@ -1,9 +1,10 @@
 # Sampler installation and observation checkpoint — October 9, 2026
 
-**Active authorization: sampler-only Sentry installation and ONE NEW observation
-window, at most 1,800 seconds including cleanup.** All four cameras remain expected.
-900-second consecutive sampled qualification gate approved. No camera stops,
-repairs, model calls, notifications, camera settings or inventory reductions.
+**COMPLETE: sampler-only installation and the single new observation trial passed.
+Observation is DISABLED and temporary reporting credentials are REVOKED.**
+Read `OBSERVATION-SAMPLER-RESULT.md` for the self-contained result. All four cameras
+remain expected. No camera stops, repairs, model calls, new notifications,
+camera settings, inventory reductions or deployment confirmations occurred.
 
 Acknowledged 2026-10-09T14:39:18Z (10:39 EDT).
 Absolute task deadline 2026-10-09T18:39:18Z (14:39 EDT).
@@ -26,6 +27,39 @@ sampler. Before collection: one immutable claim, independent closure on both hos
 temporary scoped credentials and authenticated disabled-route verification.
 Finish disabled/revoked, preserve unknowns/incomplete qualification, export evidence.
 Stop affected work on state/cycle/source drift; never extend or replace the allowance.
+
+## Current final state — resume here
+
+- Reviewed sampler installed on Sentry, exact hash `05fddc363c97ce34fb66758c5df1ce7baed7bdf72c0334c329945c26459c1e37`.
+  No Watchtower source change or existing-service restart. Both hosts' backups:
+  `/var/backups/sentry-observation-20261009-1439/`.
+- Exactly 14 normal authenticated reports accepted, IDs 5511–5524. Reports
+  5511–5523 qualify across 910.413222s with all four natural rollovers and no
+  skipped unknown/gap. Resumed report 5524 is separate from the qualifying range.
+- Freshness withdrawal observed at age 203.422s; resumption returned all four
+  technical rows to PASS. Final all-PENDING verified at 15:13:25.988949Z,
+  age 234.774s. Six human checks and 0/2 confirmations are unchanged.
+- Closed/revoked by 15:11:06.630285Z; both cleanup units disabled/inactive.
+  Final preservation audit complete by 15:13:44.221038Z, inside the original
+  15:19:08.410375Z deadline. No second window or extension. **Do not rerun.**
+- Old trial trees, Phase 2/3 state and budgets, Phase 3.1 root, recorder configs,
+  service PIDs, authorized access, human approvals and notification/action audit
+  hashes match. Owner TCP/22 grant remains effective and untouched.
+- Tests: 31 focused / 254 full recovery PASS. All 14 retained receipt/payload/status
+  correlations reverified locally; qualification recomputed exactly. Sampler
+  rollback dry-run passed, no rollback applied. Evidence is real sampled observation,
+  not every-frame continuity, scene approval or demonstrated recovery.
+- Export: `/home/astro/Desktop/BMES-Sampler-Observation-20261009/` and sibling ZIP.
+  `EXPORT-MANIFEST.json` records final commit/hashes. No secrets or footage exported.
+- Next task: review this result and prepare only the separately authorized next
+  milestone. Physical scene/intended policy and legitimate second-human readiness
+  remain separate. No camera-stop/repair/model/delivery or recurring-observation
+  permission follows from this PASS. No current access intervention is needed.
+
+Safe resume: `cd /home/astro/Projects/bmes-observation-demo-20261008`, then
+`git status --short --branch`, `git log -3 --oneline`, and read the result/checkpoint.
+The sections below are the preserved chronological execution log, not instructions
+to repeat a consumed stage or window.
 
 ## Preflight complete
 
@@ -77,3 +111,15 @@ Stop affected work on state/cycle/source drift; never extend or replace the allo
   Never rerun it or its manifest. Next: collect the consecutive sequence, then
   freshness pause/resumption within the same unchanged deadline; close/revoke and
   verify expiry, preserved old state and final installed hashes.
+
+## Consecutive sampled gate passed; freshness checks underway
+
+- Reports 5511–5523: 13 consecutive all-four positive observations spanning
+  910.413222 seconds, from 14:50:15.001426Z through 15:05:25.414648Z.
+  No intervening unknown, invalid report or sequence gap was skipped.
+- All four natural segment rollovers confirmed within that range; active samples
+  decoded from new segments. This establishes sampled recording observations,
+  not every-frame continuity, scene placement, repair or recovery.
+- At 15:05Z the coordinator paused only reporting. Next: legitimate expiry
+  projection, one resumed report, independent local playback and cleanup.
+  Original 15:19:08.410375Z deadline remains unchanged. Do not start another run.
