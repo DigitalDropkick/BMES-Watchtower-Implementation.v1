@@ -24,6 +24,15 @@ from recovery import observation_window as w
 
 SOURCES = ('recovery/observation_window.py','recovery/normal_transport.py',
            'recovery/normal_evidence.py','recovery/staged/sentry_normal_guard.py')
+
+
+def source_names(role):
+    # Only Sentry decodes footage. Include the reviewed sampler in its backup,
+    # account import check, hash-guarded replacement and installed hash ledger.
+    if role not in ('sentry', 'watchtower'):raise ValueError('source host role')
+    return SOURCES + (('recovery/active_video.py',) if role == 'sentry' else ())
+
+
 POLICY = Path('/etc/ddk-watchtower/blue-field-policy.json')
 RECEIVER = Path('/opt/ddk-watchtower/app/field_report_receiver.py')
 WRAPPERS = Path('/usr/local/libexec/bmes-observation')
@@ -93,7 +102,11 @@ def stage(window_id,payload):
     if not all((root/n).exists() for n in ('DISABLED','OBSERVATION_DISABLED','OBSERVATION_CLOSED')):
         raise ValueError('previous state not closed/disabled')
     if role=='watchtower':assert_setup(payload['binding'])
-    if set(payload['sources'])!=set(SOURCES):raise ValueError('unexpected source scope')
+    names=source_names(role)
+    if set(payload['sources'])!=set(names):raise ValueError('unexpected source scope')
+    required={str(root/n) for n in names}
+    if role=='watchtower':required.add(str(RECEIVER))
+    if set(payload['expected'])!=required:raise ValueError('incomplete reviewed source hashes')
     for name,h in payload['expected'].items():
         if w.digest(Path(name))!=h:raise ValueError('installed source drift: '+name)
     directory.mkdir(parents=True,mode=0o755)
@@ -103,7 +116,7 @@ def stage(window_id,payload):
     # Frozen previous-window hash ledger contains no credential material.
     prior={str(p.relative_to(root)):w.digest(p) for p in root.iterdir()
            if p.is_file() and p.name in ('WINDOW.json','OBSERVATION_CLOSED','SHUTDOWN.json','CREDENTIAL-REVOKE.json','INSTALLATION.json','collector.json','normal-evidence.json')}
-    paths=[root/n for n in SOURCES if (root/n).exists()]
+    paths=[root/n for n in names if (root/n).exists()]
     if role=='watchtower':
         paths += [RECEIVER,POLICY,Path('/opt/ddk-watchtower/app/blue_field_guard.py'),
                   Path('/opt/bmes-controls-bridge/current/vendor/blue_field_evidence.py')]
@@ -127,7 +140,10 @@ def stage(window_id,payload):
         candidate=receiver_candidate(RECEIVER.read_text())
         put(staged/'field_report_receiver.py',candidate)
         compile(candidate,'field_report_receiver.py','exec')
-    code='from recovery import observation_window,normal_transport,normal_evidence;from recovery.staged import sentry_normal_guard;from bridge.vendor import blue_field_evidence;print("imports_ok")'
+    code='from recovery import observation_window,normal_transport,normal_evidence;from recovery.staged import sentry_normal_guard;from bridge.vendor import blue_field_evidence;'
+    if role=='sentry':
+        code+='from recovery import normal_collector,active_video;from pathlib import Path;assert normal_collector.sample is active_video.sample;assert Path(active_video.__file__).resolve()==Path("recovery/active_video.py").resolve();'
+    code+='print("imports_ok")'
     imported=run(['sudo','-n','-u',user.pw_name,'/usr/bin/env','PYTHONPATH='+str(staged),'/usr/bin/python3','-B','-c',code],cwd=str(staged))
     if imported!='imports_ok':raise ValueError('runtime imports failed')
     old=json.loads((root/('collector.json' if role=='sentry' else 'normal-evidence.json')).read_bytes())
@@ -152,7 +168,7 @@ def stage(window_id,payload):
     result={'window_id':window_id,'role':role,'backup':str(backup),'prechange_hashes':baseline,
             'prior_window_hashes':prior,'commit':payload['commit'],'imports_account':user.pw_name,
             'imports_result':imported,'binding':payload['binding'],
-            'candidate_hashes':{n:w.digest(staged/n) for n in SOURCES}}
+            'candidate_hashes':{n:w.digest(staged/n) for n in names}}
     if role=='watchtower':result['candidate_receiver_hash']=w.digest(staged/'field_report_receiver.py')
     if role=='watchtower':result['wrapper_account_preflight']=stage_wrappers(root,directory)
     w.write_new(directory/'STAGED.json',result)
@@ -163,6 +179,7 @@ def install(window_id):
     role,root,directory,user=identity(window_id)
     meta=json.loads((directory/'STAGED.json').read_bytes())
     if (directory/'WINDOW.json').exists():raise ValueError('do not replace source after window claim')
+    if set(meta['candidate_hashes'])!=set(source_names(role)):raise ValueError('staged source scope changed')
     if role=='watchtower':assert_setup(meta['binding'])
     for name,h in meta['prechange_hashes'].items():
         if w.digest(name)!=h:raise ValueError('drift since backup: '+name)
@@ -170,7 +187,7 @@ def install(window_id):
         if w.digest(directory/'staged'/name)!=h:raise ValueError('staged source changed')
     if role=='watchtower' and w.digest(directory/'staged/field_report_receiver.py')!=meta['candidate_receiver_hash']:
         raise ValueError('staged receiver changed')
-    targets={n:root/n for n in SOURCES}
+    targets={n:root/n for n in source_names(role)}
     if role=='watchtower':targets['field_report_receiver.py']=RECEIVER
     changed=[]
     for name,target in targets.items():

@@ -1,6 +1,7 @@
 """Single finite task run; rejects old local claim and always requests host cleanup."""
 import pathlib, json, subprocess, shlex, time, datetime as dt, signal, sys, hashlib
 from recovery.deploy import observation_operator as op
+from recovery.observation_acceptance import qualification
 P=pathlib.Path
 
 def setup_code(role):
@@ -57,7 +58,7 @@ def collection(number,before,claim):
  checked('collection-%02d-before'%number,before)
  if time.time()>claim['deadline_epoch']-120:raise RuntimeError('no complete collection allowance remains')
  code='import os,sys,json;os.chdir('+repr(op.ROOTS['sentry'])+');sys.path.insert(0,os.getcwd());from recovery.observation_window import collect;print(json.dumps(collect('+repr(op.DIRS['sentry'])+')))'
- v=op.remote('sentry',code,timeout=105);op.save('collection-%02d'%number,v)
+ v=op.remote('sentry',code,timeout=105);v['collection_number']=number;op.save('collection-%02d'%number,v)
  result=v.get('result',{})
  if v.get('exit_code') or result.get('delivered') is not True:raise RuntimeError('collection/delivery failed; uncertain result retained, no retry')
  after=checked('collection-%02d-after'%number,before)
@@ -78,27 +79,32 @@ def wait_checks(label,expected,before,claim):
  raise RuntimeError('guard checklist did not match within bounded polling sequence')
 
 def run():
- before,claim=start();rows=[];first_refs=None;rollovers=set()
+ before,claim=start();rows=[]
+ # Pin the installed policy, not fields chosen from the first submitted report.
+ fields=('mode','policy_status','measurement_version','system_id','deployment_id',
+         'inventory_version','cycle_id','camera_ids','disk_identity_digest',
+         'report_fresh_seconds','media_age_seconds')
+ code='from pathlib import Path;import json;p=json.loads(Path('+repr(op.DIRS['watchtower']+'/policy.json')+').read_bytes());print(json.dumps({k:p[k] for k in '+repr(fields)+'}))'
+ policy=op.remote('watchtower',code)
+ if policy['deployment_id']!=op.WINDOW_ID or policy['cycle_id']!=op.BINDING['cycle_id']:
+  raise RuntimeError('qualification policy binding changed')
+ op.save('qualification-policy',policy)
  for i in range(1,18):
   if rows:wait_until(rows[-1]['completed_local_epoch']+30,claim)
   value,status=collection(i,before,claim);value['completed_local_epoch']=time.time();rows.append(value)
-  cameras=value['result']['payload']['cameras']
-  refs={c['id']:(c.get('media_sample') or {}).get('clip_ref') for c in cameras}
-  if first_refs is None:first_refs=refs
-  rollovers.update(c for c in refs if first_refs.get(c) and refs[c] and refs[c]!=first_refs[c])
-  print('ROLLOVERS observed cameras',sorted(rollovers),flush=True)
-  if len(rollovers)==4:break
- if len(rollovers)!=4:
+  sequence=qualification(rows,policy,claim['start_epoch'],claim['deadline_epoch'])
+  op.save('qualification-%02d'%i,sequence)
+  print('SAMPLED QUALIFICATION',sequence['consecutive_sampled_qualification'],
+        'current ranges',[(r['report_ids'][0],r['report_ids'][-1],r['span_seconds']) for r in sequence['candidate_ranges']],flush=True)
+  if sequence['consecutive_sampled_qualification']:break
+ if not sequence['consecutive_sampled_qualification']:
   # A genuine stopped/unknown camera can prevent rollover proof. Still complete
   # the independent reporting-expiry/resumption checks in this same allowance.
-  print('PARTIAL: all-four rollover not established; continuing expiry checks',flush=True)
+  print('PARTIAL: consecutive sampled rollover sequence not established; continuing expiry checks',flush=True)
  payload=rows[-1]['result']['payload']
  # Compute expected technical states from actual reports; preserve genuine unknown/stopped.
  sys.path.insert(0,str(op.REPO))
  from recovery.normal_evidence import assess
- policy=dict(mode='observe',policy_status='APPROVED',measurement_version=3,system_id='sentry-ser5',
-   deployment_id=op.WINDOW_ID,inventory_version=payload['inventory_version'],cycle_id=op.BINDING['cycle_id'],
-   camera_ids=[1,2,3,4],disk_identity_digest=payload['storage']['disk_identity_digest'],report_fresh_seconds=180,media_age_seconds=1200)
  states=assess(payload,policy,time.time());expected={'recording_%s_growing'%c:{'recording':'PASS','stopped':'FAIL','unknown':'PENDING'}[s] for c,s in states.items()}
  positive=wait_checks('fresh-checks',expected,before,claim)
  op.save('fresh-baseline',positive)
@@ -116,12 +122,18 @@ def run():
  restored=wait_checks('resumed-checks',expected,before,claim);op.save('resumed-baseline',restored)
  script=P('/home/astro/Projects/bmes-recovery-20260927/.local/observation-integration/independent_playback_host.py').read_text()
  independent=op.remote('sentry',script);op.save('independent-playback',independent)
- op.save('ACCEPTANCE',{'at':time.time(),'reports':len(rows),'rollover_cameras':sorted(rollovers),
-   'all_four_rollover':len(rollovers)==4,
+ # The deliberate expiry pause is a boundary, never a bridge between two green
+ # snapshots. Resumption is evaluated separately, without adding it to sequence.
+ resumed_evidence=qualification([resumed],policy,claim['start_epoch'],claim['deadline_epoch'])
+ outcome='QUALIFIED_SAMPLED_RANGE' if sequence['consecutive_sampled_qualification'] else 'PARTIAL'
+ op.save('ACCEPTANCE',{'schema_version':2,'at':time.time(),'reports':len(rows),
+   'recording_result':outcome,'pre_pause_qualification':sequence,
+   'resumed_report':resumed_evidence,
    'fresh_checks':camera_status(positive),'stale_checks':camera_status(stale),'resumed_checks':camera_status(restored),
-   'full_positive_sequence':all(v=='PASS' for v in camera_status(positive).values()) and all(v=='PASS' for v in camera_status(restored).values()),
-   'stale_age':stale['report']['age_seconds'],'live_recording_samples_only':True})
- print('ACCEPTANCE COMPLETE; closing observation',flush=True)
+   'freshness_transition_checked':True,'stale_age':stale['report']['age_seconds'],
+   'physical_scene_confirmation':'separate owner confirmation required',
+   'cleanup':'pending independent shutdown verification','live_recording_samples_only':True})
+ print('EXECUTION FINISHED; recording result '+outcome+'; closing observation (cleanup verification pending)',flush=True)
 
 if __name__=='__main__':
  def interrupted(*_):raise KeyboardInterrupt()

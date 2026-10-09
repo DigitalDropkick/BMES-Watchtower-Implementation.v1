@@ -52,6 +52,44 @@ class WrapperBoundaryTests(unittest.TestCase):
 
 
 class ExistingInstallationTests(unittest.TestCase):
+    def test_sampler_is_in_sentry_scope_only_and_cannot_be_omitted(self):
+        self.assertIn('recovery/active_video.py',install.source_names('sentry'))
+        self.assertNotIn('recovery/active_video.py',install.source_names('watchtower'))
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);directory=root/'new-window'
+            for name in ('DISABLED','OBSERVATION_DISABLED','OBSERVATION_CLOSED'):(root/name).touch()
+            payload={'sources':{n:'source' for n in install.SOURCES},'expected':{}}
+            with patch.object(install,'identity',return_value=('sentry',root,directory,None)):
+                with self.assertRaisesRegex(ValueError,'source scope'):install.stage('test',payload)
+                payload['sources']['recovery/active_video.py']='sampler'
+                with self.assertRaisesRegex(ValueError,'source hashes'):install.stage('test',payload)
+            self.assertFalse(directory.exists())
+
+    def test_sentry_sampler_replacement_is_hash_guarded_and_does_not_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);directory=root/'new-window';staged=directory/'staged';staged.mkdir(parents=True)
+            names=install.source_names('sentry')
+            for name in names:
+                live=root/name;live.parent.mkdir(parents=True,exist_ok=True);live.write_text('original')
+                candidate=staged/name;candidate.parent.mkdir(parents=True,exist_ok=True)
+                candidate.write_text('reviewed sampler' if name=='recovery/active_video.py' else 'original')
+            meta={'prechange_hashes':{str(root/n):install.w.digest(root/n) for n in names},
+                  'candidate_hashes':{n:install.w.digest(staged/n) for n in names},'commit':'reviewed'}
+            (directory/'STAGED.json').write_text(json.dumps(meta));(directory/'DISABLED').touch()
+            with patch.object(install,'identity',return_value=('sentry',root,directory,None)),patch.object(install,'run') as run:
+                (root/'recovery/active_video.py').write_text('intervening owner work')
+                with self.assertRaisesRegex(ValueError,'drift since backup'):install.install('test')
+                self.assertEqual((root/'recovery/active_video.py').read_text(),'intervening owner work')
+                (root/'recovery/active_video.py').write_text('original')
+                (directory/'WINDOW.json').touch()
+                with self.assertRaisesRegex(ValueError,'after window claim'):install.install('test')
+                (directory/'WINDOW.json').unlink()  # Temporary test fixture only.
+                result=install.install('test')
+            run.assert_not_called()
+            self.assertEqual(result['changed_files'],[str(root/'recovery/active_video.py')])
+            self.assertEqual(result['installed_hashes'][str(root/'recovery/active_video.py')],meta['candidate_hashes']['recovery/active_video.py'])
+            self.assertTrue(result['observation_disabled']);self.assertEqual(result['refreshed'],[])
+
     def test_receiver_patch_accepts_only_one_known_call(self):
         old='normal.reject_regression(conn, payload)'
         new='normal.reject_regression(conn, payload, normal_policy)'

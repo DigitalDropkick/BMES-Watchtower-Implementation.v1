@@ -49,9 +49,10 @@ def status(label):
 def stage():
  if time.time()>=END:raise RuntimeError('task authorization expired')
  commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()
- paths=['recovery/observation_window.py','recovery/normal_transport.py','recovery/normal_evidence.py','recovery/staged/sentry_normal_guard.py']
- sources={n:(REPO/n).read_text() for n in paths}
+ from recovery.deploy.observation_install import source_names
  for role in HOSTS:
+  paths=source_names(role)
+  sources={n:(REPO/n).read_text() for n in paths}
   root=ROOTS[role]
   if TASK:
    expected=TASK['expected_source_hashes'][role]
