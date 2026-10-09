@@ -1,3 +1,12 @@
+> Latest execution: the one live owner-maintenance window is **CLOSED, BLOCKED before
+> the Camera1 fault**. Camera4 was changed to Constant6; no Camera1 stop/action,
+> collection, diagnostic or message ran. All new access is revoked and controls are
+> disabled. Read REPAIR-LIVE-EXECUTION-RESULT.md and REPAIR-LIVE-CHECKPOINT.md.
+> The installed b1 roots and pilot identity are retired audit state, not a runnable
+> retry. Local correction2efe1b57dc2d9e81eeaaf5bda2a5895534939931 is prepared only;
+> a new driver/root/owner window requires separate authorization. The original brief
+> below remains the historical scope, with Camera4's change already completed.
+>
 > October9 update: Addam authorized disabled installation and then a **single-owner
 > maintenance exception** for the bounded test only. The human/DEPLOYED prerequisites
 > below are superseded for that exception; ordinary deployment rules are unchanged.

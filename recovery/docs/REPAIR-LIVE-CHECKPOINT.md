@@ -1,5 +1,27 @@
 # Live Sentry maintenance checkpoint — October 9, 2026
 
+**CURRENT: CLOSED, BLOCKED before Camera1 fault. Do not follow the historical resume
+instructions below.** Read REPAIR-LIVE-EXECUTION-RESULT.md. One maintenance window
+activated20:29:10Z and closed20:30:29Z after an administrative schema assertion.
+Camera4 is now Constant6; cameras1–3 remain Manual2. No collection, Camera1 stop/start,
+model call or notification ran. All new access is revoked; all roots remain disabled.
+The consumed pilot is a185c65b-8496-4993-935b-edbddbdd26ec. Never rerun its driver.
+
+Installed source remains b1c6932c831f1ee9ebc3328e77d60c6e25835d04, all50 hashes matched
+in each role. Prior state/budgets/access are preserved. SETUP and0/2 confirmations
+are unchanged; all four recording checks remain PENDING. Recorder PID1767 unchanged.
+The assertion incorrectly expected runtime_source_commit; the actual central policy
+uses runtime_source and was unchanged. Six new local regressions plus the full311
+tests pass. Corrected helper/package commit2efe1b57dc2d9e81eeaaf5bda2a5895534939931 is
+prepared and locally staged only. No successor production installation is authorized
+by this closed trial. A new activation driver must use that helper before the clock,
+start with Camera4 already Constant, and bind a new owner pilot/root. Do not simply
+change the old driver's assertion and rerun it. The execution report gives next steps.
+
+---
+
+Historical preflight notes (superseded by the closure above):
+
 ACTIVE preflight from 18:44Z. Addam approved candidate b1c6932c831f1ee9ebc3328e77d60c6e25835d04,
 Camera4 Constant/new inventory, all-four baseline, scoped temporary access, one Camera1
 stop/start attempt, one isolated diagnostic, manual restore and existing private owner
