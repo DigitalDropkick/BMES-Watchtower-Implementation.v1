@@ -48,7 +48,15 @@ Full per-camera faults come from an independently approved field-report policy.
         try:
             state = db.execute("SELECT state FROM operational_state WHERE scope='blue_moon:sentry-ser5'").fetchone()
             if not state or state[0] != "DEPLOYED":
-                return []
+                if p.data.get('owner_maintenance') is not True:
+                    return []
+                try:
+                    from .owner_maintenance import require_config
+                    require_config(p.data, time.time(), conn=db)
+                except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+                    return []
+            elif p.data.get('owner_maintenance'):
+                return []  # An owner SETUP exception never follows a deployment.
             policy = json.loads(Path(p["evidence_policy"]).read_text())
             if policy.get("measurement_version") == 3:
                 return self.normal_events(db, policy)
@@ -209,7 +217,11 @@ This intentionally rejects today's legacy reports lacking those bindings.
                         cycle = production.execute("SELECT cycle_id FROM blue_setup_cycles WHERE system_name='sentry-ser5' ORDER BY id DESC LIMIT 1").fetchone()
                     finally:
                         production.close()
-                    if (not state or state[0] != "DEPLOYED" or state[1] != self.policy["deployment_state_changed_at"]
+                    required_state = 'SETUP' if self.policy.data.get('owner_maintenance') else 'DEPLOYED'
+                    if self.policy.data.get('owner_maintenance'):
+                        from .owner_maintenance import require_config
+                        require_config(self.policy.data, now)
+                    if (not state or state[0] != required_state or state[1] != self.policy["deployment_state_changed_at"]
                             or not cycle or cycle[0] != expected["cycle_id"]
                             or payload["system_id"] != job["system"] or payload["deployment_id"] != job["deployment"]
                             or not ts_order(job["basis"], payload["observed_at"], row[1], now)

@@ -34,7 +34,7 @@ def main():
                  name == "bridge/vendor/blue_field_evidence.py" or
                  name in {"recovery/staged/sentry_normal_guard.py", "recovery/staged/sentry-normal-receiver.patch",
                           "recovery/staged/sentry-normal-field-guard.patch", "recovery/staged/sentry-owner-route.patch",
-                          "recovery/deploy/verify_release.py", "recovery/deploy/stage_repair_candidate.py",
+                          "recovery/deploy/verify_release.py", "recovery/deploy/stage_repair_candidate.py", "recovery/deploy/repair_service_wiring.py",
                           "recovery/deploy/install_disabled.py", "recovery/staged/sentry-fresh-readiness.patch", "recovery/staged/sentry_readiness_gate.py",
                           "recovery/deploy/bmes-repair-pilot@.service",
                           "recovery/deploy/bmes-repair-pilot@.timer", "recovery/deploy/sentry-evidence-proposed.service",

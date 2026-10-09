@@ -26,6 +26,14 @@ def claim(directory, window, *, now=None, monotonic=None, boot=None):
             or not w['cycle_id'] or not w['window_id']):
         raise ValueError('invalid new maintenance lease')
     w.update(boot_id=boot or boot_id(), monotonic_deadline=mono+w['deadline_epoch']-now)
+    if w.get('owner_maintenance'):
+        from .owner_maintenance import check as owner_check
+        owner_check(dict(owner_maintenance=True, system_id=w.get('system_id'),
+                         camera_ids=w.get('camera_ids'),
+                         deployment_id=w['window_id'], cycle_id=w['cycle_id'],
+                         candidate_commit=w.get('candidate_commit'),
+                         maintenance_window=str(directory/'MAINTENANCE.json'),
+                         owner_authorization_sha256=w.get('owner_authorization_sha256')), w)
     write_new(Path(directory)/'MAINTENANCE.json', w)
     return w
 
@@ -53,8 +61,14 @@ def _check(policy, *, now=None, monotonic=None, boot=None, reserve=0, conn=None,
             or mono >= w['monotonic_deadline']-reserve or (boot or boot_id()) != w['boot_id']
             or policy['deployment_id'] != w['window_id'] or policy['cycle_id'] != w['cycle_id']
             or Path(policy['disable_file']) != directory/'OBSERVATION_DISABLED'
-            or any((directory/p).exists() for p in ('OBSERVATION_DISABLED','CLOSED.json','runtime/STOP'))):
+            or any((directory/p).exists() for p in ('OBSERVATION_DISABLED','CLOSED.json','runtime/STOP','REVOKED'))):
         raise ValueError('maintenance fenced')
+    if policy.get('owner_maintenance') or w.get('owner_maintenance'):
+        # This is maintenance eligibility in the unchanged SETUP state, never
+        # ordinary deployment approval. The separate explicit activation is required.
+        from .owner_maintenance import check as owner_check
+        owner_check(policy, w, conn=conn)
+        return w
     if w['role'] == 'watchtower':
         if conn is None:
             with contextlib.closing(sqlite3.connect(Path(w['database']).as_uri()+'?mode=ro', uri=True, timeout=2)) as db:
@@ -77,6 +91,8 @@ def bind_deployed(policy, conn, *, now=None):
     at = time.time() if now is None else now
     directory = Path(policy['maintenance_window']).parent
     w = json.loads(Path(policy['maintenance_window']).read_bytes())
+    if policy.get('owner_maintenance') or w.get('owner_maintenance'):
+        raise ValueError('owner maintenance cannot bind or approve deployment')
     # Local timing fence is checked separately; current production state must have
     # changed naturally, so SETUP check intentionally cannot be used here.
     if (w['role'] != 'watchtower' or policy['deployment_id'] != w['window_id'] or policy['cycle_id'] != w['cycle_id']

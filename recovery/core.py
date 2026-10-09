@@ -114,6 +114,11 @@ class Policy:
                     or d['repairable_faults'] != ['manual_recording_stopped']
                     or not number(d.get('maintenance_expires_at')) or not d.get('pilot_fault_file')):
                 raise ValueError('controlled pilot requires fixed scope and finite maintenance')
+        if d.get('owner_maintenance'):
+            if (d['owner_maintenance'] is not True or d.get('controlled_pilot') is not True
+                    or exception is not None or d.get('pilot_kind', 'recovery') != 'recovery'
+                    or not d.get('evidence_policy')):
+                raise ValueError('owner maintenance requires its separate controlled recovery policy')
         if d["mode"] == "pilot":
             if d.get("default_action") == "start_camera1_recording":
                 allowance = d.get("worker_allowance_id")
@@ -350,6 +355,14 @@ class Engine:
                             0, self.policy.digest, now,
                             deadline + self.policy["reminder_seconds"]))
                 self.audit(db, ident, now, "opened", {"deadline": deadline})
+                if self.policy.data.get('owner_maintenance'):
+                    from .owner_maintenance import require_config
+                    window = require_config(self.policy.data, now)
+                    self.audit(db, ident, now, 'owner_maintenance_exception', {
+                        'pilot_id': window['window_id'], 'candidate_commit': window['candidate_commit'],
+                        'authorization_sha256': window['owner_authorization_sha256'],
+                        'expires_at': window['deadline_epoch'], 'operational_state': 'SETUP',
+                    })
                 self.notify(db, ident, now, "opened")
                 if event["fault"] in self.policy.data.get("critical_faults", []):
                     self.escalate(db, self.incident(db, ident), now, "critical_condition")
@@ -561,9 +574,20 @@ class Engine:
                 result.update(dict(diagnostic))
             return result
 
+    def owner_eligible(self, now):
+        if self.policy.data.get('owner_maintenance'):
+            try:
+                from .owner_maintenance import require_config
+                require_config(self.policy.data, now)
+            except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+                return False
+        return True
+
     def controlled_stop(self, db, row, now):
         if not self.policy.data.get('controlled_pilot'):
             return None
+        if not self.owner_eligible(now):
+            return 'owner_maintenance_ineligible'
         if now >= self.policy['maintenance_expires_at']:
             return 'maintenance_expired'
         if (Path(self.policy['pilot_fault_file']).parent/'MANUAL_TAKEOVER').exists():
@@ -777,6 +801,8 @@ class Engine:
             return True
 
     def claim_notification(self):
+        if not self.owner_eligible(self.clock()):
+            return None
         if self.policy.data.get("controlled_pilot") and self.clock() >= self.policy["maintenance_expires_at"]:
             return None
         self.sweep()
@@ -807,6 +833,8 @@ class Engine:
             self.notify(db, row["incident"], now, "delivery_failed:" + row["id"], True)
 
     def current_notification(self, notice):
+        if not self.owner_eligible(self.clock()):
+            return False
         if self.policy.data.get("controlled_pilot") and self.clock() >= self.policy["maintenance_expires_at"]:
             return False
         with self.transaction() as db:

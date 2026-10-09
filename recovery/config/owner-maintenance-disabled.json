@@ -1,0 +1,24 @@
+{
+  "mode": "disabled",
+  "policy_status": "PROPOSED",
+  "owner_maintenance": true,
+  "system_id": "sentry-ser5",
+  "camera_ids": [1, 2, 3, 4],
+  "candidate_commit": null,
+  "deployment_id": "UNCONFIRMED",
+  "cycle_id": null,
+  "maintenance_window": null,
+  "owner_authorization_sha256": null,
+  "disable_file": null,
+  "activation_requires_separate_live_approval": true,
+  "ordinary_deployment_policy_unchanged": true,
+  "prepared_scope": {
+    "maximum_window_seconds": 2700,
+    "max_actions": 1,
+    "max_diagnostics": 1,
+    "action": "start_camera1_recording",
+    "fault": "manual_recording_stopped",
+    "resolution_seconds": 1800,
+    "manual_takeover_seconds": 300
+  }
+}

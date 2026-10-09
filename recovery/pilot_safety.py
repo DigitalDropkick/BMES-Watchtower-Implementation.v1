@@ -18,6 +18,11 @@ def fault(policy, now):
     directory = Path(policy['pilot_fault_file']).parent
     f = json.loads((directory/'FAULT.json').read_bytes())
     r = json.loads((directory/'FAULT-RESULT.json').read_bytes())
+    if policy.get('owner_maintenance'):
+        from .owner_maintenance import require_config
+        window = require_config(policy, now)
+        if f.get('started_at', -1) < window['start_epoch']:
+            raise ValueError('fault predates owner maintenance activation')
     if (f.get('version') != 1 or f.get('system') != 'sentry-ser5'
             or f.get('deployment') != policy['deployment'] or f.get('camera') != 1
             or f.get('action') != 'recordStop' or r != {'fault_id':f['fault_id'], 'outcome':'api_accepted'}
@@ -32,6 +37,9 @@ def action_allowed(policy, job, now):
     if not policy.get('controlled_pilot'):
         return True
     try:
+        if policy.get('owner_maintenance'):
+            from .owner_maintenance import require_config
+            require_config(policy, now)
         f = fault(policy, now)
         return (not (Path(policy['pilot_fault_file']).parent/'MANUAL_TAKEOVER').exists()
                 and job.get('fault_started_at') == f['started_at']
@@ -61,6 +69,9 @@ def stop_once(config, directory, *, api=stop_api, clock=time.time):
             or (directory/'DISABLED').exists() or (directory/'MANUAL_TAKEOVER').exists()):
         return {'disabled':True}
     now=clock()
+    if config.get('owner_maintenance'):
+        from .owner_maintenance import require_config
+        require_config(config, now)
     if (not config['baseline_verified_at'] <= now <= config['baseline_verified_at']+60
             or now+2100 > config['maintenance_expires_at']
             or config.get('camera') != 1 or config.get('expected_cameras') != [1,2,3,4]
@@ -79,6 +90,8 @@ def stop_once(config, directory, *, api=stop_api, clock=time.time):
     outcome='unknown'
     if not (directory/'DISABLED').exists() and not (directory/'MANUAL_TAKEOVER').exists():
         try:
+            if config.get('owner_maintenance'):
+                require_config(config, clock())
             value=api('stop')
             if isinstance(value,dict) and value.get('status')=='ok': outcome='api_accepted'
         except (OSError,ValueError,KeyError,TypeError): pass

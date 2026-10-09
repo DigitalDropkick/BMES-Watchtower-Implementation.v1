@@ -68,6 +68,9 @@ def execute(job, config, state, emit, transport=lines, clock=time.time):
                 nonlocal accepted, result
                 if disabled() or clock() >= min(job["expires"], job["deadline"]):
                     raise ValueError("fenced")
+                if config.get('owner_maintenance'):
+                    from recovery.owner_maintenance import require_config
+                    require_config(config, clock())
                 item = json.loads(raw)
                 if item.get("type") == "accepted":
                     if accepted is not None or result is not None:
@@ -90,6 +93,8 @@ def execute(job, config, state, emit, transport=lines, clock=time.time):
             envelope = {"job": job, "config": {key: config[key] for key in
                         ("mode", "approval", "tool_free_session_approved", "package_root", "package_version",
                          "agent_id", "gateway_config", "session_id")}, "prompt": prompt(job)}
+            if config.get('controlled_pilot') and not action_allowed(config, job, clock()):
+                return 'unknown'  # Retain the consumed reservation; no model call.
             code = transport(["/usr/bin/node", str(Path(__file__).with_name("openclaw_gateway.mjs"))],
                              canonical(envelope), min(job["expires"], job["deadline"]) - clock(), receive)
             outcome = "success" if code == 0 and accepted and result else "unknown"

@@ -1,3 +1,9 @@
+> October9 update: Addam authorized disabled installation and then a **single-owner
+> maintenance exception** for the bounded test only. The human/DEPLOYED prerequisites
+> below are superseded for that exception; ordinary deployment rules are unchanged.
+> Use OWNER-MAINTENANCE-EXCEPTION.md and REPAIR-INSTALLATION-CHECKPOINT.md for current
+> authority/state. No live pilot is started by either authorization.
+
 # Sentry controlled repair — activation brief, October 9, 2026
 
 **Preparation only. No live activation is authorized or performed.** Vega completed
