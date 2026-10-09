@@ -61,3 +61,25 @@ expiry/preservation verification and a separate redacted Desktop handoff.
 - Next: one immutable trial claim. Both independent cleanup services will arm before
   fresh reporting credentials. Authenticated SSH/forced-command/sudo/relay must return
   disabled=true before enabling observation. Do not rerun the trial after consumption.
+
+- Live window claimed 2026-10-09T12:24:32.776827+00:00; fixed deadline 2026-10-09T12:54:32.776827+00:00. Both host cleanup services armed; disabled authenticated full route PASS. First real HTTP202 report 5493 accepted with matching fields/digest/subsecond timestamps. Trial remains in progress; no second invocation of the runner is permitted.
+
+- By report5494 at 12:26:47.987872Z, the existing normal guard had projected four technical PASS rows. Real byte growth and raw-video decoding succeeded for all four cameras; human rows remain unchanged. Rollover and reporting-expiry/resumption checks are still pending.
+
+- Reports5497 onward: camera4's new segment keeps growing but the installed active
+  sampler returns no playback sample. Authenticated intake correctly records degraded;
+  the guard later projects camera4 PENDING while the other cameras retain positive
+  evidence. This is genuine unknown evidence, not an injected failure.
+- Read-only diagnosis at12:33:37Z: camera4 packet origin0, first keyframe7.977s,
+  packet probe exit0. At12:34:17Z the installed input-seek decoder exited0 with ZERO
+  frames and no error categories, so refusing PASS is correct. At12:35:42Z a bounded
+  output-seek check of the SAME hashed segment decoded16 frames in0.1805s with one
+  timestamp warning and no other warning category. No footage left Sentry.
+- A SOURCE-ONLY correction moves decoding trim after input, preserving the <10s
+  first-keyframe range, 2s sample, one thread and 8/12s subprocess bounds. Not installed
+  into the running immutable trial. Two focused tests pass, including a real generated
+  synthetic live-MKV segment with its first keyframe at8s and zero-frame rejection.
+  The synthetic fixture verifies the method but does not reproduce the exact live
+  zero-frame behavior; the paired genuine host probes demonstrate that difference.
+
+- During the trial Addam reports camera4 appears down/not used this setup, pending his confirmation; treat it as operator-reported down. Preserve the configured/expected four-camera inventory and automated unknown/PENDING independently. No camera change, manual checklist edit, inventory exclusion or production state change is authorized by this note.

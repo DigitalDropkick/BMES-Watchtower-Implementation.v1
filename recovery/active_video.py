@@ -49,7 +49,11 @@ def sample(clip, runner=subprocess.run, clock=time.time):
         return None
     result = runner(["/usr/bin/nice", "-n", "10", "/usr/bin/ffmpeg", "-nostdin", "-hide_banner",
                      "-v", "error", "-xerror", "-protocol_whitelist", "file,pipe", "-threads", "1",
-                     "-ss", str(first), "-i", str(path), "-t", "2", "-map", "0:v:0", "-an", "-sn", "-dn",
+                     # Decode forward to the bounded first keyframe. Input-side
+                     # seeking returned exit 0 but zero frames on a genuine
+                     # active raw MKV; output-side trimming decoded that sample.
+                     # first <10, sample=2 and the 12s process bound are unchanged.
+                     "-i", str(path), "-ss", str(first), "-t", "2", "-map", "0:v:0", "-an", "-sn", "-dn",
                      "-threads", "1", "-filter_threads", "1", "-progress", "pipe:1", "-nostats", "-f", "null", "-"],
                     capture_output=True, text=True, timeout=12)
     frames = max([int(v) for v in re.findall(r"^frame=(\d+)$", result.stdout, re.M)] or [0])
