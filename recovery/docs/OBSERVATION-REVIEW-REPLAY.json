@@ -1,0 +1,974 @@
+{
+  "kind": "OFFLINE RE-EVALUATION OF RETAINED RECEIPTS; NO HMAC REVERIFICATION OR LIVE TRIAL",
+  "source_sha256": "c88df977b54ddf10f70e0dfb86fb71e853ff7bcf2d8bc6696eb36282e9120c55",
+  "pre_pause": {
+    "schema_version": 2,
+    "claim": "consecutive sampled qualification only",
+    "required_span_seconds": 900,
+    "maximum_report_gap_seconds": 180,
+    "correlated_reports_valid": true,
+    "all_supplied_reports_positive": false,
+    "last_report_normal_states_at_arrival": {
+      "1": "recording",
+      "2": "unknown",
+      "3": "recording",
+      "4": "unknown"
+    },
+    "last_report_qualification_states": {
+      "1": "recording",
+      "2": "unknown",
+      "3": "recording",
+      "4": "unknown"
+    },
+    "consecutive_sampled_qualification": false,
+    "qualifying_ranges": [],
+    "candidate_ranges": [
+      {
+        "report_ids": [
+          5493,
+          5494,
+          5495,
+          5496
+        ],
+        "start_observed_at": "2026-10-09T12:25:32.321204+00:00",
+        "end_observed_at": "2026-10-09T12:29:14.564148+00:00",
+        "span_seconds": 222.2429440021515,
+        "rollover_cameras": [],
+        "rollovers": [],
+        "qualified": false
+      }
+    ],
+    "per_camera_rollover_observations": [
+      {
+        "camera": 2,
+        "from_report_id": 5496,
+        "to_report_id": 5497,
+        "from_clip_ref": "1aecef935d63a9216372b0d65343ec314d506d20cffccb2a585d952a5caddec8",
+        "to_clip_ref": "0d58568fffd23db383086c309d78593803568dfc21fa66ae87f3ea6dce6ffa33",
+        "previous_sample_checked_at": "2026-10-09T12:29:13.617913+00:00",
+        "recording_started_at": "2026-10-09T12:30:08.869400+00:00"
+      },
+      {
+        "camera": 3,
+        "from_report_id": 5501,
+        "to_report_id": 5502,
+        "from_clip_ref": "076855d3870df5084099ea561206cec146114e1d694740e5dd651db0e54cb6e9",
+        "to_clip_ref": "a72b65b94c2c879d5cfecd79abd0711ea3823b98cc92420665fc2cd74031c430",
+        "previous_sample_checked_at": "2026-10-09T12:35:24.404001+00:00",
+        "recording_started_at": "2026-10-09T12:36:11.225723+00:00"
+      }
+    ],
+    "reports": [
+      {
+        "ordinal": 1,
+        "report_id": 5493,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "recording"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "recording"
+        },
+        "break_reasons": [],
+        "collection_number": 1,
+        "observed_at": "2026-10-09T12:25:32.321204+00:00",
+        "received_at": "2026-10-09T12:25:34.047597+00:00",
+        "digest": "a9cd38709ebe2f422aa94ca7db356fd1e9f6c9de22d812adea6539adf7e74d32",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 1,
+            "truncated_container": 0
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "report_id": 5494,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "recording"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "recording"
+        },
+        "break_reasons": [],
+        "collection_number": 2,
+        "observed_at": "2026-10-09T12:26:46.156532+00:00",
+        "received_at": "2026-10-09T12:26:47.987872+00:00",
+        "digest": "4cb66e5ef0dc7544e2706617ccc2e263dfb2625f8b90420cd0eeaeb03ef83fc1",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 1,
+            "truncated_container": 0
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "report_id": 5495,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "recording"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "recording"
+        },
+        "break_reasons": [],
+        "collection_number": 3,
+        "observed_at": "2026-10-09T12:28:00.261875+00:00",
+        "received_at": "2026-10-09T12:28:01.920838+00:00",
+        "digest": "418081c574b49ba01c9f13c968123866a8589e7cad0f1a4c9dc4e8ba533ac717",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 1,
+            "truncated_container": 0
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "report_id": 5496,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "recording"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "recording"
+        },
+        "break_reasons": [],
+        "collection_number": 4,
+        "observed_at": "2026-10-09T12:29:14.564148+00:00",
+        "received_at": "2026-10-09T12:29:16.009875+00:00",
+        "digest": "1ddb4e9b46f22d72d54020176d03067e83fbd16e5b4531d2fbd5bea6050e644f",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 1,
+            "truncated_container": 0
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "report_id": 5497,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 5,
+        "observed_at": "2026-10-09T12:30:28.876046+00:00",
+        "received_at": "2026-10-09T12:30:30.591028+00:00",
+        "digest": "6ac3d912903b6b3f42a41721ea9bc7e614fb899e64eb7b43c4e2f005c8a24404",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 6,
+        "report_id": 5498,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 6,
+        "observed_at": "2026-10-09T12:31:42.809296+00:00",
+        "received_at": "2026-10-09T12:31:44.279367+00:00",
+        "digest": "0ddb219d16a32397cd8f30e1da8c129d332bd4243d0993fa3f9bc58139c9f04b",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 7,
+        "report_id": 5499,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 7,
+        "observed_at": "2026-10-09T12:32:56.344111+00:00",
+        "received_at": "2026-10-09T12:32:57.908288+00:00",
+        "digest": "f87d5e222420eaa46d55b5975cc528a45ba76a605267f5814d3b4e9f5383ddda",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 8,
+        "report_id": 5500,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "unknown",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "unknown",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 8,
+        "observed_at": "2026-10-09T12:34:10.499257+00:00",
+        "received_at": "2026-10-09T12:34:12.109034+00:00",
+        "digest": "f9bf5892838074c54fc9a271a034284e546d775cee034e7c34c5299063ed810d",
+        "warnings": {
+          "1": null,
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 9,
+        "report_id": 5501,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 9,
+        "observed_at": "2026-10-09T12:35:24.673522+00:00",
+        "received_at": "2026-10-09T12:35:26.271490+00:00",
+        "digest": "58185b3143fcb41443d7d24d75664e3bc16e1ae0ffe0a4dc9de2faae5c7b4a5d",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 10,
+        "report_id": 5502,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 10,
+        "observed_at": "2026-10-09T12:36:39.732740+00:00",
+        "received_at": "2026-10-09T12:36:41.355489+00:00",
+        "digest": "dd4f97e5b181dc351b46f3b8aa1495bace48c1355f861d110b7e20d649d34338",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 11,
+        "report_id": 5503,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 11,
+        "observed_at": "2026-10-09T12:37:53.895372+00:00",
+        "received_at": "2026-10-09T12:37:55.489551+00:00",
+        "digest": "aae1b90d2934a480e90abe98fa461b05c47ac1b11aa175878f6fea7a063d1a14",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 12,
+        "report_id": 5504,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 12,
+        "observed_at": "2026-10-09T12:39:07.986284+00:00",
+        "received_at": "2026-10-09T12:39:09.550783+00:00",
+        "digest": "bfc26d035a521a3e44bd3e62fa5b8716151c1cd32349c528d3a7aee3b2e61eaa",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 13,
+        "report_id": 5505,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 13,
+        "observed_at": "2026-10-09T12:40:23.426228+00:00",
+        "received_at": "2026-10-09T12:40:24.925667+00:00",
+        "digest": "7cb516668e841320988b071ea4d78f5808c7236ef1bc6e4ebdd31f25f5742a28",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 14,
+        "report_id": 5506,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 14,
+        "observed_at": "2026-10-09T12:41:37.814921+00:00",
+        "received_at": "2026-10-09T12:41:39.450456+00:00",
+        "digest": "0b9b4e2fab40b628805920966e71c7a411daaa56766c0097bd9151febbacd9b0",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 15,
+        "report_id": 5507,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 15,
+        "observed_at": "2026-10-09T12:42:52.644072+00:00",
+        "received_at": "2026-10-09T12:42:54.403037+00:00",
+        "digest": "6d3c485f9c03542808bffd0337047261d6ee41ed1a0b044f42ced064b46606a2",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 16,
+        "report_id": 5508,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 16,
+        "observed_at": "2026-10-09T12:44:07.018888+00:00",
+        "received_at": "2026-10-09T12:44:08.801165+00:00",
+        "digest": "9b557906198ccfe09bac6f42a21021a579723395b682e41715f4a65655e64864",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      },
+      {
+        "ordinal": 17,
+        "report_id": 5509,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "unknown",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "states": {
+          "1": "recording",
+          "2": "unknown",
+          "3": "recording",
+          "4": "unknown"
+        },
+        "break_reasons": [
+          "not_all_four_recording"
+        ],
+        "collection_number": 17,
+        "observed_at": "2026-10-09T12:45:20.981581+00:00",
+        "received_at": "2026-10-09T12:45:22.744962+00:00",
+        "digest": "0014a7a2b8060e84f3a41cb097e556facb2864358fa50d848996c784e0e0b536",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": null,
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": null
+        }
+      }
+    ]
+  },
+  "resumed_separate": {
+    "schema_version": 2,
+    "claim": "consecutive sampled qualification only",
+    "required_span_seconds": 900,
+    "maximum_report_gap_seconds": 180,
+    "correlated_reports_valid": true,
+    "all_supplied_reports_positive": true,
+    "last_report_normal_states_at_arrival": {
+      "1": "recording",
+      "2": "recording",
+      "3": "recording",
+      "4": "recording"
+    },
+    "last_report_qualification_states": {
+      "1": "recording",
+      "2": "recording",
+      "3": "recording",
+      "4": "recording"
+    },
+    "consecutive_sampled_qualification": false,
+    "qualifying_ranges": [],
+    "candidate_ranges": [
+      {
+        "report_ids": [
+          5510
+        ],
+        "start_observed_at": "2026-10-09T12:49:56.368503+00:00",
+        "end_observed_at": "2026-10-09T12:49:56.368503+00:00",
+        "span_seconds": 0.0,
+        "rollover_cameras": [],
+        "rollovers": [],
+        "qualified": false
+      }
+    ],
+    "per_camera_rollover_observations": [],
+    "reports": [
+      {
+        "ordinal": 1,
+        "report_id": 5510,
+        "valid_correlation": true,
+        "normal_states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "recording"
+        },
+        "states": {
+          "1": "recording",
+          "2": "recording",
+          "3": "recording",
+          "4": "recording"
+        },
+        "break_reasons": [],
+        "collection_number": 18,
+        "observed_at": "2026-10-09T12:49:56.368503+00:00",
+        "received_at": "2026-10-09T12:49:58.297148+00:00",
+        "digest": "4dd18c10d195f2338dd13fadbc5af71f69801489ad8a01a48cef78a80306591a",
+        "warnings": {
+          "1": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "2": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 1,
+            "truncated_container": 0
+          },
+          "3": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 0,
+            "truncated_container": 0
+          },
+          "4": {
+            "corrupt_video": 0,
+            "missing_parameter_set": 0,
+            "other": 0,
+            "timestamp": 1,
+            "truncated_container": 0
+          }
+        }
+      }
+    ]
+  }
+}

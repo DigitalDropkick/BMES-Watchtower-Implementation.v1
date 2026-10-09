@@ -1,0 +1,1354 @@
+{
+  "kind": "READ-ONLY MAPPING AND OFF-PATH SAMPLER VALIDATION; NO LIVE OBSERVATION TRIAL",
+  "generated_at": "2026-10-09T13:51:33.999158+00:00",
+  "source_commit": "0218f68800d0f99d188d087130e541b541155586",
+  "input_review_sha256": "341777573ba710e93e4cf3b14a79e7edd06367b7289e6a7d8dcc3024edb936a7",
+  "mapping_at": "2026-10-09T13:30:46.845987+00:00",
+  "mapping": [
+    {
+      "slot": 1,
+      "name": "Camera 1",
+      "sourceindex": 9,
+      "onvif_host": "192.168.8.241",
+      "onvif_port": 2020,
+      "live_profile_selector": "1",
+      "record_profile_selector": "0",
+      "encoder_method": "Raw Record",
+      "recordmode": 2,
+      "prebuffer": 0,
+      "directory_digest": "7961138707a9e7391525ce36775e46aee960b551b93fa0e7b305319d2b5e4700",
+      "neighbors": [
+        {
+          "mac": "b8:fb:b3:1b:63:51",
+          "state": [
+            "STALE"
+          ],
+          "interface": "wlo1"
+        },
+        {
+          "mac": "b8:fb:b3:1b:63:51",
+          "state": [
+            "REACHABLE"
+          ],
+          "interface": "enp1s0"
+        }
+      ],
+      "recorder_peers": [
+        {
+          "state": "ESTAB",
+          "peer": "192.168.8.241:554"
+        },
+        {
+          "state": "ESTAB",
+          "peer": "192.168.8.241:554"
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "name": "Camera 2",
+      "sourceindex": 9,
+      "onvif_host": "192.168.8.147",
+      "onvif_port": 2020,
+      "live_profile_selector": "1",
+      "record_profile_selector": "0",
+      "encoder_method": "Raw Record",
+      "recordmode": 2,
+      "prebuffer": 0,
+      "directory_digest": "e12ab1279abb5f123e98a0679150859235c9e1704d2309822422c0488806da31",
+      "neighbors": [
+        {
+          "mac": "6c:4c:bc:9c:4a:a5",
+          "state": [
+            "STALE"
+          ],
+          "interface": "wlo1"
+        },
+        {
+          "mac": "6c:4c:bc:9c:4a:a5",
+          "state": [
+            "REACHABLE"
+          ],
+          "interface": "enp1s0"
+        }
+      ],
+      "recorder_peers": [
+        {
+          "state": "ESTAB",
+          "peer": "192.168.8.147:554"
+        },
+        {
+          "state": "ESTAB",
+          "peer": "192.168.8.147:554"
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "name": "Camera 3",
+      "sourceindex": 9,
+      "onvif_host": "192.168.8.115",
+      "onvif_port": 2020,
+      "live_profile_selector": "1",
+      "record_profile_selector": "0",
+      "encoder_method": "Raw Record",
+      "recordmode": 2,
+      "prebuffer": 0,
+      "directory_digest": "f7fd07e759c7d0b1e5828f0f0fd8f42672a8921a73518e2a5e3f2ba6d41c051e",
+      "neighbors": [
+        {
+          "mac": "6c:4c:bc:9c:49:20",
+          "state": [
+            "REACHABLE"
+          ],
+          "interface": "enp1s0"
+        },
+        {
+          "mac": "6c:4c:bc:9c:49:20",
+          "state": [
+            "STALE"
+          ],
+          "interface": "wlo1"
+        }
+      ],
+      "recorder_peers": [
+        {
+          "state": "ESTAB",
+          "peer": "192.168.8.115:554"
+        },
+        {
+          "state": "ESTAB",
+          "peer": "192.168.8.115:554"
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "name": "Camera 4",
+      "sourceindex": 9,
+      "onvif_host": "192.168.8.203",
+      "onvif_port": 2020,
+      "live_profile_selector": "1",
+      "record_profile_selector": "0",
+      "encoder_method": "Raw Live",
+      "recordmode": 0,
+      "prebuffer": 0,
+      "directory_digest": "933553fad55f9f53852b877b3c526d7ea8dfd4f27faed616c53c1d5230bab892",
+      "neighbors": [
+        {
+          "mac": "b8:fb:b3:1b:6f:37",
+          "state": [
+            "REACHABLE"
+          ],
+          "interface": "enp1s0"
+        },
+        {
+          "mac": "b8:fb:b3:1b:6f:37",
+          "state": [
+            "STALE"
+          ],
+          "interface": "wlo1"
+        }
+      ],
+      "recorder_peers": [
+        {
+          "state": "ESTAB",
+          "peer": "192.168.8.203:554"
+        }
+      ]
+    }
+  ],
+  "device_cache": {
+    "at": "2026-10-09T13:31:10.003721+00:00",
+    "file_sha256": "a0e5bef7c7c9e3107d75454ce08074b4ce1ddee3677947b071c16ffda40a817b",
+    "last_modified_at": "2026-10-05T16:01:46.159010+00:00",
+    "cache": {
+      "device": []
+    }
+  },
+  "owner_context": {
+    "at": "2026-10-09T13:44:11.384759+00:00",
+    "kind": "OWNER CONTEXT; NOT A TECHNICAL MEASUREMENT",
+    "reported_model": "appears to be C211",
+    "testing_instruction": "include slot 4 if current recording can be confirmed",
+    "inventory_reduced": false,
+    "firewall_change_requested": false,
+    "physical_scene_still_unverified": true
+  },
+  "sampler_checks": [
+    {
+      "kind": "OFF-PATH REAL LOCAL FILE VALIDATION; NO REPORT SENT",
+      "at": "2026-10-09T13:33:33.316227+00:00",
+      "account": "bmess-ii",
+      "uid": 1000,
+      "slot": 1,
+      "historical_target": false,
+      "clip_ref": "fdd3a6591f3783bdc964d1c4fb9bf2647df040484b9acb5a790dd3891368d611",
+      "recording_started_at": "2026-10-09T13:19:09.426023+00:00",
+      "closed": false,
+      "before_full_sha256": null,
+      "after_full_sha256": null,
+      "same_inode": true,
+      "bytes_before": 125829120,
+      "bytes_after": 126091264,
+      "results": {
+        "prepared": {
+          "sample": {
+            "clip_ref": "fdd3a6591f3783bdc964d1c4fb9bf2647df040484b9acb5a790dd3891368d611",
+            "recording_started_at": "2026-10-09T13:19:09.426023+00:00",
+            "checked_at": "2026-10-09T13:33:33.316167+00:00",
+            "check_started_at": "2026-10-09T13:33:32.607245+00:00",
+            "sample_offset_seconds": 1.445,
+            "sample_seconds": 2,
+            "decoded_frames": 50,
+            "warnings": {
+              "timestamp": 0,
+              "truncated_container": 0,
+              "corrupt_video": 0,
+              "missing_parameter_set": 0,
+              "other": 0
+            },
+            "container": "raw_mkv",
+            "zero_buffer": true
+          },
+          "error_type": null,
+          "calls": [
+            {
+              "kind": "packets",
+              "exit_code": 0,
+              "timeout_seconds": 8,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "packet_count": 253,
+              "min_pts": 0.0,
+              "first_keyframe": 1.445
+            },
+            {
+              "kind": "decode",
+              "exit_code": 0,
+              "timeout_seconds": 12,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "frames": 50
+            }
+          ],
+          "elapsed_seconds": 0.7089793269988149
+        }
+      },
+      "elapsed_seconds": 0.7318344350205734,
+      "child_maxrss_kib": 70400,
+      "child_user_seconds": 0.621548,
+      "child_system_seconds": 0.090386,
+      "load1": 1.7958984375,
+      "ffmpeg_version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+      "prepared_sha256": "05fddc363c97ce34fb66758c5df1ce7baed7bdf72c0334c329945c26459c1e37",
+      "installed_sha256_after": "ef938dddbf1c89f26fca00c98c61a1720a4b97dbb83a373bfe905168aff33182",
+      "recorder_pid": 1767
+    },
+    {
+      "kind": "OFF-PATH REAL LOCAL FILE VALIDATION; NO REPORT SENT",
+      "at": "2026-10-09T13:33:20.141289+00:00",
+      "account": "bmess-ii",
+      "uid": 1000,
+      "slot": 1,
+      "historical_target": true,
+      "clip_ref": "80c552f0e78bea65b210d302d3b75da7e9afe6b55a3c986fbfe080d248511918",
+      "recording_started_at": "2026-10-09T12:34:05.031887+00:00",
+      "closed": true,
+      "before_full_sha256": "43986e2b144d0636df210bee76fc64a71618b8652d5f56ae7fa78e20c556164c",
+      "after_full_sha256": "43986e2b144d0636df210bee76fc64a71618b8652d5f56ae7fa78e20c556164c",
+      "same_inode": true,
+      "bytes_before": 115356988,
+      "bytes_after": 115356988,
+      "results": {
+        "installed": {
+          "sample": {
+            "clip_ref": "80c552f0e78bea65b210d302d3b75da7e9afe6b55a3c986fbfe080d248511918",
+            "recording_started_at": "2026-10-09T12:34:05.031887+00:00",
+            "checked_at": "2026-10-09T13:33:19.263897+00:00",
+            "check_started_at": "2026-10-09T13:33:18.635070+00:00",
+            "sample_offset_seconds": 2.74,
+            "sample_seconds": 2,
+            "decoded_frames": 30,
+            "warnings": {
+              "timestamp": 0,
+              "truncated_container": 0,
+              "corrupt_video": 0,
+              "missing_parameter_set": 0,
+              "other": 0
+            },
+            "container": "raw_mkv",
+            "zero_buffer": true
+          },
+          "error_type": null,
+          "calls": [
+            {
+              "kind": "packets",
+              "exit_code": 0,
+              "timeout_seconds": 8,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "packet_count": 150,
+              "min_pts": 0.0,
+              "first_keyframe": 2.74
+            },
+            {
+              "kind": "decode",
+              "exit_code": 0,
+              "timeout_seconds": 12,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "frames": 30
+            }
+          ],
+          "elapsed_seconds": 0.6288715970003977
+        },
+        "prepared": {
+          "sample": {
+            "clip_ref": "80c552f0e78bea65b210d302d3b75da7e9afe6b55a3c986fbfe080d248511918",
+            "recording_started_at": "2026-10-09T12:34:05.031887+00:00",
+            "checked_at": "2026-10-09T13:33:20.046416+00:00",
+            "check_started_at": "2026-10-09T13:33:19.263929+00:00",
+            "sample_offset_seconds": 2.74,
+            "sample_seconds": 2,
+            "decoded_frames": 30,
+            "warnings": {
+              "timestamp": 0,
+              "truncated_container": 0,
+              "corrupt_video": 0,
+              "missing_parameter_set": 0,
+              "other": 0
+            },
+            "container": "raw_mkv",
+            "zero_buffer": true
+          },
+          "error_type": null,
+          "calls": [
+            {
+              "kind": "packets",
+              "exit_code": 0,
+              "timeout_seconds": 8,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "packet_count": 150,
+              "min_pts": 0.0,
+              "first_keyframe": 2.74
+            },
+            {
+              "kind": "decode",
+              "exit_code": 0,
+              "timeout_seconds": 12,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "frames": 30
+            }
+          ],
+          "elapsed_seconds": 0.7825431879609823
+        }
+      },
+      "elapsed_seconds": 1.6896767070284113,
+      "child_maxrss_kib": 70464,
+      "child_user_seconds": 1.243777,
+      "child_system_seconds": 0.16069899999999998,
+      "load1": 1.5556640625,
+      "ffmpeg_version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+      "prepared_sha256": "05fddc363c97ce34fb66758c5df1ce7baed7bdf72c0334c329945c26459c1e37",
+      "installed_sha256_after": "ef938dddbf1c89f26fca00c98c61a1720a4b97dbb83a373bfe905168aff33182",
+      "recorder_pid": 1767
+    },
+    {
+      "kind": "OFF-PATH REAL LOCAL FILE VALIDATION; NO REPORT SENT",
+      "at": "2026-10-09T13:33:39.193787+00:00",
+      "account": "bmess-ii",
+      "uid": 1000,
+      "slot": 2,
+      "historical_target": false,
+      "clip_ref": "4b88eba1d4f4b6e26b030f3dc26f22d82f5cb057db1d36adc50c40431e3b912c",
+      "recording_started_at": "2026-10-09T13:30:15.474380+00:00",
+      "closed": false,
+      "before_full_sha256": null,
+      "after_full_sha256": null,
+      "same_inode": true,
+      "bytes_before": 19922944,
+      "bytes_after": 19922944,
+      "results": {
+        "prepared": {
+          "sample": {
+            "clip_ref": "4b88eba1d4f4b6e26b030f3dc26f22d82f5cb057db1d36adc50c40431e3b912c",
+            "recording_started_at": "2026-10-09T13:30:15.474380+00:00",
+            "checked_at": "2026-10-09T13:33:39.193733+00:00",
+            "check_started_at": "2026-10-09T13:33:38.748328+00:00",
+            "sample_offset_seconds": 0.789,
+            "sample_seconds": 2,
+            "decoded_frames": 37,
+            "warnings": {
+              "timestamp": 1,
+              "truncated_container": 0,
+              "corrupt_video": 0,
+              "missing_parameter_set": 0,
+              "other": 0
+            },
+            "container": "raw_mkv",
+            "zero_buffer": true
+          },
+          "error_type": null,
+          "calls": [
+            {
+              "kind": "packets",
+              "exit_code": 0,
+              "timeout_seconds": 8,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "packet_count": 185,
+              "min_pts": 0.0,
+              "first_keyframe": 0.789
+            },
+            {
+              "kind": "decode",
+              "exit_code": 0,
+              "timeout_seconds": 12,
+              "warnings": {
+                "timestamp": 1,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "frames": 37
+            }
+          ],
+          "elapsed_seconds": 0.44545160204870626
+        }
+      },
+      "elapsed_seconds": 0.4687735530314967,
+      "child_maxrss_kib": 74332,
+      "child_user_seconds": 0.37111099999999997,
+      "child_system_seconds": 0.07922499999999999,
+      "load1": 1.65185546875,
+      "ffmpeg_version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+      "prepared_sha256": "05fddc363c97ce34fb66758c5df1ce7baed7bdf72c0334c329945c26459c1e37",
+      "installed_sha256_after": "ef938dddbf1c89f26fca00c98c61a1720a4b97dbb83a373bfe905168aff33182",
+      "recorder_pid": 1767
+    },
+    {
+      "kind": "OFF-PATH REAL LOCAL FILE VALIDATION; NO REPORT SENT",
+      "at": "2026-10-09T13:33:25.641126+00:00",
+      "account": "bmess-ii",
+      "uid": 1000,
+      "slot": 2,
+      "historical_target": true,
+      "clip_ref": "02f56b857aedfc08a7d8ee9bad09c9e6e8898ec17f3b4e9174e8c0f7601d3877",
+      "recording_started_at": "2026-10-09T12:45:10.344635+00:00",
+      "closed": true,
+      "before_full_sha256": "1e7dc5a5710c1981dd3be07bfdc9561200246b81a321280b309280bd87fe8062",
+      "after_full_sha256": "1e7dc5a5710c1981dd3be07bfdc9561200246b81a321280b309280bd87fe8062",
+      "same_inode": true,
+      "bytes_before": 45115075,
+      "bytes_after": 45115075,
+      "results": {
+        "installed": {
+          "sample": {
+            "clip_ref": "02f56b857aedfc08a7d8ee9bad09c9e6e8898ec17f3b4e9174e8c0f7601d3877",
+            "recording_started_at": "2026-10-09T12:45:10.344635+00:00",
+            "checked_at": "2026-10-09T13:33:24.547635+00:00",
+            "check_started_at": "2026-10-09T13:33:23.641700+00:00",
+            "sample_offset_seconds": 5.156,
+            "sample_seconds": 2,
+            "decoded_frames": 20,
+            "warnings": {
+              "timestamp": 1,
+              "truncated_container": 0,
+              "corrupt_video": 0,
+              "missing_parameter_set": 0,
+              "other": 0
+            },
+            "container": "raw_mkv",
+            "zero_buffer": true
+          },
+          "error_type": null,
+          "calls": [
+            {
+              "kind": "packets",
+              "exit_code": 0,
+              "timeout_seconds": 8,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "packet_count": 98,
+              "min_pts": 0.0,
+              "first_keyframe": 5.156
+            },
+            {
+              "kind": "decode",
+              "exit_code": 0,
+              "timeout_seconds": 12,
+              "warnings": {
+                "timestamp": 1,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "frames": 20
+            }
+          ],
+          "elapsed_seconds": 0.9059850489720702
+        },
+        "prepared": {
+          "sample": {
+            "clip_ref": "02f56b857aedfc08a7d8ee9bad09c9e6e8898ec17f3b4e9174e8c0f7601d3877",
+            "recording_started_at": "2026-10-09T12:45:10.344635+00:00",
+            "checked_at": "2026-10-09T13:33:25.612149+00:00",
+            "check_started_at": "2026-10-09T13:33:24.547679+00:00",
+            "sample_offset_seconds": 5.156,
+            "sample_seconds": 2,
+            "decoded_frames": 20,
+            "warnings": {
+              "timestamp": 1,
+              "truncated_container": 0,
+              "corrupt_video": 0,
+              "missing_parameter_set": 0,
+              "other": 0
+            },
+            "container": "raw_mkv",
+            "zero_buffer": true
+          },
+          "error_type": null,
+          "calls": [
+            {
+              "kind": "packets",
+              "exit_code": 0,
+              "timeout_seconds": 8,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "packet_count": 98,
+              "min_pts": 0.0,
+              "first_keyframe": 5.156
+            },
+            {
+              "kind": "decode",
+              "exit_code": 0,
+              "timeout_seconds": 12,
+              "warnings": {
+                "timestamp": 1,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "frames": 20
+            }
+          ],
+          "elapsed_seconds": 1.064501814020332
+        }
+      },
+      "elapsed_seconds": 2.084620310983155,
+      "child_maxrss_kib": 148612,
+      "child_user_seconds": 1.553877,
+      "child_system_seconds": 0.408798,
+      "load1": 1.67138671875,
+      "ffmpeg_version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+      "prepared_sha256": "05fddc363c97ce34fb66758c5df1ce7baed7bdf72c0334c329945c26459c1e37",
+      "installed_sha256_after": "ef938dddbf1c89f26fca00c98c61a1720a4b97dbb83a373bfe905168aff33182",
+      "recorder_pid": 1767
+    },
+    {
+      "kind": "OFF-PATH REAL LOCAL FILE VALIDATION; NO REPORT SENT",
+      "at": "2026-10-09T13:33:42.785871+00:00",
+      "account": "bmess-ii",
+      "uid": 1000,
+      "slot": 3,
+      "historical_target": false,
+      "clip_ref": "4a29d901a675a28615a901894e37e5256598fc6e52640c473cc483663c220c8f",
+      "recording_started_at": "2026-10-09T13:21:16.797704+00:00",
+      "closed": false,
+      "before_full_sha256": null,
+      "after_full_sha256": null,
+      "same_inode": true,
+      "bytes_before": 101187584,
+      "bytes_after": 101187584,
+      "results": {
+        "prepared": {
+          "sample": {
+            "clip_ref": "4a29d901a675a28615a901894e37e5256598fc6e52640c473cc483663c220c8f",
+            "recording_started_at": "2026-10-09T13:21:16.797704+00:00",
+            "checked_at": "2026-10-09T13:33:42.785777+00:00",
+            "check_started_at": "2026-10-09T13:33:42.229594+00:00",
+            "sample_offset_seconds": 0.638,
+            "sample_seconds": 2,
+            "decoded_frames": 55,
+            "warnings": {
+              "timestamp": 0,
+              "truncated_container": 0,
+              "corrupt_video": 0,
+              "missing_parameter_set": 0,
+              "other": 0
+            },
+            "container": "raw_mkv",
+            "zero_buffer": true
+          },
+          "error_type": null,
+          "calls": [
+            {
+              "kind": "packets",
+              "exit_code": 0,
+              "timeout_seconds": 8,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "packet_count": 289,
+              "min_pts": 0.0,
+              "first_keyframe": 0.638
+            },
+            {
+              "kind": "decode",
+              "exit_code": 0,
+              "timeout_seconds": 12,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "frames": 55
+            }
+          ],
+          "elapsed_seconds": 0.5562757889856584
+        }
+      },
+      "elapsed_seconds": 0.5808994330000132,
+      "child_maxrss_kib": 69612,
+      "child_user_seconds": 0.48170799999999997,
+      "child_system_seconds": 0.077112,
+      "load1": 1.65185546875,
+      "ffmpeg_version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+      "prepared_sha256": "05fddc363c97ce34fb66758c5df1ce7baed7bdf72c0334c329945c26459c1e37",
+      "installed_sha256_after": "ef938dddbf1c89f26fca00c98c61a1720a4b97dbb83a373bfe905168aff33182",
+      "recorder_pid": 1767
+    },
+    {
+      "kind": "OFF-PATH REAL LOCAL FILE VALIDATION; NO REPORT SENT",
+      "at": "2026-10-09T13:33:45.893158+00:00",
+      "account": "bmess-ii",
+      "uid": 1000,
+      "slot": 4,
+      "historical_target": false,
+      "clip_ref": "a12c8fcabf8201d37e8a01cbb0351f901a842ea7db1a03d833059218a5d58096",
+      "recording_started_at": "2026-10-09T13:30:25.024221+00:00",
+      "closed": false,
+      "before_full_sha256": null,
+      "after_full_sha256": null,
+      "same_inode": true,
+      "bytes_before": 2883584,
+      "bytes_after": 2883584,
+      "results": {
+        "prepared": {
+          "sample": {
+            "clip_ref": "a12c8fcabf8201d37e8a01cbb0351f901a842ea7db1a03d833059218a5d58096",
+            "recording_started_at": "2026-10-09T13:30:25.024221+00:00",
+            "checked_at": "2026-10-09T13:33:45.893129+00:00",
+            "check_started_at": "2026-10-09T13:33:45.608864+00:00",
+            "sample_offset_seconds": 8.042,
+            "sample_seconds": 2,
+            "decoded_frames": 16,
+            "warnings": {
+              "timestamp": 1,
+              "truncated_container": 0,
+              "corrupt_video": 0,
+              "missing_parameter_set": 0,
+              "other": 0
+            },
+            "container": "raw_mkv",
+            "zero_buffer": true
+          },
+          "error_type": null,
+          "calls": [
+            {
+              "kind": "packets",
+              "exit_code": 0,
+              "timeout_seconds": 8,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "packet_count": 78,
+              "min_pts": 0.0,
+              "first_keyframe": 8.042
+            },
+            {
+              "kind": "decode",
+              "exit_code": 0,
+              "timeout_seconds": 12,
+              "warnings": {
+                "timestamp": 1,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "frames": 16
+            }
+          ],
+          "elapsed_seconds": 0.2842937490204349
+        }
+      },
+      "elapsed_seconds": 0.30473917099880055,
+      "child_maxrss_kib": 63696,
+      "child_user_seconds": 0.218445,
+      "child_system_seconds": 0.068079,
+      "load1": 1.51953125,
+      "ffmpeg_version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+      "prepared_sha256": "05fddc363c97ce34fb66758c5df1ce7baed7bdf72c0334c329945c26459c1e37",
+      "installed_sha256_after": "ef938dddbf1c89f26fca00c98c61a1720a4b97dbb83a373bfe905168aff33182",
+      "recorder_pid": 1767
+    },
+    {
+      "kind": "OFF-PATH REAL LOCAL FILE VALIDATION; NO REPORT SENT",
+      "at": "2026-10-09T13:33:29.271212+00:00",
+      "account": "bmess-ii",
+      "uid": 1000,
+      "slot": 4,
+      "historical_target": true,
+      "clip_ref": "a15607f10a2e2d472eacd1cee2954a929f17a3034d95fb808cc140adeadfebe6",
+      "recording_started_at": "2026-10-09T12:30:17.949320+00:00",
+      "closed": true,
+      "before_full_sha256": "09c9dffeb644bcec987f3139498aaa7559b79a79461c0001ec9f66e2f67f1dce",
+      "after_full_sha256": "09c9dffeb644bcec987f3139498aaa7559b79a79461c0001ec9f66e2f67f1dce",
+      "same_inode": true,
+      "bytes_before": 19030093,
+      "bytes_after": 19030093,
+      "results": {
+        "installed": {
+          "sample": {
+            "clip_ref": "a15607f10a2e2d472eacd1cee2954a929f17a3034d95fb808cc140adeadfebe6",
+            "recording_started_at": "2026-10-09T12:30:17.949320+00:00",
+            "checked_at": "2026-10-09T13:33:28.976358+00:00",
+            "check_started_at": "2026-10-09T13:33:28.746986+00:00",
+            "sample_offset_seconds": 7.977,
+            "sample_seconds": 2,
+            "decoded_frames": 16,
+            "warnings": {
+              "timestamp": 1,
+              "truncated_container": 0,
+              "corrupt_video": 0,
+              "missing_parameter_set": 0,
+              "other": 0
+            },
+            "container": "raw_mkv",
+            "zero_buffer": true
+          },
+          "error_type": null,
+          "calls": [
+            {
+              "kind": "packets",
+              "exit_code": 0,
+              "timeout_seconds": 8,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "packet_count": 77,
+              "min_pts": 0.0,
+              "first_keyframe": 7.977
+            },
+            {
+              "kind": "decode",
+              "exit_code": 0,
+              "timeout_seconds": 12,
+              "warnings": {
+                "timestamp": 1,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "frames": 16
+            }
+          ],
+          "elapsed_seconds": 0.22941591101698577
+        },
+        "prepared": {
+          "sample": {
+            "clip_ref": "a15607f10a2e2d472eacd1cee2954a929f17a3034d95fb808cc140adeadfebe6",
+            "recording_started_at": "2026-10-09T12:30:17.949320+00:00",
+            "checked_at": "2026-10-09T13:33:29.258533+00:00",
+            "check_started_at": "2026-10-09T13:33:28.976400+00:00",
+            "sample_offset_seconds": 7.977,
+            "sample_seconds": 2,
+            "decoded_frames": 16,
+            "warnings": {
+              "timestamp": 1,
+              "truncated_container": 0,
+              "corrupt_video": 0,
+              "missing_parameter_set": 0,
+              "other": 0
+            },
+            "container": "raw_mkv",
+            "zero_buffer": true
+          },
+          "error_type": null,
+          "calls": [
+            {
+              "kind": "packets",
+              "exit_code": 0,
+              "timeout_seconds": 8,
+              "warnings": {
+                "timestamp": 0,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "packet_count": 77,
+              "min_pts": 0.0,
+              "first_keyframe": 7.977
+            },
+            {
+              "kind": "decode",
+              "exit_code": 0,
+              "timeout_seconds": 12,
+              "warnings": {
+                "timestamp": 1,
+                "truncated_container": 0,
+                "corrupt_video": 0,
+                "missing_parameter_set": 0,
+                "other": 0
+              },
+              "frames": 16
+            }
+          ],
+          "elapsed_seconds": 0.28216762200463563
+        }
+      },
+      "elapsed_seconds": 0.5807739810552448,
+      "child_maxrss_kib": 63368,
+      "child_user_seconds": 0.38748,
+      "child_system_seconds": 0.12394899999999999,
+      "load1": 1.77783203125,
+      "ffmpeg_version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+      "prepared_sha256": "05fddc363c97ce34fb66758c5df1ce7baed7bdf72c0334c329945c26459c1e37",
+      "installed_sha256_after": "ef938dddbf1c89f26fca00c98c61a1720a4b97dbb83a373bfe905168aff33182",
+      "recorder_pid": 1767
+    }
+  ],
+  "slot4_recording_check": {
+    "kind": "BOUNDED LOCAL SLOT-4 MAPPING/RECORDING CHECK; NO NORMAL REPORT",
+    "at": "2026-10-09T13:44:47.618642+00:00",
+    "account": "bmess-ii",
+    "uid": 1000,
+    "slot": 4,
+    "growth_started_at": "2026-10-09T13:44:12.334553+00:00",
+    "growth_observed_at": "2026-10-09T13:44:47.339345+00:00",
+    "growth_seconds": 35.00479221343994,
+    "growth_bytes": 524288,
+    "rollovers": 0,
+    "growth_reason": null,
+    "sample": {
+      "clip_ref": "a12c8fcabf8201d37e8a01cbb0351f901a842ea7db1a03d833059218a5d58096",
+      "recording_started_at": "2026-10-09T13:30:25.024221+00:00",
+      "checked_at": "2026-10-09T13:44:47.618336+00:00",
+      "check_started_at": "2026-10-09T13:44:47.339373+00:00",
+      "sample_offset_seconds": 8.042,
+      "sample_seconds": 2,
+      "decoded_frames": 16,
+      "warnings": {
+        "timestamp": 1,
+        "truncated_container": 0,
+        "corrupt_video": 0,
+        "missing_parameter_set": 0,
+        "other": 0
+      },
+      "container": "raw_mkv",
+      "zero_buffer": true
+    },
+    "recorder_recording_now": true,
+    "recorder_holds_file_open": true,
+    "recorder_pid": 1767,
+    "configuration_sha256": "f52c348e462b074503a7214ff41f2bc1ae7ce4f14dfccae742bdc9547a2fbfe2",
+    "configuration_unchanged": true,
+    "observation_disabled": true,
+    "prepared_sha256": "05fddc363c97ce34fb66758c5df1ce7baed7bdf72c0334c329945c26459c1e37",
+    "elapsed_seconds": 35.313515404996,
+    "child_maxrss_kib": 63296,
+    "load1": 2.853515625
+  },
+  "preservation": {
+    "sentry": {
+      "at": "2026-10-09T13:58:49.014595+00:00",
+      "comparisons": {
+        "old_root_files": true,
+        "previous_window_hashes": true,
+        "admin_authorized_keys_hash": true,
+        "closure": true,
+        "installed_hashes": true,
+        "recorder_pid": true,
+        "recording_config_hashes": true,
+        "known_hosts_hash": true,
+        "all_installed_files_owners_modes_unchanged": true,
+        "phase2_state_unchanged": true,
+        "phase3_state_unchanged": true
+      },
+      "all_installed_files": {
+        "/home/bmess-ii/bmes-repair-pilot/recovery/__init__.py": {
+          "sha256": "cee6d2c6c2cd6c994ab69a47905eb0ec80dadce5e26e4d2e97739c9379b433f1",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/recovery/normal_transport.py": {
+          "sha256": "344396a64eecb9780d316bf1e8161196a0cccbc07fbc55ca9bd47274cc799ec9",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/recovery/normal_collector.py": {
+          "sha256": "e08245cd5e67fb0bdf763c875c1266b3b638a1e92192f1cf2ad55cac9f265ab2",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/recovery/normal_evidence.py": {
+          "sha256": "4735d8efc5cc84512182af3ac1aa6645e4bea4805dd3ec29241a717f9a7595d8",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/recovery/active_video.py": {
+          "sha256": "ef938dddbf1c89f26fca00c98c61a1720a4b97dbb83a373bfe905168aff33182",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/recovery/recording_evidence.py": {
+          "sha256": "b20d857bf9d0f48c3a2593a61e362125b211abf3ba37b87218333279076bf2c7",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/recovery/evidence_ingest.py": {
+          "sha256": "1513f91ab1790e7b7eed245fbd2c9c6933ab214c565379483ffe74ca2c7a2461",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/bridge/vendor/blue_field_evidence.py": {
+          "sha256": "5aabb49d13a35cb5298d17b9c28256f110e1928ab5749633238af86c0fe25a14",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/recovery/staged/sentry_normal_guard.py": {
+          "sha256": "bf861112afc06457dd9511bc4650cadadd4a5cba0a032fcfba431219d1f6b5d7",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/recovery/staged/sentry-normal-receiver.patch": {
+          "sha256": "3b8ae94b8f962f5cf030cffeef08dcf87ef13555106e29cd9d8ab2699da013ac",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/recovery/staged/sentry-normal-field-guard.patch": {
+          "sha256": "1c3f43eaedf3c06627db56bbbb81634184a4760dd872155c04d1526ed8bece13",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/recovery/observation_window.py": {
+          "sha256": "b6902ebfdc5bc5653eff93000ff927d49a65574bfcdc62c63efe43b794950bce",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/policy.json": {
+          "sha256": "c4cbcfb782e65a722a8116650a15e765004ba36b7ba2bdb94de5e97fe5fc8c20",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLEANUP-ATTEMPTS.jsonl": {
+          "sha256": "760a608a2e7749bbc89e64aecc7cfd99bfca0ce2395f9b7c96355b52d63e8c84",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/ARMED.json": {
+          "sha256": "c501ea4eac0480323bb995ea2911bbd4f4a9c5085bef71ab7e23acd1902ea5fd",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/WINDOW.json": {
+          "sha256": "39343476c1423b72c0cb47395b03c199e69a8e2d17460e17b465e88776621dc9",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/DISABLED": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/INSTALLED.json": {
+          "sha256": "ee39380d10304680599b936d28a1846eb5530a083514281eb739a80ac797e221",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLOSED.json": {
+          "sha256": "6c38f4bd2c5d533c2133ace1a28d0385bfe997e85a9fd54dfedb2a705a03c868",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/lifecycle.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/STAGED.json": {
+          "sha256": "8df44d50e1e63453eba78c34d5ea7881c06bd60582fe642a48fe7c6b1a7adbe3",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLEANUP.json": {
+          "sha256": "ae1cd09423eb15ef0f3ea800b675cf51fccf04818203c1a33a9af8226f5b30f1",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o600"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/runtime/LAST-COMPLETION.json": {
+          "sha256": "b22454142af2f19d1254e6e46c63f94cd585004b1c581f8fa6f31f494eb0fb2d",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/runtime/collection.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/etc/systemd/system/bmes-observation-sentry-observation-20261009-1218-close.service": {
+          "sha256": "a7781d7802c75b341bf046990039bd7b6a42bf4ebc662df181a9a2a0981b833f",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        }
+      },
+      "disabled": true,
+      "policy_mode": "disabled",
+      "credential_files_absent": true,
+      "grant_lines_absent": true,
+      "cleanup_unit": {
+        "name": "bmes-observation-sentry-observation-20261009-1218-close.service",
+        "active": "inactive",
+        "enabled": "disabled"
+      },
+      "old_markers": {
+        "DISABLED": true,
+        "PAUSE_REPAIRS": true,
+        "OBSERVATION_DISABLED": true,
+        "OBSERVATION_CLOSED": true,
+        "pilot-state/DISABLED": true,
+        "pilot-state/PAUSE_REPAIRS": true
+      },
+      "recorder_pid": "1767",
+      "recorder_configuration_hashes": {
+        "objects.json": "f52c348e462b074503a7214ff41f2bc1ae7ce4f14dfccae742bdc9547a2fbfe2",
+        "config.json": "061af38281ca0ecfb1f4a9c968e9a984ffcf79d45c735d34ba05f1f8ae7ad387"
+      }
+    },
+    "watchtower": {
+      "at": "2026-10-09T13:58:53.817886+00:00",
+      "comparisons": {
+        "old_root_files": true,
+        "previous_window_hashes": true,
+        "admin_authorized_keys_hash": true,
+        "closure": true,
+        "installed_hashes": true,
+        "audit_tables": true,
+        "state": true,
+        "cycle": true,
+        "sentry_reports": true,
+        "all_installed_files_owners_modes_unchanged": true,
+        "phase2_state_unchanged": true,
+        "phase3_state_unchanged": true
+      },
+      "all_installed_files": {
+        "/opt/ddk-watchtower/bmes-repair-pilot/recovery/__init__.py": {
+          "sha256": "cee6d2c6c2cd6c994ab69a47905eb0ec80dadce5e26e4d2e97739c9379b433f1",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/recovery/normal_transport.py": {
+          "sha256": "344396a64eecb9780d316bf1e8161196a0cccbc07fbc55ca9bd47274cc799ec9",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/recovery/normal_collector.py": {
+          "sha256": "e08245cd5e67fb0bdf763c875c1266b3b638a1e92192f1cf2ad55cac9f265ab2",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/recovery/normal_evidence.py": {
+          "sha256": "4735d8efc5cc84512182af3ac1aa6645e4bea4805dd3ec29241a717f9a7595d8",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/recovery/active_video.py": {
+          "sha256": "ef938dddbf1c89f26fca00c98c61a1720a4b97dbb83a373bfe905168aff33182",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/recovery/recording_evidence.py": {
+          "sha256": "b20d857bf9d0f48c3a2593a61e362125b211abf3ba37b87218333279076bf2c7",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/recovery/evidence_ingest.py": {
+          "sha256": "1513f91ab1790e7b7eed245fbd2c9c6933ab214c565379483ffe74ca2c7a2461",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/bridge/vendor/blue_field_evidence.py": {
+          "sha256": "5aabb49d13a35cb5298d17b9c28256f110e1928ab5749633238af86c0fe25a14",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/recovery/staged/sentry_normal_guard.py": {
+          "sha256": "bf861112afc06457dd9511bc4650cadadd4a5cba0a032fcfba431219d1f6b5d7",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/recovery/staged/sentry-normal-receiver.patch": {
+          "sha256": "3b8ae94b8f962f5cf030cffeef08dcf87ef13555106e29cd9d8ab2699da013ac",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/recovery/staged/sentry-normal-field-guard.patch": {
+          "sha256": "1c3f43eaedf3c06627db56bbbb81634184a4760dd872155c04d1526ed8bece13",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/recovery/observation_window.py": {
+          "sha256": "b6902ebfdc5bc5653eff93000ff927d49a65574bfcdc62c63efe43b794950bce",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/policy.json": {
+          "sha256": "3b90ef61885ffd2978d648ed58ac9784d43606bb4cd2be001423969d7ddb951c",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLOSED.json": {
+          "sha256": "d15e7a9667a6659fd694ef4bc01f6479884d767ed7ea1c445d55c035a3f41600",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/WINDOW.json": {
+          "sha256": "8a72511ff4c26a5e7ad804ca40aa19063d2b0e6cf653a450d6cd655f9b4b8398",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/STAGED.json": {
+          "sha256": "6ffb7fd76143554242589e8c1c2d88c808abc27d9a39cd9d809227a1611df377",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/DISABLED": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLEANUP-ATTEMPTS.jsonl": {
+          "sha256": "3039e1613cedeabdc9dec29e203da8bf471e4e480c1365374eb2335bd093d5dd",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/lifecycle.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/ARMED.json": {
+          "sha256": "35acc5e3c9964e3b81b9b2478a13cf90798edf74b45f51c21179ae52dd1aae71",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/INSTALLED.json": {
+          "sha256": "58bb3d63238990b6bb4f8ba5d3eac09a863b3b493f32da892fdb118b2e4830fe",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/report-relay": {
+          "sha256": "be90192d8c9fe0c457d89bda309c0f4f46327d3df7933ace92d7dbe578000803",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o755"
+        },
+        "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLEANUP.json": {
+          "sha256": "72e2a7df6493c75b0aea06bf63e7cb181cb448218b8dbd7bc093666644bb980c",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o600"
+        },
+        "/etc/systemd/system/bmes-observation-sentry-observation-20261009-1218-close.service": {
+          "sha256": "ecf7d899f8716fcd4a52c8e8e3a4b242bd9d9f54ff1751497dee63981c05ff39",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/usr/local/libexec/bmes-observation/sentry-observation-20261009-1218/report-ssh": {
+          "sha256": "799ca38dc03b63479bbd7e6173ab011ace29d5b92db7c78b51a5f9ef3bd9a5cf",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o755"
+        },
+        "/etc/ddk-watchtower/blue-field-policy.json": {
+          "sha256": "3ea8b1ecce6ffcc9cbbc479b246d809234bb4e2a869e6ba5f06c75fc015650a9",
+          "uid": 0,
+          "gid": 988,
+          "mode": "0o640"
+        },
+        "/opt/ddk-watchtower/app/field_report_receiver.py": {
+          "sha256": "b5cd42931391f53c82e93ee0198932148d9043a302d09cd54f39df44dce336bb",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        },
+        "/opt/ddk-watchtower/app/blue_field_guard.py": {
+          "sha256": "83aa4f9f3a21c5efdb34f445ed7e34ecb8b8f1245691824feb0b66fa22336159",
+          "uid": 0,
+          "gid": 988,
+          "mode": "0o750"
+        },
+        "/opt/bmes-controls-bridge/current/vendor/blue_field_evidence.py": {
+          "sha256": "5aabb49d13a35cb5298d17b9c28256f110e1928ab5749633238af86c0fe25a14",
+          "uid": 0,
+          "gid": 0,
+          "mode": "0o644"
+        }
+      },
+      "disabled": true,
+      "policy_mode": "disabled",
+      "credential_files_absent": true,
+      "grant_lines_absent": true,
+      "cleanup_unit": {
+        "name": "bmes-observation-sentry-observation-20261009-1218-close.service",
+        "active": "inactive",
+        "enabled": "disabled"
+      },
+      "old_markers": {
+        "DISABLED": true,
+        "PAUSE_REPAIRS": true,
+        "OBSERVATION_DISABLED": true,
+        "OBSERVATION_CLOSED": true,
+        "pilot-state/DISABLED": true,
+        "pilot-state/PAUSE_REPAIRS": true
+      },
+      "user_tcp22_effective": true,
+      "normal_policy_mode": "disabled",
+      "sentry_report_count": 18,
+      "state": [
+        {
+          "state": "SETUP",
+          "changed_at": "2026-10-07T00:26:18Z"
+        }
+      ],
+      "cycle": [
+        {
+          "cycle_id": "4527399c-cf39-4aed-ab6a-6956b4dc573f",
+          "completed_at": null
+        }
+      ],
+      "technical_checks": {
+        "recording_1_growing": "PENDING",
+        "recording_2_growing": "PENDING",
+        "recording_3_growing": "PENDING",
+        "recording_4_growing": "PENDING"
+      },
+      "confirmations": 0
+    }
+  }
+}

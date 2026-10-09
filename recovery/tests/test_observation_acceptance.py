@@ -167,6 +167,14 @@ class SequenceTests(unittest.TestCase):
         self.assertFalse(value['consecutive_sampled_qualification'])
         self.assertEqual(value['per_camera_rollover_observations'],[])
 
+    def test_fresh_receipt_at_absolute_deadline_cannot_complete_range(self):
+        p,_,_=fixture(BASE)
+        rows=history()  # Final payload is fresh, but receipt arrives at the cutoff.
+        value=qualification(rows,p,BASE-60,BASE+901)
+        self.assertFalse(value['consecutive_sampled_qualification'])
+        self.assertFalse(value['reports'][-1]['valid_correlation'])
+        self.assertEqual(value['candidate_ranges'][0]['report_ids'],list(range(101,113)))
+
     def test_empty_missing_disabled_and_outside_window_do_not_qualify(self):
         self.assertFalse(evaluate([])['consecutive_sampled_qualification'])
         self.assertFalse(evaluate([{}])['consecutive_sampled_qualification'])

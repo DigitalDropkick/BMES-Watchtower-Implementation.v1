@@ -57,3 +57,35 @@ notifications, credential issuance or production reporting are authorized.
   cleanup services inactive/disabled; all technical recording rows PENDING.
 - Final work: review diff, complete focused/full regression pass, commit source,
   and produce a separate review result/export and proposed next observation scope.
+
+## Completed review handoff
+
+Implementation commit: `0218f68800d0f99d188d087130e541b541155586`.
+Final handoff commit adds the exact-deadline regression and documentation/evidence;
+resolve with `git log -2` or Desktop `EXPORT-MANIFEST.json`.
+**254 recovery tests PASS (10.765s), 31 focused tests PASS (1.106s).** Diff/whitespace
+review passed. All tests are synthetic/local; actual-runtime read-only file probes
+are separate evidence and no new HTTP reports were sent.
+
+Read `REVIEW-HANDOFF.md`, `recovery/docs/OBSERVATION-REVIEW-RESULT.md` and
+`recovery/docs/NEXT-OBSERVATION-SCOPE.md`. Curated evidence and receipt replay are
+the adjacent `OBSERVATION-REVIEW-EVIDENCE.json` / `OBSERVATION-REVIEW-REPLAY.json`.
+Desktop export: `/home/astro/Desktop/BMES-Mapping-Review-20261009/` and sibling ZIP.
+Original morning report, checkpoint, evidence and export are unchanged, including
+ZIP SHA256 `765f4421cddc055e25f62c1cdecdc4adce6eb4d3d8ef5acfd83b74a80481d537`.
+Both other project worktrees remained clean. No push/merge or production install.
+
+No additional server access or firewall change is needed. Slot 4 remains included
+under Addam's conditional instruction, satisfied by measured local recording.
+Physical scene/model/serial and intended continuous policy are still not proven.
+They do not authorize a camera change or prevent a technical four-slot observation.
+
+**Next authority required:** sampler-only installation and ONE NEW 30-minute
+observation window, with the proposed 900-second sampled gate and existing closure
+safeguards, as specified in the next scope. A copyable new-goal approval is there.
+Do not reuse the consumed morning task manifest. No camera-stop, repair, model or
+notification authority exists. No review processes are left running, and no live
+rollback is needed. Safe local resume/verification commands are in REVIEW-HANDOFF.md.
+
+Final preservation refresh at 13:58Z again matched all 54 installed files and prior
+state, with observation disabled, temporary credentials absent and 18 Sentry reports.

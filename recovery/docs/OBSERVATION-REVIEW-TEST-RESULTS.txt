@@ -1,0 +1,43 @@
+Full recovery suite (synthetic/local tests; no live trial):
+----------------------------------------------------------------------
+Ran 254 tests in 10.765s
+
+OK
+
+Focused review suite:
+test_green_before_and_after_pause_cannot_hide_unknown_in_history (test_observation_acceptance.CoordinatorSequenceTests.test_green_before_and_after_pause_cannot_hide_unknown_in_history) ... ok
+test_changed_ref_without_new_recording_time_is_not_rollover (test_observation_acceptance.SequenceTests.test_changed_ref_without_new_recording_time_is_not_rollover) ... ok
+test_consecutive_sampled_range_has_exact_ids_rollovers_and_warnings (test_observation_acceptance.SequenceTests.test_consecutive_sampled_range_has_exact_ids_rollovers_and_warnings) ... ok
+test_duplicate_and_out_of_order_reports_are_not_sorted_or_deduplicated (test_observation_acceptance.SequenceTests.test_duplicate_and_out_of_order_reports_are_not_sorted_or_deduplicated) ... ok
+test_empty_missing_disabled_and_outside_window_do_not_qualify (test_observation_acceptance.SequenceTests.test_empty_missing_disabled_and_outside_window_do_not_qualify) ... ok
+test_fresh_receipt_at_absolute_deadline_cannot_complete_range (test_observation_acceptance.SequenceTests.test_fresh_receipt_at_absolute_deadline_cannot_complete_range) ... ok
+test_freshness_gap_breaks_even_without_an_explicit_unknown (test_observation_acceptance.SequenceTests.test_freshness_gap_breaks_even_without_an_explicit_unknown) ... ok
+test_genuine_stopped_report_is_retained_and_breaks_range (test_observation_acceptance.SequenceTests.test_genuine_stopped_report_is_retained_and_breaks_range) ... ok
+test_growth_with_an_older_playable_sample_is_not_rollover_proof (test_observation_acceptance.SequenceTests.test_growth_with_an_older_playable_sample_is_not_rollover_proof) ... ok
+test_later_qualifying_range_does_not_erase_prior_unknown (test_observation_acceptance.SequenceTests.test_later_qualifying_range_does_not_erase_prior_unknown) ... ok
+test_missing_collection_even_within_freshness_breaks_range (test_observation_acceptance.SequenceTests.test_missing_collection_even_within_freshness_breaks_range) ... ok
+test_per_camera_rollovers_do_not_equal_all_camera_qualification (test_observation_acceptance.SequenceTests.test_per_camera_rollovers_do_not_equal_all_camera_qualification) ... ok
+test_review_unknown_between_green_endpoints_cannot_qualify (test_observation_acceptance.SequenceTests.test_review_unknown_between_green_endpoints_cannot_qualify) ... ok
+test_same_ref_cannot_be_retimed_to_new_media (test_observation_acceptance.SequenceTests.test_same_ref_cannot_be_retimed_to_new_media) ... ok
+test_stale_future_malformed_unbound_and_late_receipts_break_range (test_observation_acceptance.SequenceTests.test_stale_future_malformed_unbound_and_late_receipts_break_range) ... ok
+test_two_different_old_segments_are_not_a_new_rollover (test_observation_acceptance.SequenceTests.test_two_different_old_segments_are_not_a_new_rollover) ... ok
+test_two_healthy_snapshots_cannot_replace_a_sequence (test_observation_acceptance.SequenceTests.test_two_healthy_snapshots_cannot_replace_a_sequence) ... ok
+test_identical_live_sources_do_not_replace_or_restart (test_observation_install.ExistingInstallationTests.test_identical_live_sources_do_not_replace_or_restart) ... ok
+test_new_task_configuration_isolated_and_bounded (test_observation_install.ExistingInstallationTests.test_new_task_configuration_isolated_and_bounded) ... ok
+test_receiver_patch_accepts_only_one_known_call (test_observation_install.ExistingInstallationTests.test_receiver_patch_accepts_only_one_known_call) ... ok
+test_sampler_is_in_sentry_scope_only_and_cannot_be_omitted (test_observation_install.ExistingInstallationTests.test_sampler_is_in_sentry_scope_only_and_cannot_be_omitted) ... ok
+test_sentry_sampler_replacement_is_hash_guarded_and_does_not_restart (test_observation_install.ExistingInstallationTests.test_sentry_sampler_replacement_is_hash_guarded_and_does_not_restart) ... ok
+test_actual_shell_rejects_other_commands_before_sudo (test_observation_install.WrapperBoundaryTests.test_actual_shell_rejects_other_commands_before_sudo) ... ok
+test_different_existing_relay_is_preserved (test_observation_install.WrapperBoundaryTests.test_different_existing_relay_is_preserved) ... ok
+test_inaccessible_gate_stops_staging_before_credentials (test_observation_install.WrapperBoundaryTests.test_inaccessible_gate_stops_staging_before_credentials) ... ok
+test_no_permission_widening_or_arbitrary_relay (test_observation_install.WrapperBoundaryTests.test_no_permission_widening_or_arbitrary_relay) ... ok
+test_public_ssh_gate_is_outside_private_runtime_ancestor (test_observation_install.WrapperBoundaryTests.test_public_ssh_gate_is_outside_private_runtime_ancestor) ... ok
+test_guard_on_existing_two_minute_cadence_is_observed (test_observation_trial.GuardCadenceTests.test_guard_on_existing_two_minute_cadence_is_observed) ... ok
+test_longer_polling_never_extends_absolute_cleanup_reserve (test_observation_trial.GuardCadenceTests.test_longer_polling_never_extends_absolute_cleanup_reserve) ... ok
+test_real_synthetic_raw_mkv_with_delayed_keyframe_decodes_read_only (test_active_video.ActiveVideoTests.test_real_synthetic_raw_mkv_with_delayed_keyframe_decodes_read_only) ... ok
+test_successful_exit_without_decoded_frames_is_unknown (test_active_video.ActiveVideoTests.test_successful_exit_without_decoded_frames_is_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 1.106s
+
+OK
