@@ -83,3 +83,19 @@ expiry/preservation verification and a separate redacted Desktop handoff.
   zero-frame behavior; the paired genuine host probes demonstrate that difference.
 
 - During the trial Addam reports camera4 appears down/not used this setup, pending his confirmation; treat it as operator-reported down. Preserve the configured/expected four-camera inventory and automated unknown/PENDING independently. No camera change, manual checklist edit, inventory exclusion or production state change is authorized by this note.
+
+- Normal timer cadence is 120s. The running coordinator's 80s nominal polling
+  sequence was shorter than a sweep. Only local coordinator PID105084 was paused
+  12:46:38.466863Z–12:47:08.467079Z, then resumed, to allow the existing guard to
+  observe the latest negative report. Reporting was already idle; host cleanup and
+  the immutable deadline were never paused/changed. No new collection or retry was
+  introduced. The future runner now permits 150s nominal polling while retaining
+  the same cleanup reserve; two focused timing regressions pass.
+- Seventeen real reports5493–5509 were accepted. Camera1/2/3 post-rollover samples
+  passed; camera4's affected segment remained unknown in the installed collector.
+  The final pre-pause report also has a missing sample for freshly rolled camera2;
+  guard correctly reflects 1=PASS,2=PENDING,3=PASS,4=PENDING. All-camera positive
+  rollover proof is incomplete; continue reporting-expiry/resumption independently.
+- Reporting is paused until at least12:48:30.981581Z (190s after the final observed_at).
+  Recorder and existing monitoring continue. One resumed collection remains within
+  the same claim; no second observation window is authorized.

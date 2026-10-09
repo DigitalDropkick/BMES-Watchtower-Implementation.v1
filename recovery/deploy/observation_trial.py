@@ -69,11 +69,13 @@ def collection(number,before,claim):
  return v,after
 
 def wait_checks(label,expected,before,claim):
- for n in range(16):
+ # Installed guard timer runs every 120 seconds. Allow that cadence plus its
+ # ordinary sweep time; every wait still enforces the original cleanup reserve.
+ for n in range(31):
   v=checked(label+'-%02d'%n,before)
   if camera_status(v)==expected:return v
   wait_until(time.time()+5,claim)
- raise RuntimeError('guard checklist did not match within 80s')
+ raise RuntimeError('guard checklist did not match within bounded polling sequence')
 
 def run():
  before,claim=start();rows=[];first_refs=None;rollovers=set()
