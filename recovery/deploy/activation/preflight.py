@@ -1,0 +1,102 @@
+"""Read-only full activation-plan rehearsal, also mandatory before live claim."""
+import hashlib
+import json
+from pathlib import Path
+import uuid
+from . import context as ctx
+from .context import remote
+from .configuration import configs
+
+
+def collector_policy(root):
+    from recovery.recording_evidence import inventory, disk, canonical
+    from recovery.normal_collector import static_inventory
+    root=Path(root);recorder=Path('/home/bmess-ii/agentdvr')
+    cameras,port=inventory(recorder)
+    obj=json.loads((recorder/'Media/XML/objects.json').read_bytes())
+    if (port!=8090 or [c['id'] for c in cameras]!=[1,2,3,4]
+            or [c['record_mode'] for c in cameras]!=[2,2,2,6]
+            or not all(c['active'] and c['segment_seconds']==900 for c in cameras)
+            or not all(c['recorder']['buffer']==0 for c in obj['cameras'])):
+        raise ValueError('current recording policy differs; no setting change permitted')
+    disks={c['media']:disk(c['media'])['identity'] for c in cameras}
+    p=json.loads((root/'recovery/config/collector-disabled.json').read_bytes())
+    p.update(json.loads((root/'maintenance/owner-policy.json').read_bytes()))
+    p.update(mode='observe',policy_status='APPROVED',measurement_version=3,
+             inventory_version='sentry-constant4-'+root.name[:12],
+             static_inventory_digest=hashlib.sha256(canonical(static_inventory(cameras)).encode()).hexdigest(),
+             disk_identity_digest=hashlib.sha256(canonical(disks).encode()).hexdigest(),disks=disks,
+             baseline_source='existing_recorder_configuration',
+             report_secret_file=str(root/'maintenance/credentials/report.secret'))
+    return p
+
+
+ROLE_CHECK=r'''
+import pathlib,hashlib,json,sys,sqlite3,pwd,subprocess
+r=pathlib.Path(ROOT);m=r/'maintenance';sys.path.insert(0,ROOT)
+from recovery.owner_maintenance import authorization,authority
+p=json.loads((m/'owner-policy.json').read_bytes());auth=authorization(p)
+manifest=json.loads((r/'RELEASE.json').read_bytes())
+assert manifest['commit']==COMMIT and manifest['mode']=='disabled'
+assert all(hashlib.sha256((r/n).read_bytes()).hexdigest()==h for n,h in manifest['files'].items())
+assert all((r/n).is_file() for n in ['DISABLED','pilot-state/DISABLED','pilot-state/PAUSE_REPAIRS','worker-state/DISABLED','worker-state/PAUSE_REPAIRS','diagnostic-state/DISABLED','maintenance/OBSERVATION_DISABLED'])
+assert p['mode']=='disabled' and p['policy_status']=='PROPOSED'
+assert not any((m/n).exists() for n in ['OWNER-ACTIVATION.json','LIVE-APPROVAL.json','MAINTENANCE.json','ACCESS.json','FAULT.json','CLOSED.json','REVOKED','DEPLOYED.json','ssh','credentials'])
+assert not any((r/n).exists() for n in ['pilot-state/recovery.sqlite3','worker-state/worker.sqlite3','diagnostic-state/diagnostics.sqlite3','invocation-state/INVOCATION.json'])
+# All inert wrapper and finite scheduler files were installed/rehearsed already.
+staged=json.loads((m/'DISABLED-INSTALLATION.json').read_bytes())
+assert staged['role']==ROLE
+assert all(hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h for n,h in staged['files'].items())
+if ROLE=='watchtower':
+ for job in ['source','sweep','diagnose','dispatch','verify','notify']:
+  name='bmes-rp-'+COMMIT[:12]+'@'+job+'.timer'
+  v=subprocess.run(['systemctl','is-active','--quiet',name],capture_output=True)
+  assert v.returncode!=0, 'pilot scheduler already active'
+if ROLE=='watchtower':
+ with sqlite3.connect('file:/opt/ddk-watchtower/data/watchtower.db?mode=ro',uri=True,timeout=2) as db:
+  db.execute('PRAGMA query_only=ON');authority(db,auth)
+ assert pathlib.Path('/etc/ddk-watchtower/telegram_chat_id').read_text().strip()==auth['owner_id']
+ assert not pathlib.Path('/etc/ddk-watchtower/field-reporter-secrets/sentry-ser5').exists()
+print(json.dumps({'candidate_unchanged':True,'unconsumed':True,'disabled':True,
+ 'pilot_id':auth['pilot_id'],'cycle_id':auth['cycle_id'],'setup_changed_at':auth['setup_changed_at'],
+ 'authorization_sha256':p['owner_authorization_sha256']}))
+'''
+
+INVENTORY_CHECK=r'''
+import pathlib,sys,json,hashlib
+r=pathlib.Path(ROOT);sys.path.insert(0,ROOT)
+from recovery.deploy.activation.preflight import collector_policy
+from recovery.recording_evidence import canonical
+p=collector_policy(r)
+# Private disk mappings, paths and the existing session id stay host-local.
+normal={k:v for k,v in p.items() if k not in ['disks','report_secret_file','static_inventory_digest']}
+sessions=json.loads(pathlib.Path('/home/bmess-ii/.openclaw/agents/main/sessions/sessions.json').read_bytes())
+key='agent:main:subagent:bmes-recovery-diagnostics';session=sessions[key]
+print(json.dumps({'normal_policy':normal,'inventory_sha256':p['static_inventory_digest'],
+ 'disk_sha256':p['disk_identity_digest'],'session':{'session_key':key,'session_id':session['sessionId']},
+ 'collector_sha256':hashlib.sha256(canonical(p).encode()).hexdigest(),'settings_changed':False}))
+'''
+
+
+def prepare(*, transport=None):
+    transport=remote if transport is None else transport
+    from .steps import VALIDATE_WATCHTOWER
+    roles={role:transport(role,ROLE_CHECK) for role in ctx.ROOTS}
+    first=roles['watchtower']
+    if any(v!=first for v in roles.values()):raise ValueError('role authorization bindings differ')
+    inventory=transport('sentry',INVENTORY_CHECK)
+    normal=inventory['normal_policy'];root=ctx.ROOTS['watchtower']
+    normal.update(maintenance_window=root+'/maintenance/MAINTENANCE.json',disable_file=root+'/maintenance/OBSERVATION_DISABLED')
+    if (normal['deployment_id']!=first['pilot_id'] or normal['cycle_id']!=first['cycle_id']
+            or normal['owner_authorization_sha256']!=first['authorization_sha256']):
+        raise ValueError('inventory authorization binding differs')
+    # This is a schema rehearsal value, NOT an active expiry or reservation.
+    # Actual expiry is materialized once by activate() after separate approval.
+    allowance=str(uuid.uuid4())
+    values=configs(first['pilot_id'],2700.0,inventory['session'],allowance,first['setup_changed_at'])
+    checked=transport('watchtower','VALUES='+repr(values)+'\nNORMAL='+repr(normal)+'\n'+VALIDATE_WATCHTOWER)
+    if checked.get('valid') is not True:raise ValueError('actual configuration rehearsal failed')
+    return dict(normal=normal,session=inventory['session'],allowance=allowance,
+                setup_changed_at=first['setup_changed_at'],pilot_id=first['pilot_id'],
+                inventory_sha256=inventory['inventory_sha256'],disk_sha256=inventory['disk_sha256'],
+                central_sha256=checked['central_sha256'],roles=roles)

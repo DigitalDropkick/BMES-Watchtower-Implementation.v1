@@ -28,7 +28,7 @@ def main():
     names = [name for name in names if not name.startswith(("recovery/tests/", "recovery/demo/"))]
     if args.target == "repair-pilot":
         names = [name for name in names if
-                 name.startswith("recovery/config/") or
+                 name.startswith("recovery/config/") or name.startswith("recovery/deploy/activation/") or
                  (name.startswith("recovery/") and name.count("/") == 1 and
                   name.endswith((".py", ".mjs")) and name != "recovery/connection_test.py") or
                  name == "bridge/vendor/blue_field_evidence.py" or
