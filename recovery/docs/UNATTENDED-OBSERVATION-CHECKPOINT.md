@@ -41,3 +41,19 @@ remain disabled. Desktop source documents are user-edited and must not be overwr
   expiry or stop marker. External timeout 90s+2s remains; no CPUQuota claim.
 - New window ID reserved in source preparation: sentry-observation-20261009-0356.
   Not yet durably claimed or activated. Host staging/imports and backup next.
+
+- 04:11Z: 223 recovery tests pass, including 25 focused lifecycle/receiver cases
+  (inherited receiver cases included). An orphan-child regression initially failed;
+  the collector now detects a exited parent with still-open pipes and kills only
+  its dedicated subprocess group. Corrected full suite passed.
+- Source commit 6602bb1d948aebf8afbd2aac2adad95c9f80570e installed as a narrow
+  four-module overlay plus one receiver call-site change. Both actual service
+  accounts passed off-path imports. Host-local root-only backups and Watchtower
+  SQLite backup API copy retained under /var/backups/sentry-observation-20261009-0356.
+  Only receiver and bridge refreshed; existing monitoring timer stays active.
+  New observation configs and markers remain disabled, no credentials or claim yet.
+  Prior root WINDOW/SHUTDOWN/CLOSED records are unchanged.
+- Next: invoke the single finite trial using
+  `python3 -B -m recovery.deploy.observation_trial`. This consumes the one durable
+  window claim; never rerun it. Both host cleanup services must arm before issuing
+  credentials. Real acceptance will be recorded separately from tests.
