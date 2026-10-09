@@ -1,47 +1,51 @@
-# Replacement maintenance driver checkpoint
+# Replacement maintenance driver checkpoint — complete
 
-October 9, 2026. Preparation and DISABLED installation only. No replacement live
-window is authorized by this task. The closed b1 attempt and its Camera4 Constant6
-change remain intact. Single-owner maintenance eligibility remains the approved
-approach; no second confirmer is required for that bounded exception.
+October 9, 2026. Final installed source `03c7fa1a4a63c971fa7cba494545481d02bcdf08`.
+Worktree `/home/astro/Projects/bmes-observation-demo-20261008`;
+branch `prepare/sentry-replacement-driver-20261009`.
+Implementation parent `f4cdc6cb37086f0607071a1df98861dbc4135c0a`;
+closed-attempt handoff `ed7a267f9dd9c839dfd9a2a3801bf37b528aff5e`.
 
-Worktree: `/home/astro/Projects/bmes-observation-demo-20261008`.
-Branch: `prepare/sentry-replacement-driver-20261009`.
-Parent: `ed7a267f9dd9c839dfd9a2a3801bf37b528aff5e`.
+**Complete: tracked replacement driver, actual-policy rehearsal, local regressions,
+all-three-role disabled installation, account imports and preservation review.**
+Read `REPLACEMENT-ACTIVATION-REVIEW.md` for the self-contained result and next scope.
 
-Implemented tracked `recovery/deploy/activation/` driver, with a read-only `rehearse`
-command and a separately gated `activate` command. The same full plan validator is
-called before a clock/claim and before the first configuration write. It uses the
-installed `runtime_source` schema, replaces the closed lifecycle rather than merging
-it, validates the real controller Policy plus correlated worker/diagnostic/route
-settings, and checks source/owner/cycle/disabled/unconsumed state. Camera4 mutation
-and all old one-shot helpers are absent. Fixed wrappers use correct GNU env ordering.
+Prepared final pilot `21ed3808-e52d-4f31-8348-1a46516e45b6`; authorization
+`5f275cd2-c084-448c-8ef0-d40ef524f683`. No live approval, clock, expiry, credentials,
+allowance consumption or incident exists. Single-owner maintenance remains intended;
+no second approver is required for that exception. All new controls remain disabled.
 
-Verified locally: 326 recovery Python tests; 13 fake-gateway Node tests. These include
-15 new driver regressions and the prior six normal-policy regressions. Exact writer
-success, schema drift with zero writes, preclock rejection, cross-role correlation,
-unknown baseline, fixed wrappers, cleanup on failure and a simulated full driver
-flow are covered. Synthetic execution is not live repair proof.
+The exact packaged read-only driver rehearsal passed against installed policy SHA256
+`00e7ed3abe2f5c3fb8309d9c7cccc254accf87c5d82be9a5fd7d841ebb6cae64`.
+329 Python tests and13 fake-gateway Node tests passed. All60 source hashes and38 Python
+module imports passed on each actual runtime account. Disabled controller, collector,
+report, diagnostic and action entrypoints made no candidate state changes.
 
-Read-only policy rehearsal on Watchtower UID999 passed against actual central policy
-SHA256 `5beb70caf343f654d52faadd2910f143807b16edbaca8b261797af4b4c92b392`.
-No file writes or clock. Current host preservation matched the closed attempt.
+The initial f4 disabled rehearsal caught a legacy JSON session-store assumption. The
+corrected preflight reads the installed per-agent SQLite identity only; the existing
+restricted session is unchanged. f4 preparation is revoked, never activated. Preserve
+that root/receipt as well as every closed b1 file. The final installation's normal
+policy/source wiring is disabled; receiver and bridge are healthy. Recording checks
+remain PENDING. No source/app/recorder drift or change to Camera4 occurred.
 
-Next: package committed source, rehearse all three installations locally, perform
-additive disabled host staging with backups, record a new prepared pilot identity,
-verify imports and disabled behavior under actual accounts, wire the disabled source,
-run the full installed read-only rehearsal, and export the reviewed result.
+Final roots (each suffixed with the full final source commit):
+- `/opt/ddk-watchtower/repair-candidates/` — ddk-watchtower UID999/GID988.
+- `/home/bmess-ii/repair-candidates/` — bmess-ii UID1000/GID1000.
+- `/home/ddropkick/repair-candidates/` — ddropkick UID1001/GID1001.
 
-Private artifacts: `.local/replacement-prep-20261009/`; never export wholesale.
-Do not run `activate`, issue access, clear stop markers, collect recordings, stop a
-camera, call a model, send a notification, or start a scheduler during this task.
+Sentry remains SETUP cycle `4527399c-cf39-4aed-ab6a-6956b4dc573f`, timestamp
+`2026-10-07T00:26:18Z`, confirmations0/2, report count32. Recorder PID1767 and Telegram
+bot PID1147226 persist. Camera4 Constant6 and Camera1 Manual2 remain unchanged. The
+closed attempt, old reports/ledgers, consumed budgets, human rows, access and Tailscale
+grant are preserved. Nothing was pushed or merged.
 
-Installed rehearsal checkpoint: f4cdc6cb37086f0607071a1df98861dbc4135c0a
-was staged disabled with pilot 978b7f03-1f83-4522-ac68-b74d41591de4. Its read-only
-rehearsal found that the installed gateway stores session identity in its per-agent
-SQLite database, not legacy sessions.json. No activation/credentials occurred. The
-SQLite correction reads only the existing exact session identity and validates its
-window; it matches the prior approved session without reading conversations. This
-candidate will remain disabled/revoked as preparation evidence. The final corrected
-commit and fresh prepared identity will be recorded after the repeated disabled
-installation and full actual-policy rehearsal. No maintenance clock has started.
+Private evidence: `.local/replacement-prep-20261009/` and
+`.local/replacement-final-20261009/`. Do not export those wholesale.
+Retainable redacted export: `/home/astro/Desktop/BMES-Replacement-Activation-Review-20261009/`
+and the corresponding `.zip`. Its manifest records exact final documentation commit.
+
+Next safe task: read the review, inspect clean Git state and run `rehearse` with a new
+private artifact directory using the exact command in the review. Do not run `activate`
+or reuse any old `run_pilot_once.py`/private attempt helper. Owner review, replacement
+live-window authorization and fresh recording-restoration readiness are still required.
+Do not repeat the Camera4 change or ask for a second maintenance approver.

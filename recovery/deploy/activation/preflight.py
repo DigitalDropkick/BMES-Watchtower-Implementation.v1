@@ -49,6 +49,19 @@ def existing_session(store=Path('/home/bmess-ii/.openclaw/agents/main/agent/open
     return {'session_key':key,'session_id':row[0]}
 
 
+def unused_state(root):
+    """Reject every prior ledger, including lowercase invocation.json.
+
+    A prepared state directory contains only its two stop markers. Do not guess
+    ledger filenames or treat an unrecognized future ledger as a fresh budget.
+    """
+    for name in ['pilot-state','worker-state','diagnostic-state','invocation-state','maintenance/runtime']:
+        directory=Path(root)/name
+        if not directory.is_dir() or directory.is_symlink():raise ValueError('missing/unsafe state directory')
+        if any(p.name not in {'DISABLED','PAUSE_REPAIRS'} or not p.is_file() or p.is_symlink()
+               for p in directory.iterdir()):raise ValueError('candidate state is not unused')
+
+
 ROLE_CHECK=r'''
 import pathlib,hashlib,json,sys,sqlite3,pwd,subprocess
 r=pathlib.Path(ROOT);m=r/'maintenance';sys.path.insert(0,ROOT)
@@ -60,7 +73,8 @@ assert all(hashlib.sha256((r/n).read_bytes()).hexdigest()==h for n,h in manifest
 assert all((r/n).is_file() for n in ['DISABLED','pilot-state/DISABLED','pilot-state/PAUSE_REPAIRS','worker-state/DISABLED','worker-state/PAUSE_REPAIRS','diagnostic-state/DISABLED','maintenance/OBSERVATION_DISABLED'])
 assert p['mode']=='disabled' and p['policy_status']=='PROPOSED'
 assert not any((m/n).exists() for n in ['OWNER-ACTIVATION.json','LIVE-APPROVAL.json','MAINTENANCE.json','ACCESS.json','FAULT.json','CLOSED.json','REVOKED','DEPLOYED.json','ssh','credentials'])
-assert not any((r/n).exists() for n in ['pilot-state/recovery.sqlite3','worker-state/worker.sqlite3','diagnostic-state/diagnostics.sqlite3','invocation-state/INVOCATION.json'])
+from recovery.deploy.activation.preflight import unused_state
+unused_state(r)
 # All inert wrapper and finite scheduler files were installed/rehearsed already.
 staged=json.loads((m/'DISABLED-INSTALLATION.json').read_bytes())
 assert staged['role']==ROLE

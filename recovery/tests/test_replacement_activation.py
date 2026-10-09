@@ -240,3 +240,20 @@ class ReplacementActivationTests(unittest.TestCase):
         self.assertNotIn('disks',result['normal_policy'])
         self.assertNotIn('report_secret_file',result['normal_policy'])
         self.assertFalse(result['settings_changed'])
+
+    def test_unused_state_rejects_real_lowercase_invocation_reservation(self):
+        root=Path(self.tmp.name)
+        for name in ['pilot-state','worker-state','diagnostic-state','invocation-state','maintenance/runtime']:
+            d=root/name;d.mkdir(parents=True);(d/'DISABLED').touch();(d/'PAUSE_REPAIRS').touch()
+        preflight.unused_state(root)
+        record=root/'invocation-state/invocation.json';record.write_text('{"outcome":"unknown"}')
+        with self.assertRaises(ValueError):preflight.unused_state(root)
+        self.assertEqual(record.read_text(),'{"outcome":"unknown"}')
+
+    def test_unused_state_rejects_unrecognized_ledger_without_resetting_it(self):
+        root=Path(self.tmp.name)
+        for name in ['pilot-state','worker-state','diagnostic-state','invocation-state','maintenance/runtime']:
+            d=root/name;d.mkdir(parents=True)
+        record=root/'worker-state/future-budget.db';record.write_bytes(b'retained')
+        with self.assertRaises(ValueError):preflight.unused_state(root)
+        self.assertEqual(record.read_bytes(),b'retained')
