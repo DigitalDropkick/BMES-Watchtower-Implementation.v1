@@ -36,7 +36,7 @@ Next: focused/full regression checks, fresh resource/clock and preservation audi
 actual-account disabled staging/import checks, one finite trial, closure/revocation,
 expiry/preservation verification and a separate redacted Desktop handoff.
 
-- 12:25Z preparation: 231 recovery tests PASS (10.768s); the four prior review
+- Preparation completed before 12:24Z: 231 recovery tests PASS (10.768s); the four prior review
   areas have 17 focused PASS cases; lifecycle/wrapper suite had 32 PASS before the
   final manifest-isolation regression. The initial module-form test invocation
   failed because the test directory was not on PYTHONPATH; discovery and the
@@ -50,3 +50,14 @@ expiry/preservation verification and a separate redacted Desktop handoff.
   installer accepts the already-patched receiver and skips identical source writes
   and service restarts. Missing rollover proof remains PARTIAL while independent
   expiry/resumption checks continue within the same fixed allowance.
+
+- 12:24Z: disabled staging and imports passed under bmess-ii and ddk-watchtower
+  (both receiver and bridge use the latter). The SSH account astro reached the new
+  public wrapper rejection gate with exit126; private relay access passed. Fresh
+  root-only backups, including a SQLite backup-API audit copy, are on both hosts at
+  `/var/backups/sentry-observation-20261009-1218`. Installed shared source is identical:
+  no existing files replaced and no existing service restarted. New disabled policy,
+  wrapper and audit directories are installed. Source preparation f4086e4.
+- Next: one immutable trial claim. Both independent cleanup services will arm before
+  fresh reporting credentials. Authenticated SSH/forced-command/sudo/relay must return
+  disabled=true before enabling observation. Do not rerun the trial after consumption.
