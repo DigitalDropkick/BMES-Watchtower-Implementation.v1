@@ -9,12 +9,12 @@
       "seconds": 12.347
     },
     {
-      "command": "python3 -m unittest recovery.tests.test_repair_readiness -q",
+      "command": "python3 -m unittest discover -s recovery/tests -p test_repair_readiness.py -q",
       "tests": 26,
       "result": "PASS"
     },
     {
-      "command": "python3 -m unittest recovery.tests.test_repair_stage -q",
+      "command": "python3 -m unittest discover -s recovery/tests -p test_repair_stage.py -q",
       "tests": 10,
       "result": "PASS"
     },
@@ -41,7 +41,7 @@
       "deployment": "dry-run only"
     },
     {
-      "command": "git diff --check",
+      "command": "git diff --check 96e9d2a919c47868cce20c60dc64895f0645bb0c",
       "result": "PASS"
     },
     {

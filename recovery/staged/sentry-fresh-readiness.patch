@@ -2,12 +2,12 @@
 +++ b/blue_readiness.py
 @@ -610,6 +610,9 @@
      )
- 
+
      missing = []
 +    if system == 'sentry-ser5':
 +        from sentry_readiness_gate import missing as fresh_missing
 +        missing.extend(fresh_missing(conn, system))
- 
+
      if not cycle:
          return False, [
 @@ -823,6 +826,10 @@
@@ -18,6 +18,6 @@
 +    if system == 'sentry-ser5':
 +        from sentry_readiness_gate import missing as fresh_missing
 +        result["missing"].extend(fresh_missing(conn, system))
- 
+
      result["ready"] = (
          len(result["missing"]) == 0
