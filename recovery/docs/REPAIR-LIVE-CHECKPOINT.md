@@ -1,8 +1,8 @@
 > Current resume pointer — October 9, 2026: the replacement driver and disabled
 > installation review are complete. Read `REPLACEMENT-ACTIVATION-REVIEW.md` and
 > `REPLACEMENT-DRIVER-CHECKPOINT.md` before using the historical material below.
-> Final installed candidate: `03c7fa1a4a63c971fa7cba494545481d02bcdf08`;
-> unused pilot: `21ed3808-e52d-4f31-8348-1a46516e45b6`. No replacement clock is active.
+> Final installed candidate: `737379ca322a9d3fcffa55561e12140c81984b31`;
+> unused pilot: `61034f49-7ccf-4f14-8303-23ce82a8611a`. No replacement clock is active.
 > Camera4 is already Constant; do not change it again. Single-owner maintenance
 > remains intended. Owner review and separate live-window/readiness confirmation
 > are required before activation. The old b1 attempt remains CLOSED.
