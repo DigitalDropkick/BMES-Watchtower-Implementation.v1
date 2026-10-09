@@ -1,0 +1,63 @@
+{
+  "scope": "LOCAL SYNTHETIC tests and read-only live inspection; no new live recording or repair proof",
+  "parent_commit": "96e9d2a919c47868cce20c60dc64895f0645bb0c",
+  "checks": [
+    {
+      "command": "python3 -m unittest discover -s recovery/tests -q",
+      "tests": 290,
+      "result": "PASS",
+      "seconds": 12.347
+    },
+    {
+      "command": "python3 -m unittest recovery.tests.test_repair_readiness -q",
+      "tests": 26,
+      "result": "PASS"
+    },
+    {
+      "command": "python3 -m unittest recovery.tests.test_repair_stage -q",
+      "tests": 10,
+      "result": "PASS"
+    },
+    {
+      "command": "node --test recovery/tests/openclaw_gateway.test.mjs",
+      "tests": 13,
+      "result": "PASS",
+      "model_calls": 0
+    },
+    {
+      "command": "npm test",
+      "tests": 27,
+      "result": "PASS"
+    },
+    {
+      "command": "npm run test:bridge",
+      "python_tests": 15,
+      "js_to_python_http_integration": "PASS",
+      "result": "PASS"
+    },
+    {
+      "command": "npm run build",
+      "result": "PASS",
+      "deployment": "dry-run only"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "check": "Fresh readiness patch dry-run against read-only copy of actual installed source, fuzz=0",
+      "installed_source_sha256": "fa27d5c233d2bf6320c0678dbb164a1cf8e4b23ff31ec27466654f4468ec5f07",
+      "result": "PASS"
+    }
+  ],
+  "resource_results": "REPAIR-READINESS-RESOURCE-RESULTS.json",
+  "preservation_results": "REPAIR-READINESS-PRESERVATION.json",
+  "installed_hashes": "REPAIR-READINESS-INSTALLED-HASHES.json",
+  "package_rehearsal": "Pending clean source commit and archive; recorded separately in CANDIDATE-MANIFEST.json",
+  "limitations": [
+    "API stop/start and resulting recording not invoked or demonstrated",
+    "No new authenticated production reporting, model invocation or notification",
+    "New runtime account imports and real resource-capped Sentry baseline remain future installation preflight",
+    "Physical scene and deployment confirmations remain human steps"
+  ]
+}

@@ -98,3 +98,11 @@ test('expired request makes no gateway call', async () => {
   await assert.rejects(investigate(c, envelope, () => {}, () => 1060));
   assert.equal(c.calls.length, 0);
 });
+
+test('new pinned candidate uses its own diagnostic stops and refuses a guessed path', () => {
+  const root = '/home/bmess-ii/repair-candidates/' + 'a'.repeat(40);
+  assert.equal(runtimeDisabled(root, p => p === root + '/DISABLED'), true);
+  assert.equal(runtimeDisabled(root, p => p === root + '/diagnostic-state/DISABLED'), true);
+  assert.equal(runtimeDisabled(root, p => p.includes('bmes-phase31')), false);
+  assert.throws(() => runtimeDisabled('/home/bmess-ii/repair-candidates/arbitrary', () => false));
+});

@@ -1,3 +1,8 @@
+> Historical preparation record. For the current October 9 candidate and accepted
+> observation milestone, use [REPAIR-ACTIVATION-BRIEF.md](REPAIR-ACTIVATION-BRIEF.md) and
+> [REPAIR-READINESS-CHECKPOINT.md](REPAIR-READINESS-CHECKPOINT.md). Old blockers and
+> paths below are historical; do not run an old pilot or replenish its allowance.
+
 # Sentry repair preparation checkpoint — October 7, 2026
 
 **LATEST EXECUTION:** read `OBSERVATION-INTEGRATION-CHECKPOINT.md` and

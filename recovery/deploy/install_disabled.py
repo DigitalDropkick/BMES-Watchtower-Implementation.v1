@@ -14,13 +14,8 @@ import pwd
 import tarfile
 
 
-def install(archive, expected, destination):
-    archive, destination = Path(archive), Path(destination)
-    home = Path(pwd.getpwuid(os.geteuid()).pw_dir).resolve()
-    if not destination.is_absolute() or destination.parent.resolve() != home or not destination.name.startswith("bmes-recovery-disabled-"):
-        raise ValueError("destination must be a new bmes-recovery-disabled-* directory directly in this account's home")
-    if destination.exists() or destination.is_symlink():
-        raise ValueError("destination already exists; never overwrite a release")
+def read_release(archive, expected):
+    archive = Path(archive)
     raw = archive.read_bytes()
     if len(raw) > 2_000_000 or hashlib.sha256(raw).hexdigest() != expected:
         raise ValueError("release checksum or size rejected")
@@ -46,6 +41,17 @@ def install(archive, expected, destination):
     modes = [config["mode"] for config in configs if "mode" in config]
     if not modes or any(mode != "disabled" for mode in modes):
         raise ValueError("enabled or missing release configuration")
+    return contents, manifest
+
+
+def install(archive, expected, destination):
+    archive, destination = Path(archive), Path(destination)
+    home = Path(pwd.getpwuid(os.geteuid()).pw_dir).resolve()
+    if not destination.is_absolute() or destination.parent.resolve() != home or not destination.name.startswith("bmes-recovery-disabled-"):
+        raise ValueError("destination must be a new bmes-recovery-disabled-* directory directly in this account's home")
+    if destination.exists() or destination.is_symlink():
+        raise ValueError("destination already exists; never overwrite a release")
+    contents, manifest = read_release(archive, expected)
     destination.mkdir(mode=0o700)
     for name, data in contents.items():
         target = destination / name

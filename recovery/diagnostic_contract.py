@@ -102,7 +102,8 @@ def validate_result(job, result):
                        {"recording_fault", "evidence_gap", "no_fault_observed", "inconclusive"})
     if result["classification"] not in classifications:
         raise ValueError("invalid classification")
-    if result["proposed_action"] not in {None, "restart_recorder", "start_camera1_recording"}:
+    permitted = {None, "start_camera1_recording"} if job.get('fault') == 'manual_recording_stopped' else {None, "restart_recorder", "start_camera1_recording"}
+    if result["proposed_action"] not in permitted:
         raise ValueError("invalid proposed action")
     if job.get("kind") == "connection_test" and result["proposed_action"] is not None:
         raise ValueError("connection test cannot propose repairs")
@@ -123,10 +124,12 @@ def prompt(job):
                 "send messages, propose repairs, or assert recording health or recovery. "
                 "Return exactly this JSON object, preserving every identifier and evidence "
                 "reference. No prose or extra fields.\n" + canonical(example))
+    advice = ("You may propose start_camera1_recording or null only. " if job.get('fault') == 'manual_recording_stopped'
+              else "You may propose restart_recorder or start_camera1_recording only as advice for deterministic policy review. ")
     return ("Investigate this Sentry recording incident using only the supplied receiver summary. "
             "Do not modify anything, send messages, request more permissions, or run staff commands. "
             "The caller enforces a snapshot-only turn. Missing evidence is not a recording failure. "
-            "You may propose restart_recorder or start_camera1_recording only as advice for deterministic policy review. "
+            + advice +
             "You cannot verify recovery. Return exactly one JSON object matching this example, "
             "with classification recording_fault, evidence_gap, no_fault_observed, or inconclusive. "
             "No prose, shell commands, extra fields, or paths.\n"

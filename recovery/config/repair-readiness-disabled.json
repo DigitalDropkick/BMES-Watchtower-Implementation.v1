@@ -1,0 +1,40 @@
+{
+  "mode": "disabled",
+  "policy_status": "PROPOSED",
+  "activation_approved": false,
+  "system": "sentry-ser5",
+  "camera_ids": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "reuse_prior_windows": false,
+  "proposed": {
+    "kind": "repair-readiness-v1",
+    "maintenance_seconds": 2700,
+    "fault_no_later_than_seconds": 600,
+    "cleanup_reserve_seconds": 300,
+    "resolution_seconds": 1800,
+    "manual_takeover_seconds": 300,
+    "action": "start_camera1_recording",
+    "fault": "manual_recording_stopped",
+    "max_actions": 1,
+    "model_invocations": 1,
+    "diagnostic_seconds": 60,
+    "action_seconds": 15,
+    "report_fresh_seconds": 180,
+    "media_age_seconds": 1200,
+    "growth_seconds": 35,
+    "minimum_qualifying_growth_seconds": 30,
+    "delay_after_collection_seconds": 30,
+    "clock_uncertainty_seconds": 2,
+    "owner_route": "existing_watchtower_addam_dm",
+    "retain_correlated_routing_after_observation_disable": true
+  },
+  "allowed_actions": [],
+  "primary_routes": [],
+  "escalation_routes": [],
+  "diagnostics_enabled": false,
+  "repairs_paused": true
+}

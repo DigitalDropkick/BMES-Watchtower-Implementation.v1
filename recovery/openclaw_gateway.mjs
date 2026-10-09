@@ -15,7 +15,8 @@ export function assertToolFree(inventory, job, agentId) {
 }
 
 export function runtimeDisabled(releaseRoot, exists = fs.existsSync) {
-  const state = new Map([
+  const state = /^\/home\/bmess-ii\/repair-candidates\/[0-9a-f]{40}$/.test(releaseRoot)
+    ? 'diagnostic-state' : new Map([
     ['/home/bmess-ii/bmes-recovery-diagnostic', 'state'],
     ['/home/bmess-ii/bmes-phase3', 'diagnostic-state'],
     ['/home/bmess-ii/bmes-phase31', 'diagnostic-state'],

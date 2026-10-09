@@ -1,0 +1,37 @@
+{
+  "sentry": {
+    "at": "2026-10-09T17:19:54.182424+00:00",
+    "checks": {
+      "installed_hashes": true,
+      "old_root_files": true,
+      "previous_window_hashes": true,
+      "admin_authorized_keys_hash": true,
+      "old_markers": true,
+      "closure": true,
+      "recorder_pid": true,
+      "recording_config_hashes": true,
+      "known_hosts_hash": true,
+      "disabled_revoked": true,
+      "all_installed_source_owners_modes": true
+    },
+    "all_consumed_window_files_unchanged": true
+  },
+  "watchtower": {
+    "at": "2026-10-09T17:19:58.628506+00:00",
+    "checks": {
+      "installed_hashes": true,
+      "old_root_files": true,
+      "previous_window_hashes": true,
+      "admin_authorized_keys_hash": true,
+      "old_markers": true,
+      "closure": true,
+      "state": true,
+      "cycle": true,
+      "sentry_reports": true,
+      "audit_tables": true,
+      "disabled_revoked": true,
+      "all_installed_source_owners_modes": true
+    },
+    "all_consumed_window_files_unchanged": true
+  }
+}

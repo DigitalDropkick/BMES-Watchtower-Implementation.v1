@@ -81,6 +81,9 @@ def execute(request, config, state, runner=subprocess.run, clock=time.time, api=
                     or not math.isfinite(config["allowance_expires_at"])
                     or not now < min(request["expires"], request["deadline"]) <= config["allowance_expires_at"]):
                 return answer
+        if config.get('controlled_pilot'):
+            from recovery.pilot_safety import action_allowed
+            if not action_allowed(config, request, clock()): return answer
         digest = hashlib.sha256(json.dumps(request, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         state.mkdir(mode=0o700, parents=True, exist_ok=True)
         fd = os.open(state / "worker.sqlite3", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
@@ -126,6 +129,7 @@ def execute(request, config, state, runner=subprocess.run, clock=time.time, api=
                         outcome = "failed"
                         answer["reason"] = "fault_no_longer_confirmed"
                     elif ((state / "DISABLED").exists() or RELEASE_DISABLED.exists() or (state / "PAUSE_REPAIRS").exists()
+                          or (config.get('controlled_pilot') and not action_allowed(config, request, clock()))
                           or clock() + 7 >= min(request["expires"], request["deadline"], config["allowance_expires_at"])):
                         answer["reason"] = "cancelled_before_action"
                     else:

@@ -1,0 +1,32 @@
+{
+  "label": "SYNTHETIC LOCAL, not Sentry load or recovery proof",
+  "sampler": {
+    "elapsed_seconds": 42.6012694509991,
+    "cpu_max": "40000 100000",
+    "memory_max": 536870912,
+    "memory_peak_bytes": 36311040,
+    "child_cpu_seconds": 3.049537,
+    "frames_per_camera": [
+      50,
+      50,
+      50,
+      50
+    ],
+    "warnings_each": {
+      "timestamp": 0,
+      "truncated_container": 0,
+      "corrupt_video": 0,
+      "missing_parameter_set": 0,
+      "other": 0
+    }
+  },
+  "controller": {
+    "label": "SYNTHETIC LOCAL CGROUP: controller cases",
+    "tests": 122,
+    "passed": true,
+    "elapsed_seconds": 64.6126530860056,
+    "cpu_max": "10000 100000",
+    "memory_max": "134217728",
+    "memory_peak_bytes": 36290560
+  }
+}

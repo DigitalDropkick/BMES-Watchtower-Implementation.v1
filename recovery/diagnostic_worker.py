@@ -29,6 +29,10 @@ def execute(job, config, state, emit, transport=lines, clock=time.time):
         return "blocked"
     try:
         validate_job(job, config, clock())
+        if config.get('controlled_pilot'):
+            from recovery.pilot_safety import action_allowed
+            if config.get('one_shot') is not True or not action_allowed(config, job, clock()):
+                return 'blocked'
         digest = hashlib.sha256(canonical(job).encode()).hexdigest()
         state.mkdir(mode=0o700, parents=True, exist_ok=True)
         fd = os.open(state / "diagnostics.sqlite3", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)

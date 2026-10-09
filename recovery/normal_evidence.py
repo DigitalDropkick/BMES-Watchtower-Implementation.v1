@@ -35,6 +35,9 @@ def validate(payload, policy, now):
     if policy.get("observation_window"):
         from .observation_window import check
         check(policy, now=now)
+    if policy.get('maintenance_window'):
+        from .maintenance import check
+        check(policy, now=now)
     if not isinstance(payload, dict) or set(payload) != ROOT_FIELDS | {"cycle_id"}:
         raise ValueError("normal report schema")
     if (payload["measurement_version"] != 3 or type(payload["measurement_version"]) is not int

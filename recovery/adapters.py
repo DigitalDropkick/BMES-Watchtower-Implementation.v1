@@ -4,6 +4,7 @@ No conversational gateway is used as an unrestricted shell. The Sentry worker
 accepts a fixed action vocabulary over the existing authenticated SSH transport.
 """
 import datetime as dt
+import contextlib
 import hashlib
 import json
 import os
@@ -110,6 +111,11 @@ Full per-camera faults come from an independently approved field-report policy.
         if (not state or state[0] != p["deployment_state_changed_at"] or not cycle or cycle[0] != policy["cycle_id"]
                 or policy["deployment_id"] != p["deployment"]):
             return [self.event("binding:" + p["deployment"], "recorder", "evidence_binding_changed", now)]
+        if policy.get('maintenance_window'):
+            from .maintenance import check
+            try: check(policy, conn=db, deployed=True)
+            except (OSError, ValueError, KeyError, TypeError):
+                return [self.event('maintenance:' + p['deployment'], 'recorder', 'evidence_binding_changed', now)]
         rows = db.execute("SELECT payload_json FROM blue_field_reports WHERE system_id='sentry-ser5' ORDER BY id DESC LIMIT 2").fetchall()
         if not rows:
             return [self.event("missing:" + p["deployment"], "recorder", "evidence_missing", now)]
@@ -133,7 +139,7 @@ Full per-camera faults come from an independently approved field-report policy.
                             and ts(c["growth_started_at"]) >= ts(old["growth_observed_at"])
                             and ts(c["growth_started_at"])-ts(old["growth_observed_at"]) <= 120
                             and all(ts(v["growth_observed_at"])-ts(v["growth_started_at"]) >= 30 for v in [c, old])):
-                        fault = "manual_recording_stopped" if i == 1 and all(current[n] == "recording" for n in [2, 3, 4]) else "recording_stopped_unapproved"
+                        fault = "manual_recording_stopped" if i == 1 and all(current[n] == before[n] == "recording" for n in [2, 3, 4]) else "recording_stopped_unapproved"
                         events.append(self.event("stopped:" + str(observed) + ":" + str(i), "camera" + str(i), fault, ts(old["growth_started_at"])))
             return events
         except (ValueError, TypeError, KeyError, StopIteration):
@@ -148,6 +154,28 @@ This intentionally rejects today's legacy reports lacking those bindings.
 """
     def __init__(self, policy, clock=time.time):
         self.policy, self.clock = policy, clock
+
+    def progress(self, job):
+        """Fresh post-action byte growth before takeover; NOT playable recovery."""
+        if not self.policy.data.get('controlled_pilot'): return None
+        from .normal_evidence import validate, ts
+        try:
+            expected=json.loads(Path(self.policy['evidence_policy']).read_bytes())
+            now=self.clock()
+            with contextlib.closing(readonly(self.policy['source_database'])) as db:
+                from .maintenance import check
+                check(expected, conn=db, now=now, deployed=True)
+                row=db.execute("SELECT payload_json,received_at FROM blue_field_current WHERE system_id='sentry-ser5'").fetchone()
+                payload=json.loads(row[0]); digest=validate(payload,expected,now)
+                c=next(c for c in payload['cameras'] if c['id']==1)
+                if (not ts_order(job['basis'],payload['observed_at'],row[1],now)
+                        or payload['deployment_id'] != job['deployment'] or c['growth_bytes'] is None
+                        or c['growth_bytes'] <= 0 or c['growing'] is not True or c['recording_now'] is not True
+                        or ts(c['growth_started_at']) <= job['basis']+2
+                        or ts(c['growth_observed_at'])-ts(c['growth_started_at']) < 30): return None
+                return dict(kind='camera1_growth',system=job['system'],deployment=job['deployment'],
+                            independent=True,basis=job['basis'],observed_at=ts(payload['observed_at']),digest=digest)
+        except (OSError,ValueError,KeyError,TypeError,sqlite3.Error): return None
 
     def verify(self, job, *, diagnostic=False):
         if self.policy["mode"] == "disabled":
@@ -164,9 +192,16 @@ This intentionally rejects today's legacy reports lacking those bindings.
                 from .normal_evidence import assess, continuity, recovered, validate
                 try:
                     digest = validate(payload, expected, now)
+                    if expected.get('maintenance_window'):
+                        from .maintenance import check
+                        check(expected, conn=db, now=now, deployed=True)
                     if not diagnostic:
+                        if self.policy.data.get('controlled_pilot'):
+                            from .normal_evidence import ts
+                            if any(ts(c['growth_observed_at'])-ts(c['growth_started_at']) < 30 for c in payload['cameras']):
+                                return None
                         history = [json.loads(r[0]) for r in db.execute("SELECT payload_json FROM blue_field_reports WHERE system_id='sentry-ser5' ORDER BY id DESC LIMIT 128")]
-                        if now >= job["deadline"] or not continuity(history, expected, job["basis"], now):
+                        if now >= job["deadline"] or not continuity(history, expected, job.get("fault_started_at", job["basis"]), now):
                             return None
                     production = readonly(self.policy["production_state_database"])
                     try:
@@ -184,7 +219,7 @@ This intentionally rejects today's legacy reports lacking those bindings.
                     return {"system": job["system"], "deployment": job["deployment"], "independent": True,
                             "healthy": all(s == "recording" for s in assess(payload, expected, now).values()),
                             "observed_at": parsed(payload["observed_at"]).timestamp(), "digest": digest}
-                except (ValueError, KeyError, TypeError, sqlite3.Error):
+                except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
                     return None
             exception = self.policy.data.get("setup_diagnostic_exception")
             if exception is not None and (not diagnostic or expected.get("phase3_measurements") is not True
@@ -270,6 +305,10 @@ class SSHWorker:
                 raise ValueError("worker paths must be explicit Sentry user-local paths")
 
     def execute(self, job):
+        from .pilot_safety import action_allowed
+        if not action_allowed(self.policy.data, job, time.time()):
+            from .repair_receipt import RepairResult
+            return RepairResult('failed', not_dispatched=True)
         p = self.policy
         from .repair_receipt import ACTION, RepairResult, validate as validate_receipt
         structured = job.get("action") == ACTION
@@ -294,6 +333,12 @@ class SSHWorker:
                     "-o", "IdentitiesOnly=yes", "-o", "IdentityAgent=none", "-i",
                     "/opt/ddk-watchtower/bmes-repair-pilot/ssh/id_ed25519_repair", p["ssh_destination"],
                     "bmes-repair-pilot-action-v1"]
+        if p.data.get('controlled_pilot'):
+            root = p['controller_root']
+            if not re.fullmatch(r'/opt/ddk-watchtower/repair-candidates/[0-9a-f]{40}', root):
+                raise ValueError('new candidate root required')
+            argv[argv.index('-i')+1] = root+'/maintenance/ssh/id_ed25519_repair'
+            argv[1:1] = ['-F','/dev/null','-o','UserKnownHostsFile='+root+'/maintenance/ssh/known_hosts','-o','GlobalKnownHostsFile=/dev/null']
         remaining = min(15, job["expires"] - time.time())
         if remaining <= 0:
             return result("unknown")
@@ -394,6 +439,12 @@ class OpenClawDiagnostic:
             phase = "repair-pilot" if transport_kind == "repairpilot-forced-command" else "phase31" if transport_kind == "phase31-forced-command" else "phase3"
             argv[argv.index("-i") + 1] = f"/opt/ddk-watchtower/bmes-{phase}/ssh/id_ed25519_diagnostic"
             argv[-1] = f"bmes-{phase}-diagnostic-v1"
+            if p.data.get('controlled_pilot'):
+                root=p['controller_root']
+                if not re.fullmatch(r'/opt/ddk-watchtower/repair-candidates/[0-9a-f]{40}',root):
+                    raise ValueError('new candidate root required')
+                argv[argv.index('-i')+1]=root+'/maintenance/ssh/id_ed25519_diagnostic'
+                argv[1:1]=['-F','/dev/null','-o','UserKnownHostsFile='+root+'/maintenance/ssh/known_hosts','-o','GlobalKnownHostsFile=/dev/null']
             # Recheck the actual evidence gate at the last point before transport.
             current = self.snapshot()
             proof = IndependentVerifier(p).verify({"system": p["system"], "deployment": p["deployment"], "basis": time.time() - (180 if phase == "repair-pilot" else 60)}, diagnostic=True)
@@ -497,6 +548,9 @@ def run_job(engine, kind, adapter):
             else:
                 engine.complete(job, result)
         else:
+            if engine.policy.data.get('controlled_pilot'):
+                progress = adapter.progress(job)
+                if progress: engine.record_progress(job, progress)
             evidence = adapter.verify(job)
             if evidence:
                 engine.complete(job, "success", evidence)

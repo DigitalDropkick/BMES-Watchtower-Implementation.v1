@@ -107,6 +107,13 @@ class Policy:
             issued, expires = exception["issued_at"], exception["expires_at"]
             if not number(issued) or not number(expires) or issued < 0 or not 0 < expires - issued <= 3600:
                 raise ValueError("SETUP exception must expire within one hour")
+        if d.get('controlled_pilot'):
+            if (d['max_actions'] != 1 or d['resolution_seconds'] != 1800
+                    or d['default_action'] != 'start_camera1_recording'
+                    or d['allowed_actions'] != ['start_camera1_recording']
+                    or d['repairable_faults'] != ['manual_recording_stopped']
+                    or not number(d.get('maintenance_expires_at')) or not d.get('pilot_fault_file')):
+                raise ValueError('controlled pilot requires fixed scope and finite maintenance')
         if d["mode"] == "pilot":
             if d.get("default_action") == "start_camera1_recording":
                 allowance = d.get("worker_allowance_id")
@@ -328,6 +335,12 @@ class Engine:
             ident = old[0] if old else str(uuid.uuid4())
             if not old:
                 detected = event["detected_at"]
+                if self.policy.data.get('controlled_pilot'):
+                    from .pilot_safety import fault
+                    f = fault(self.policy.data, now)
+                    if now >= self.policy['maintenance_expires_at'] or detected < f['started_at']:
+                        raise ValueError('controlled fault timing mismatch')
+                    detected = f['started_at']
                 deadline = detected + self.policy["resolution_seconds"]
                 db.execute("INSERT INTO incidents(id,fingerprint,tenant,system,deployment,component,fault,"
                            "created,deadline,ack_due,policy,state,next_action,next_reminder) "
@@ -412,6 +425,11 @@ class Engine:
                 ident = row["id"]
                 if row["escalation"] and row["acknowledged"] is None and now >= row["ack_due"]:
                     self.notify(db, ident, now, "ack_overdue", True)
+                stop = self.controlled_stop(db, row, now)
+                if stop:
+                    self.escalate(db, row, now, stop)
+                    db.execute("UPDATE jobs SET state='expired',outcome='unknown' WHERE incident=? AND state IN ('queued','leased')", (ident,))
+                    continue
                 if self.clock_fault(db):
                     self.escalate(db, row, now, "clock_untrusted")
                     db.execute("UPDATE jobs SET state='expired',outcome='clock_untrusted' WHERE incident=? "
@@ -493,6 +511,8 @@ class Engine:
 
     def queue_job(self, db, row, now, kind, action, seconds, basis=None):
         ident = str(uuid.uuid4())
+        if self.policy.data.get('controlled_pilot') and kind in {'repair','diagnose'}:
+            seconds = min(seconds, row['created']+300-now, self.policy['maintenance_expires_at']-now)
         db.execute("INSERT INTO jobs(id,incident,kind,action,state,created,expires,basis) "
                    "VALUES (?,?,?,?,'queued',?,?,?)", (ident, row["id"], kind, action, now,
                         now + seconds if kind == "verify" and self.repairs_paused else min(row["deadline"], now + seconds), basis))
@@ -531,6 +551,8 @@ class Engine:
             incident = self.incident(db, row["incident"])
             self.audit(db, row["incident"], now, "job_claimed", {"job": row["id"], "kind": kind})
             result = dict(row)
+            if self.policy.data.get('controlled_pilot'):
+                result['fault_started_at'] = incident['created']
             result.update(token=token, started=now, state="leased", deadline=incident["deadline"],
                           system=incident["system"], deployment=incident["deployment"],
                           component=incident["component"], fault=incident["fault"], policy=self.policy.digest)
@@ -538,6 +560,36 @@ class Engine:
                 diagnostic = db.execute("SELECT run_id,session_key FROM diagnostics WHERE job=?", (row["id"],)).fetchone()
                 result.update(dict(diagnostic))
             return result
+
+    def controlled_stop(self, db, row, now):
+        if not self.policy.data.get('controlled_pilot'):
+            return None
+        if now >= self.policy['maintenance_expires_at']:
+            return 'maintenance_expired'
+        if (Path(self.policy['pilot_fault_file']).parent/'MANUAL_TAKEOVER').exists():
+            return 'manual_takeover'
+        if now >= row['created']+300 and not db.execute(
+                "SELECT 1 FROM audit WHERE incident=? AND event='camera1_growth_resumed' AND at<?",
+                (row['id'], row['created']+300)).fetchone():
+            return 'manual_takeover_due'
+        return None
+
+    def record_progress(self, job, evidence):
+        """Only the independent evidence adapter supplies this non-recovery fact."""
+        if not self.policy.data.get('controlled_pilot') or not self.current_lease(job):
+            return False
+        with self.transaction() as db:
+            if db is None: return False
+            now=self.now(db); row=self.incident(db,job['incident'])
+            if (now >= row['created']+300 or evidence.get('kind') != 'camera1_growth'
+                    or evidence.get('system') != row['system'] or evidence.get('deployment') != row['deployment']
+                    or evidence.get('independent') is not True or evidence.get('basis') != job['basis']
+                    or not number(evidence.get('observed_at')) or not job['basis'] < evidence['observed_at'] <= now
+                    or now-evidence['observed_at'] > 180 or not re.fullmatch(r'[0-9a-f]{64}', evidence.get('digest',''))):
+                return False
+            if not db.execute("SELECT 1 FROM audit WHERE incident=? AND event='camera1_growth_resumed'", (row['id'],)).fetchone():
+                self.audit(db,row['id'],now,'camera1_growth_resumed',evidence)
+            return True
 
     def current_lease(self, job):
         """Rechecked immediately before I/O; cancellation fences late results too."""
@@ -552,6 +604,7 @@ class Engine:
             monitor = bool(row and row["kind"] == "verify" and self.repairs_paused)
             return bool(not self.clock_fault(db) and row and not (row["kind"] == "repair" and self.repairs_paused)
                         and row["state"] == "leased" and row["incident_state"] in ({"open", "escalated"} if monitor else {"open"})
+                        and not self.controlled_stop(db, self.incident(db, row['incident']), now)
                         and row["token"] == job["token"] and now < (row["expires"] if monitor else min(row["expires"], row["deadline"])))
 
     def complete(self, job, outcome, evidence=None, *, worker_receipt=None, not_dispatched=False):
@@ -571,7 +624,7 @@ class Engine:
             if stored["kind"] == "diagnose":
                 raise ValueError("diagnostics require validated structured completion")
             monitor = stored["kind"] == "verify" and self.repairs_paused
-            current = not (self.clock_fault(db) or stored["state"] != "leased"
+            current = not (self.controlled_stop(db, row, now) or self.clock_fault(db) or stored["state"] != "leased"
                     or row["state"] not in ({"open", "escalated"} if monitor else {"open"})
                     or now >= (stored["expires"] if monitor else min(stored["expires"], row["deadline"])))
             if stored["kind"] == "repair" and stored["action"] == "start_camera1_recording":
@@ -724,6 +777,8 @@ class Engine:
             return True
 
     def claim_notification(self):
+        if self.policy.data.get("controlled_pilot") and self.clock() >= self.policy["maintenance_expires_at"]:
+            return None
         self.sweep()
         with self.transaction() as db:
             if db is None:
@@ -752,6 +807,8 @@ class Engine:
             self.notify(db, row["incident"], now, "delivery_failed:" + row["id"], True)
 
     def current_notification(self, notice):
+        if self.policy.data.get("controlled_pilot") and self.clock() >= self.policy["maintenance_expires_at"]:
+            return False
         with self.transaction() as db:
             if db is None:
                 return False

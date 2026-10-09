@@ -19,15 +19,27 @@ from .recording_evidence import canonical
 import time
 
 
+def lifecycle_module(policy):
+    if policy.get('observation_window') and policy.get('maintenance_window'):
+        raise ValueError('cannot reuse an observation window for maintenance')
+    if policy.get('maintenance_window'):
+        from . import maintenance
+        return maintenance
+    if policy.get('observation_window'):
+        from . import observation_window
+        return observation_window
+    return None
+
+
 def observe(policy):
     if policy.get("mode") != "observe" or policy.get("policy_status") != "APPROVED":
         return {"disabled": True}
     if Path(policy["disable_file"]).exists():
         return {"disabled": True}
-    windowed = bool(policy.get("observation_window"))
+    lifecycle = lifecycle_module(policy)
+    windowed = lifecycle is not None
     if windowed:
-        from .observation_window import preflight_remote
-        preflight_remote(policy)
+        lifecycle.preflight_remote(policy)
     payload = measure(Path("/home/bmess-ii/agentdvr"), policy)
     validate(payload, policy, time.time())
     # Match installed receiver's text-key/strip HMAC contract. No existing key
@@ -47,9 +59,8 @@ def observe(policy):
             # account with a NEW forced-command-only key; do not create a user.
             "astro@100.96.25.43", "bmes-sentry-recording-report-v1"]
     if windowed:
-        from .observation_window import check, ssh_argv
-        check(policy)
-        argv = ssh_argv(policy)
+        lifecycle.check(policy)
+        argv = lifecycle.ssh_argv(policy)
     r = subprocess.run(argv, input=envelope, text=True, capture_output=True, timeout=10)
     if r.returncode or len(r.stdout) > 4096:
         return {"delivered": False}
@@ -66,9 +77,9 @@ def relay(envelope, policy):
         return {"disabled": True}
     if Path(policy["disable_file"]).exists():
         return {"disabled": True}
-    if policy.get("observation_window"):
-        from .observation_window import check
-        w = check(policy)
+    lifecycle = lifecycle_module(policy)
+    if lifecycle:
+        w = lifecycle.check(policy)
         if envelope == {"operation":"preflight", "window_id":w['window_id']}:
             return {"ready":True, "window_id":w['window_id']}
     if not isinstance(envelope, dict) or set(envelope) != {"payload", "signature"}:
@@ -88,15 +99,14 @@ def relay(envelope, policy):
         def redirect_request(self, *args):
             return None
     op = urllib.request.build_opener(NoRedirect, urllib.request.ProxyHandler({}))
-    if policy.get("observation_window"):
-        check(policy)
+    if lifecycle:
+        lifecycle.check(policy)
     with op.open(request, timeout=5) as response:
         result = json.loads(response.read(4096))
         accepted = response.status == 202 and result.get("ok") is True
         answer = {"accepted": accepted}
-        if accepted and policy.get("observation_window"):
-            from .observation_window import receipt
-            answer.update(http_status=response.status, **receipt(payload, policy))
+        if accepted and lifecycle:
+            answer.update(http_status=response.status, **lifecycle.receipt(payload, policy))
         return answer
 
 
