@@ -1,0 +1,211 @@
+{
+  "scope": "Read-only live host observations; no policy or credential change",
+  "sentry": {
+    "at": "2026-10-09T02:30:29.304678+00:00",
+    "host": "bmess2",
+    "source": "100.122.49.102",
+    "destination": "100.96.25.43",
+    "matching_source_rules": [
+      {
+        "rule": 1,
+        "protocols": [
+          1
+        ],
+        "destination_ranges": [
+          {
+            "Net": "0.0.0.0/0",
+            "Ports": {
+              "First": 0,
+              "Last": 65535
+            }
+          }
+        ]
+      },
+      {
+        "rule": 2,
+        "protocols": [
+          6
+        ],
+        "destination_ranges": [
+          {
+            "Net": "0.0.0.0/0",
+            "Ports": {
+              "First": 1,
+              "Last": 21
+            }
+          },
+          {
+            "Net": "0.0.0.0/0",
+            "Ports": {
+              "First": 23,
+              "Last": 65535
+            }
+          }
+        ]
+      },
+      {
+        "rule": 3,
+        "protocols": [
+          17
+        ],
+        "destination_ranges": [
+          {
+            "Net": "0.0.0.0/0",
+            "Ports": {
+              "First": 0,
+              "Last": 65535
+            }
+          }
+        ]
+      }
+    ],
+    "tcp22_allowed": false,
+    "prefs": {
+      "ShieldsUp": false,
+      "RunSSH": false,
+      "WantRunning": true,
+      "LoggedOut": false,
+      "NetfilterMode": 2,
+      "RouteAll": false
+    },
+    "markers": {
+      "DISABLED": true,
+      "OBSERVATION_DISABLED": true,
+      "OBSERVATION_CLOSED": true
+    },
+    "netmap_sha256": "ecc27182cd09fc921dcf231bab480b5e489bb1dff6775a242fdc94a3f780ef72",
+    "ssh_listener": "State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                                 \nLISTEN 0      4096         0.0.0.0:22        0.0.0.0:*    users:((\"sshd\",pid=1811,fd=3),(\"systemd\",pid=1,fd=153))\nLISTEN 0      4096            [::]:22           [::]:*    users:((\"sshd\",pid=1811,fd=4),(\"systemd\",pid=1,fd=154))\n"
+  },
+  "watchtower": {
+    "at": "2026-10-09T02:30:28.371190+00:00",
+    "host": "vps-vii-watchtower",
+    "source": "100.122.49.102",
+    "destination": "100.96.25.43",
+    "matching_source_rules": [
+      {
+        "rule": 1,
+        "protocols": [
+          1
+        ],
+        "destination_ranges": [
+          {
+            "Net": "0.0.0.0/0",
+            "Ports": {
+              "First": 0,
+              "Last": 65535
+            }
+          }
+        ]
+      },
+      {
+        "rule": 2,
+        "protocols": [
+          6
+        ],
+        "destination_ranges": [
+          {
+            "Net": "0.0.0.0/0",
+            "Ports": {
+              "First": 1,
+              "Last": 21
+            }
+          },
+          {
+            "Net": "0.0.0.0/0",
+            "Ports": {
+              "First": 23,
+              "Last": 65535
+            }
+          }
+        ]
+      },
+      {
+        "rule": 3,
+        "protocols": [
+          17
+        ],
+        "destination_ranges": [
+          {
+            "Net": "0.0.0.0/0",
+            "Ports": {
+              "First": 0,
+              "Last": 65535
+            }
+          }
+        ]
+      }
+    ],
+    "tcp22_allowed": false,
+    "prefs": {
+      "ShieldsUp": false,
+      "RunSSH": false,
+      "WantRunning": true,
+      "LoggedOut": false,
+      "NetfilterMode": 2,
+      "RouteAll": false
+    },
+    "markers": {
+      "DISABLED": true,
+      "OBSERVATION_DISABLED": true,
+      "OBSERVATION_CLOSED": true
+    },
+    "netmap_sha256": "e3a6491a3ba524936b5a95fd0d515d8bdcfd0e31e9d4af410bfe25f1b200b1b3",
+    "ssh_listener": "State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                                    \nLISTEN 0      4096         0.0.0.0:22        0.0.0.0:*    users:((\"sshd\",pid=1147235,fd=3),(\"systemd\",pid=1,fd=139))\nLISTEN 0      4096            [::]:22           [::]:*    users:((\"sshd\",pid=1147235,fd=4),(\"systemd\",pid=1,fd=140))\n"
+  },
+  "packet_check": {
+    "at": "2026-10-09T02:31:16.316395+00:00",
+    "probe_runtime": "bmess-ii",
+    "probe": {
+      "returncode": 0,
+      "stdout": "{\"errno\": 11, \"elapsed\": 4.0036821229732595}\n",
+      "stderr": ""
+    },
+    "captures": {
+      "sentry": {
+        "returncode": 124,
+        "stdout": "22:31:12.166380 IP 100.122.49.102.34110 > 100.96.25.43.22: Flags [S], seq 1986302342, win 64480, options [mss 1240,sackOK,TS val 144407785 ecr 0,nop,wscale 10], length 0\n22:31:13.179986 IP 100.122.49.102.34110 > 100.96.25.43.22: Flags [S], seq 1986302342, win 64480, options [mss 1240,sackOK,TS val 144408799 ecr 0,nop,wscale 10], length 0\n22:31:14.204973 IP 100.122.49.102.34110 > 100.96.25.43.22: Flags [S], seq 1986302342, win 64480, options [mss 1240,sackOK,TS val 144409824 ecr 0,nop,wscale 10], length 0\n22:31:15.228012 IP 100.122.49.102.34110 > 100.96.25.43.22: Flags [S], seq 1986302342, win 64480, options [mss 1240,sackOK,TS val 144410847 ecr 0,nop,wscale 10], length 0\n\n",
+        "stderr": "tcpdump: verbose output suppressed, use -v[v]... for full protocol decode\nlistening on tailscale0, link-type RAW (Raw IP), snapshot length 262144 bytes\n4 packets captured\n4 packets received by filter\n0 packets dropped by kernel\n"
+      },
+      "watchtower": {
+        "returncode": 124,
+        "stdout": "\n",
+        "stderr": "tcpdump: verbose output suppressed, use -v[v]... for full protocol decode\nlistening on tailscale0, link-type RAW (Raw IP), snapshot length 262144 bytes\n0 packets captured\n0 packets received by filter\n0 packets dropped by kernel\n"
+      }
+    }
+  },
+  "live_baseline": {
+    "receiver_source_sha256": "d1efabd635ba0700661843ec11aab098b2c1b85a6cb2e2c4f8e0a524bd8865e8",
+    "receiver_do_POST_ast_sha256": "395d682c15f42b21d932fcfe110a8da9f095efbc71c0355a62d0de7c8d4ac56d",
+    "operational": [
+      [
+        "SETUP",
+        "2026-10-07T00:26:18Z"
+      ]
+    ],
+    "cycle": [
+      [
+        "4527399c-cf39-4aed-ab6a-6956b4dc573f",
+        null
+      ]
+    ],
+    "normal_report_count": 0,
+    "technical_checks": [
+      [
+        "recording_1_growing",
+        "PENDING"
+      ],
+      [
+        "recording_2_growing",
+        "PENDING"
+      ],
+      [
+        "recording_3_growing",
+        "PENDING"
+      ],
+      [
+        "recording_4_growing",
+        "PENDING"
+      ]
+    ]
+  }
+}

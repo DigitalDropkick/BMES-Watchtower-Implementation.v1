@@ -1,0 +1,14 @@
+{
+  "mode": "disabled",
+  "policy_status": "PROPOSED",
+  "measurement_version": 3,
+  "system_id": "sentry-ser5",
+  "deployment_id": "UNCONFIRMED",
+  "inventory_version": "UNCONFIRMED",
+  "cycle_id": null,
+  "camera_ids": [1, 2, 3, 4],
+  "disk_identity_digest": null,
+  "report_fresh_seconds": 180,
+  "media_age_seconds": 1200,
+  "disable_file": "/opt/ddk-watchtower/bmes-repair-pilot/OBSERVATION_DISABLED"
+}

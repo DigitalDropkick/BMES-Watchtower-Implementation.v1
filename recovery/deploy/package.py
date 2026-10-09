@@ -13,7 +13,7 @@ import tarfile
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True)
-    parser.add_argument("--target", choices=["coordinator", "worker", "diagnostic"], default="coordinator")
+    parser.add_argument("--target", choices=["coordinator", "worker", "diagnostic", "repair-pilot"], default="coordinator")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     paths = ["recovery", "bridge/vendor/blue_field_evidence.py"]
@@ -22,9 +22,26 @@ def main():
         raise SystemExit("Commit and review recovery source before packaging")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     names = subprocess.check_output(["git", "ls-files", "--", *paths], cwd=root, text=True).splitlines()
-    # Staged reporter/receiver changes are explicitly not authorized for deployment.
-    # Tests and their synthetic source fixtures stay in the development checkout.
-    names = [name for name in names if not name.startswith(("recovery/staged/", "recovery/tests/"))]
+    # A complete repair-pilot bundle is a reviewed staging artifact, not permission
+    # to install patches or enable services. No old one-shot/window helpers or demo
+    # inputs belong in its runtime. Legacy targets retain their original selection.
+    names = [name for name in names if not name.startswith(("recovery/tests/", "recovery/demo/"))]
+    if args.target == "repair-pilot":
+        names = [name for name in names if
+                 name.startswith("recovery/config/") or
+                 (name.startswith("recovery/") and name.count("/") == 1 and
+                  name.endswith((".py", ".mjs")) and name != "recovery/connection_test.py") or
+                 name == "bridge/vendor/blue_field_evidence.py" or
+                 name in {"recovery/staged/sentry_normal_guard.py", "recovery/staged/sentry-normal-receiver.patch",
+                          "recovery/staged/sentry-normal-field-guard.patch", "recovery/staged/sentry-owner-route.patch",
+                          "recovery/deploy/verify_release.py", "recovery/deploy/bmes-repair-pilot@.service",
+                          "recovery/deploy/bmes-repair-pilot@.timer", "recovery/deploy/sentry-evidence-proposed.service",
+                          "recovery/deploy/sentry-evidence-proposed.timer"}]
+        # The adapters import the fixed SSH argv builder here, without invoking
+        # the old test. The CLI/module must exist even though no helper is run.
+        names.append("recovery/connection_test.py")
+    else:
+        names = [name for name in names if not name.startswith("recovery/staged/")]
     if args.target == "worker":
         names = [name for name in names if name in ("recovery/worker.py", "recovery/repair_receipt.py", "recovery/config/worker-disabled.json", "recovery/deploy/verify_release.py")]
     if args.target == "diagnostic":

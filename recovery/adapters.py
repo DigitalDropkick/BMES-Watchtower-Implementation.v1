@@ -336,10 +336,25 @@ class OpenClawDiagnostic:
             def flags(section, fields):
                 return {key: section.get(key) if type(section.get(key)) is bool else None for key in fields}
             cameras = []
-            for mapping in expected.get("systems", {}).get(p["system"], {}).get("cameras", []):
+            mappings = expected.get("systems", {}).get(p["system"], {}).get("cameras", [])
+            normal_states = None
+            if expected.get("measurement_version") == 3:
+                # The normal collector uses a fixed camera_ids inventory, not
+                # the legacy systems/cameras mapping. Carry all four slots into
+                # the model's bounded summary without promoting unknown proof.
+                from .normal_evidence import assess
+                normal_states = assess(payload, expected, time.time())
+                mappings = [{"slot": i, "agent_id": i} for i in expected.get("camera_ids", [])]
+            for mapping in mappings:
                 camera = next((c for c in payload.get("cameras", []) if c.get("id") == mapping.get("agent_id")), {})
-                cameras.append({"slot": mapping["slot"], **flags(camera,
-                    ("active", "recording_enabled", "recording_fresh", "growing", "playback_verified"))})
+                summary = {"slot": mapping["slot"], **flags(camera,
+                    ("active", "recording_enabled", "recording_fresh", "growing", "playback_verified"))}
+                if normal_states is not None:
+                    state = normal_states.get(mapping["slot"], "unknown")
+                    summary.update(recording_fresh=True if state == "recording" else False if state == "stopped" else None,
+                                   growing=True if state == "recording" else False if state == "stopped" else None,
+                                   playback_verified=True if state == "recording" else None)
+                cameras.append(summary)
             storage = payload.get("storage", {})
             free = storage.get("free_percent")
             from .diagnostic_contract import finite
