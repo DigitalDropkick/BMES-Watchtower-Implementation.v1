@@ -23,11 +23,11 @@ rerun either old trial or replenish a consumed allowance. The renewed task is ac
 - 12:19Z: both existing administrative SSH paths work. Sentry is still SETUP in
   cycle `4527399c-cf39-4aed-ab6a-6956b4dc573f`, changed 2026-10-07T00:26:18Z.
   Six human PASS checks and 0 confirmations remain. All four recording rows PENDING.
-  No normal Sentry reports. Recorder PID1767, four enabled cameras, existing modes.
+  No normal Sentry reports. Recorder PID 1767, four enabled cameras, existing modes.
 - 12:21Z: all nine installed overlay/receiver hashes match the prior recorded source.
   Prior window closed/disabled and scoped credentials absent on both hosts.
   User-added TCP/22 permission still effective. A fresh socket probe as bmess-ii
-  UID1000 connected in 0.160472s and read the expected OpenSSH banner.
+  UID 1000 connected in 0.160472s and read the expected OpenSSH banner.
 - Preparing the new configuration without rewriting prior claims. Reusing identical
   installed code must not cause a needless receiver/bridge restart. Full route
   authentication must succeed while both new policies are disabled before collection.
@@ -43,8 +43,8 @@ expiry/preservation verification and a separate redacted Desktop handoff.
   corrected focused invocation passed. This was a local test-launch issue.
 - All remaining collector/decoder/evaluator modules, bridge and guard/drop-in
   hashes match the reviewed installation. AC online; AC idle sleep remains disabled.
-- Fresh recorder baseline: 180.18% of one CPU, 16 CPUs, load1 3.27, MemAvailable
-  8,606,265,344 bytes. Stop thresholds remain load1 >12.8 or recorder CPU >400%.
+- Fresh recorder baseline: 180.18% of one CPU, 16 CPUs, load 1 3.27, MemAvailable
+  8,606,265,344 bytes. Stop thresholds remain load 1 >12.8 or recorder CPU >400%.
   Relative Sentry-minus-Watchtower clock bound [-0.029391,+0.107798] seconds.
 - Source adjustment: explicit new-task manifest preserves the old default/claim;
   installer accepts the already-patched receiver and skips identical source writes
@@ -62,40 +62,58 @@ expiry/preservation verification and a separate redacted Desktop handoff.
   fresh reporting credentials. Authenticated SSH/forced-command/sudo/relay must return
   disabled=true before enabling observation. Do not rerun the trial after consumption.
 
-- Live window claimed 2026-10-09T12:24:32.776827+00:00; fixed deadline 2026-10-09T12:54:32.776827+00:00. Both host cleanup services armed; disabled authenticated full route PASS. First real HTTP202 report 5493 accepted with matching fields/digest/subsecond timestamps. Trial remains in progress; no second invocation of the runner is permitted.
+- Live window claimed 2026-10-09T12:24:32.776827+00:00; fixed deadline 2026-10-09T12:54:32.776827+00:00. Both host cleanup services armed; disabled authenticated full route PASS. First real HTTP 202 report 5493 accepted with matching fields/digest/subsecond timestamps. Trial remains in progress; no second invocation of the runner is permitted.
 
-- By report5494 at 12:26:47.987872Z, the existing normal guard had projected four technical PASS rows. Real byte growth and raw-video decoding succeeded for all four cameras; human rows remain unchanged. Rollover and reporting-expiry/resumption checks are still pending.
+- By report 5494 at 12:26:47.987872Z, the existing normal guard had projected four technical PASS rows. Real byte growth and raw-video decoding succeeded for all four cameras; human rows remain unchanged. Rollover and reporting-expiry/resumption checks are still pending.
 
-- Reports5497 onward: camera4's new segment keeps growing but the installed active
+- Reports5497 onward: camera 4's new segment keeps growing but the installed active
   sampler returns no playback sample. Authenticated intake correctly records degraded;
-  the guard later projects camera4 PENDING while the other cameras retain positive
+  the guard later projects camera 4 PENDING while the other cameras retain positive
   evidence. This is genuine unknown evidence, not an injected failure.
-- Read-only diagnosis at12:33:37Z: camera4 packet origin0, first keyframe7.977s,
+- Read-only diagnosis at 12:33:37Z: camera 4 packet origin 0, first keyframe 7.977s,
   packet probe exit0. At12:34:17Z the installed input-seek decoder exited0 with ZERO
   frames and no error categories, so refusing PASS is correct. At12:35:42Z a bounded
-  output-seek check of the SAME hashed segment decoded16 frames in0.1805s with one
+  output-seek check of the SAME hashed segment decoded 16 frames in0.1805s with one
   timestamp warning and no other warning category. No footage left Sentry.
 - A SOURCE-ONLY correction moves decoding trim after input, preserving the <10s
   first-keyframe range, 2s sample, one thread and 8/12s subprocess bounds. Not installed
   into the running immutable trial. Two focused tests pass, including a real generated
-  synthetic live-MKV segment with its first keyframe at8s and zero-frame rejection.
+  synthetic live-MKV segment with its first keyframe at 8s and zero-frame rejection.
   The synthetic fixture verifies the method but does not reproduce the exact live
   zero-frame behavior; the paired genuine host probes demonstrate that difference.
 
-- During the trial Addam reports camera4 appears down/not used this setup, pending his confirmation; treat it as operator-reported down. Preserve the configured/expected four-camera inventory and automated unknown/PENDING independently. No camera change, manual checklist edit, inventory exclusion or production state change is authorized by this note.
+- During the trial Addam reports camera 4 appears down/not used this setup, pending his confirmation; treat it as operator-reported down. Preserve the configured/expected four-camera inventory and automated unknown/PENDING independently. No camera change, manual checklist edit, inventory exclusion or production state change is authorized by this note.
 
 - Normal timer cadence is 120s. The running coordinator's 80s nominal polling
-  sequence was shorter than a sweep. Only local coordinator PID105084 was paused
+  sequence was shorter than a sweep. Only local coordinator PID 105084 was paused
   12:46:38.466863Z–12:47:08.467079Z, then resumed, to allow the existing guard to
   observe the latest negative report. Reporting was already idle; host cleanup and
   the immutable deadline were never paused/changed. No new collection or retry was
   introduced. The future runner now permits 150s nominal polling while retaining
   the same cleanup reserve; two focused timing regressions pass.
-- Seventeen real reports5493–5509 were accepted. Camera1/2/3 post-rollover samples
-  passed; camera4's affected segment remained unknown in the installed collector.
-  The final pre-pause report also has a missing sample for freshly rolled camera2;
+- Seventeen real reports 5493–5509 were accepted. Camera 1/2/3 post-rollover samples
+  passed; camera 4's affected segment remained unknown in the installed collector.
+  The final pre-pause report also has a missing sample for freshly rolled camera 2;
   guard correctly reflects 1=PASS,2=PENDING,3=PASS,4=PENDING. All-camera positive
   rollover proof is incomplete; continue reporting-expiry/resumption independently.
 - Reporting is paused until at least12:48:30.981581Z (190s after the final observed_at).
   Recorder and existing monitoring continue. One resumed collection remains within
   the same claim; no second observation window is authorized.
+
+## Final — authorized trial completed, observation disabled
+
+18 real reports 5493–5510. Core authenticated pipeline/unknown/expiry/resumption PASS;
+all-four consecutive positive rollover gate and immediate pre-pause all-positive
+sequence remain incomplete. User reports physical camera 4 down/not used; configured
+slot 4 nevertheless yielded recorded-video evidence. Preserve this unresolved distinction.
+
+Both hosts closed by 12:51:31.885837Z, 26.985min into the unchanged
+30min window. Cleanup units disabled/inactive and temporary credentials absent by
+12:52:15Z. All four recording checks PENDING after final expiry at 12:53:32Z;
+final preservation/network audit passed12:53:45Z. No new live trial is authorized.
+
+235 tests PASS; source-only sampler 1a4035a and future cadence 2f068e3 are uninstalled.
+Read OBSERVATION-MORNING-RESULT.md and the root MORNING-HANDOFF.md; export manifest
+records the final documentation commit. Next milestone is camera 4 mapping/inventory
+confirmation and review of the bounded sampler fix, then a separately approved
+fresh observation scope. No camera-stop, repair, model or new notification permission.

@@ -1,0 +1,336 @@
+{
+  "sentry": {
+    "files": {
+      "/home/bmess-ii/bmes-repair-pilot/recovery/__init__.py": {
+        "sha256": "cee6d2c6c2cd6c994ab69a47905eb0ec80dadce5e26e4d2e97739c9379b433f1",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/recovery/normal_transport.py": {
+        "sha256": "344396a64eecb9780d316bf1e8161196a0cccbc07fbc55ca9bd47274cc799ec9",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/recovery/normal_collector.py": {
+        "sha256": "e08245cd5e67fb0bdf763c875c1266b3b638a1e92192f1cf2ad55cac9f265ab2",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/recovery/normal_evidence.py": {
+        "sha256": "4735d8efc5cc84512182af3ac1aa6645e4bea4805dd3ec29241a717f9a7595d8",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/recovery/active_video.py": {
+        "sha256": "ef938dddbf1c89f26fca00c98c61a1720a4b97dbb83a373bfe905168aff33182",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/recovery/recording_evidence.py": {
+        "sha256": "b20d857bf9d0f48c3a2593a61e362125b211abf3ba37b87218333279076bf2c7",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/recovery/evidence_ingest.py": {
+        "sha256": "1513f91ab1790e7b7eed245fbd2c9c6933ab214c565379483ffe74ca2c7a2461",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/bridge/vendor/blue_field_evidence.py": {
+        "sha256": "5aabb49d13a35cb5298d17b9c28256f110e1928ab5749633238af86c0fe25a14",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/recovery/staged/sentry_normal_guard.py": {
+        "sha256": "bf861112afc06457dd9511bc4650cadadd4a5cba0a032fcfba431219d1f6b5d7",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/recovery/staged/sentry-normal-receiver.patch": {
+        "sha256": "3b8ae94b8f962f5cf030cffeef08dcf87ef13555106e29cd9d8ab2699da013ac",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/recovery/staged/sentry-normal-field-guard.patch": {
+        "sha256": "1c3f43eaedf3c06627db56bbbb81634184a4760dd872155c04d1526ed8bece13",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/recovery/observation_window.py": {
+        "sha256": "b6902ebfdc5bc5653eff93000ff927d49a65574bfcdc62c63efe43b794950bce",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/policy.json": {
+        "sha256": "c4cbcfb782e65a722a8116650a15e765004ba36b7ba2bdb94de5e97fe5fc8c20",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLEANUP-ATTEMPTS.jsonl": {
+        "sha256": "760a608a2e7749bbc89e64aecc7cfd99bfca0ce2395f9b7c96355b52d63e8c84",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/ARMED.json": {
+        "sha256": "c501ea4eac0480323bb995ea2911bbd4f4a9c5085bef71ab7e23acd1902ea5fd",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/WINDOW.json": {
+        "sha256": "39343476c1423b72c0cb47395b03c199e69a8e2d17460e17b465e88776621dc9",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/DISABLED": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/INSTALLED.json": {
+        "sha256": "ee39380d10304680599b936d28a1846eb5530a083514281eb739a80ac797e221",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLOSED.json": {
+        "sha256": "6c38f4bd2c5d533c2133ace1a28d0385bfe997e85a9fd54dfedb2a705a03c868",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/lifecycle.lock": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/STAGED.json": {
+        "sha256": "8df44d50e1e63453eba78c34d5ea7881c06bd60582fe642a48fe7c6b1a7adbe3",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLEANUP.json": {
+        "sha256": "ae1cd09423eb15ef0f3ea800b675cf51fccf04818203c1a33a9af8226f5b30f1",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o600"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/runtime/LAST-COMPLETION.json": {
+        "sha256": "b22454142af2f19d1254e6e46c63f94cd585004b1c581f8fa6f31f494eb0fb2d",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/runtime/collection.lock": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/etc/systemd/system/bmes-observation-sentry-observation-20261009-1218-close.service": {
+        "sha256": "a7781d7802c75b341bf046990039bd7b6a42bf4ebc662df181a9a2a0981b833f",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      }
+    },
+    "decoder_version": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
+  },
+  "watchtower": {
+    "files": {
+      "/opt/ddk-watchtower/bmes-repair-pilot/recovery/__init__.py": {
+        "sha256": "cee6d2c6c2cd6c994ab69a47905eb0ec80dadce5e26e4d2e97739c9379b433f1",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/recovery/normal_transport.py": {
+        "sha256": "344396a64eecb9780d316bf1e8161196a0cccbc07fbc55ca9bd47274cc799ec9",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/recovery/normal_collector.py": {
+        "sha256": "e08245cd5e67fb0bdf763c875c1266b3b638a1e92192f1cf2ad55cac9f265ab2",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/recovery/normal_evidence.py": {
+        "sha256": "4735d8efc5cc84512182af3ac1aa6645e4bea4805dd3ec29241a717f9a7595d8",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/recovery/active_video.py": {
+        "sha256": "ef938dddbf1c89f26fca00c98c61a1720a4b97dbb83a373bfe905168aff33182",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/recovery/recording_evidence.py": {
+        "sha256": "b20d857bf9d0f48c3a2593a61e362125b211abf3ba37b87218333279076bf2c7",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/recovery/evidence_ingest.py": {
+        "sha256": "1513f91ab1790e7b7eed245fbd2c9c6933ab214c565379483ffe74ca2c7a2461",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/bridge/vendor/blue_field_evidence.py": {
+        "sha256": "5aabb49d13a35cb5298d17b9c28256f110e1928ab5749633238af86c0fe25a14",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/recovery/staged/sentry_normal_guard.py": {
+        "sha256": "bf861112afc06457dd9511bc4650cadadd4a5cba0a032fcfba431219d1f6b5d7",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/recovery/staged/sentry-normal-receiver.patch": {
+        "sha256": "3b8ae94b8f962f5cf030cffeef08dcf87ef13555106e29cd9d8ab2699da013ac",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/recovery/staged/sentry-normal-field-guard.patch": {
+        "sha256": "1c3f43eaedf3c06627db56bbbb81634184a4760dd872155c04d1526ed8bece13",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/recovery/observation_window.py": {
+        "sha256": "b6902ebfdc5bc5653eff93000ff927d49a65574bfcdc62c63efe43b794950bce",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/policy.json": {
+        "sha256": "3b90ef61885ffd2978d648ed58ac9784d43606bb4cd2be001423969d7ddb951c",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLOSED.json": {
+        "sha256": "d15e7a9667a6659fd694ef4bc01f6479884d767ed7ea1c445d55c035a3f41600",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/WINDOW.json": {
+        "sha256": "8a72511ff4c26a5e7ad804ca40aa19063d2b0e6cf653a450d6cd655f9b4b8398",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/STAGED.json": {
+        "sha256": "6ffb7fd76143554242589e8c1c2d88c808abc27d9a39cd9d809227a1611df377",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/DISABLED": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLEANUP-ATTEMPTS.jsonl": {
+        "sha256": "3039e1613cedeabdc9dec29e203da8bf471e4e480c1365374eb2335bd093d5dd",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/lifecycle.lock": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/ARMED.json": {
+        "sha256": "35acc5e3c9964e3b81b9b2478a13cf90798edf74b45f51c21179ae52dd1aae71",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/INSTALLED.json": {
+        "sha256": "58bb3d63238990b6bb4f8ba5d3eac09a863b3b493f32da892fdb118b2e4830fe",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/report-relay": {
+        "sha256": "be90192d8c9fe0c457d89bda309c0f4f46327d3df7933ace92d7dbe578000803",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-1218/CLEANUP.json": {
+        "sha256": "72e2a7df6493c75b0aea06bf63e7cb181cb448218b8dbd7bc093666644bb980c",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o600"
+      },
+      "/etc/systemd/system/bmes-observation-sentry-observation-20261009-1218-close.service": {
+        "sha256": "ecf7d899f8716fcd4a52c8e8e3a4b242bd9d9f54ff1751497dee63981c05ff39",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/usr/local/libexec/bmes-observation/sentry-observation-20261009-1218/report-ssh": {
+        "sha256": "799ca38dc03b63479bbd7e6173ab011ace29d5b92db7c78b51a5f9ef3bd9a5cf",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o755"
+      },
+      "/etc/ddk-watchtower/blue-field-policy.json": {
+        "sha256": "3ea8b1ecce6ffcc9cbbc479b246d809234bb4e2a869e6ba5f06c75fc015650a9",
+        "uid": 0,
+        "gid": 988,
+        "mode": "0o640"
+      },
+      "/opt/ddk-watchtower/app/field_report_receiver.py": {
+        "sha256": "b5cd42931391f53c82e93ee0198932148d9043a302d09cd54f39df44dce336bb",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      },
+      "/opt/ddk-watchtower/app/blue_field_guard.py": {
+        "sha256": "83aa4f9f3a21c5efdb34f445ed7e34ecb8b8f1245691824feb0b66fa22336159",
+        "uid": 0,
+        "gid": 988,
+        "mode": "0o750"
+      },
+      "/opt/bmes-controls-bridge/current/vendor/blue_field_evidence.py": {
+        "sha256": "5aabb49d13a35cb5298d17b9c28256f110e1928ab5749633238af86c0fe25a14",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0o644"
+      }
+    },
+    "decoder_version": null
+  }
+}

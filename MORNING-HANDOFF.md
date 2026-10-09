@@ -1,45 +1,32 @@
-# BMES morning handoff — October 9, 2026
+# Morning handoff — October 9, 2026
 
-**Network access works. Live observation is still BLOCKED. Everything from the trial
-is disabled and its temporary credentials are revoked. Your TCP/22 grant remains.**
+**Real observation works; full recording acceptance remains PARTIAL. Everything is
+closed/disabled and temporary reporting access is revoked. No repairs or notifications.**
 
-Sentry connected to Watchtower as the collector account, and the temporary reporting
-key successfully authenticated. The forced command then failed because its wrapper
-was inside a directory the SSH account `astro` cannot traverse. That path check was
-missing from the initial preparation. No recording collection or HTTP report occurred.
+- 18 genuine reports reached Watchtower over the existing authenticated path; exact
+fields, digests and timestamps matched. No shared service restart was needed.
+- The normal guard showed fresh recording confidence, withdrew it when reports stopped,
+and restored it from fresh evidence. Missing playback produced PENDING, not a false PASS.
+- The final audit confirmed all four technical rows PENDING, unchanged human approvals,
+prior budgets, recorder/configuration and notification records. The network grant stays.
 
-The single window closed automatically/through its cleanup at 04:12:51–54 UTC
-(00:12:51–54 Eastern). Its allowance was not reset or retried. No camera action,
-repair, model invocation, new notification, staff change or recorder restart occurred.
+Camera 4 is **operator-reported down/not used**, awaiting confirmation. Configured
+slot 4 still produced file growth and some playable video, so physical identity/use
+needs reconciliation. The installed sampler also returned zero frames for one segment;
+a local alternative decoded it. A bounded source correction is tested but **not installed**.
+The consecutive all-four positive rollover gate did not pass; this is no repair proof.
 
-The corrected public wrapper is staged and checked as `astro`; its private relay is
-accessible as `ddk-watchtower`. Existing directory permissions are unchanged. A new
-pre-enable check also verifies the complete authenticated route while reporting is
-still disabled. That valid-route check needs the next approved window's credentials.
+**235 tests pass.** Worktree `/home/astro/Projects/bmes-observation-demo-20261008`,
+branch `observe/sentry-observation-20261009-morning`. Preparation f4086e4;
+uninstalled sampler 1a4035a; future polling correction 2f068e3. Final commit is recorded
+in EXPORT-MANIFEST.json. Window closed 12:51:31Z; final expiry verified 12:53:32Z.
 
-228 Python tests pass. Both cleanup services are now inactive/disabled; keys, HMAC
-copies, forced grant and temporary sudo rule are absent. Recording configuration,
-PID1767, human confirmations, previous pilot budgets and notification audit hashes
-are unchanged. Four recording checks remain PENDING, with zero normal Sentry reports.
+Read **OBSERVATION-MORNING-RESULT.md** for measurements, receipt IDs, timing, rollback
+and exact scope. OBSERVATION-MORNING-EVIDENCE.json contains the nonsecret measurements;
+OBSERVATION-MORNING-INSTALLED-FILES.json lists actual host hashes. All are snapshots,
+not live monitoring. The previous working-demo Desktop export remains unchanged.
 
-**What needs you:** approval for one fresh observation-only window using the corrected
-route. No server passwords or new Tailscale change are needed. The previous approval
-permitted only one window, which is now consumed. The camera-stop/repair pilot remains
-separate.
-
-The existing synthetic demo still works in `BMES-Working-Demo-20261009/index.html`
-on your Desktop. It is not proof of live recording integration or recovery.
-
-Read `UNATTENDED-OBSERVATION-RESULT.md` for exact times, changes, remaining checks,
-stop/rollback commands and the next task. `UNATTENDED-OBSERVATION-EVIDENCE.json` and
-`UNATTENDED-INSTALLED-FILES.json` contain the measurements, final state and hashes.
-
-Worktree: `/home/astro/Projects/bmes-observation-demo-20261008`.
-Branch: `observe/sentry-unattended-20261009`.
-Installed overlay: `6602bb1d948aebf8afbd2aac2adad95c9f80570e`.
-Corrected preparation: `49b22154e7d7f41106f566930e64ded66dd205c2`.
-Final handoff commit: `EXPORT-MANIFEST.json`. No push or merge.
-
-Resume with read-only review of `recovery/docs/UNATTENDED-OBSERVATION-CHECKPOINT.md`.
-Do not rerun the consumed trial helper. The new Desktop export is
-`/home/astro/Desktop/BMES-Unattended-Observation-20261009/`.
+**Next decision:** confirm physical camera 4 ↔ recorder slot 4 and intended inventory.
+Then review the prepared sampling fix and approve any next finite observation scope.
+Camera-stop/repair/model/notification testing remains a separate later authorization.
+Do not rerun the consumed trial. No further server login was needed for this task.
