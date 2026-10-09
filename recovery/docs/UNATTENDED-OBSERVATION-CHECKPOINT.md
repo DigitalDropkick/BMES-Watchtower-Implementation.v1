@@ -1,6 +1,6 @@
 # Unattended observation checkpoint — October 9, 2026
 
-ACTIVE. Vega acknowledged the approved task at 2026-10-09T03:56:21Z.
+TRIAL CLOSED; live acceptance BLOCKED. Vega acknowledged the approved task at 2026-10-09T03:56:21Z.
 Absolute task stop: **2026-10-09T07:56:21Z**. At most one live window,
 maximum 1800 seconds including shutdown. No allowance replenishment.
 
@@ -27,9 +27,9 @@ Preserve previous closed windows, all phase ledgers/allowances and human approva
 
 ## Current state
 
-No new observation window claimed or opened. No new credentials provisioned.
-No production changes by this task. Old window remains closed; repair controls
-remain disabled. Desktop source documents are user-edited and must not be overwritten.
+Single window consumed and permanently closed. Observation disabled; all temporary
+credentials/grants revoked. The user-added TCP/22 rule is preserved. No new trial,
+repair, model job or notification is authorized. Read UNATTENDED-OBSERVATION-RESULT.md.
 
 - 04:08Z: user-added TCP/22 effective range verified; bmess-ii UID1000 connected
   in 0.144s and read Watchtower OpenSSH banner. No policy write by this task.
@@ -57,3 +57,22 @@ remain disabled. Desktop source documents are user-edited and must not be overwr
   `python3 -B -m recovery.deploy.observation_trial`. This consumes the one durable
   window claim; never rerun it. Both host cleanup services must arm before issuing
   credentials. Real acceptance will be recorded separately from tests.
+
+- 04:12Z: window claimed at 04:12:32.830490Z, absolute deadline 04:42:32.830490Z.
+  Independent root cleanup services armed on both hosts before credentials.
+  Reporting key authenticated, then astro could not traverse /opt/ddk-watchtower
+  to the original forced wrapper. First preflight failed in 1.177s, before collection.
+  Sentry watchdog closed at 04:12:51.295611Z; Watchtower closed 04:12:54.142122Z.
+  No retry, report, new measurement, or second window.
+- Correction 49b22154e7d7f41106f566930e64ded66dd205c2 stages the outer SSH gate
+  under /usr/local/libexec/bmes-observation/<window>/report-ssh and checks both
+  accounts before a claim. Actual astro invalid-command exit126 and private relay
+  account access passed; no credentials were restored. A new disabled authenticated
+  route probe is prepared but unperformed live. Five wrapper regressions added;
+  final full recovery suite 228 PASS. Rollback dry-run passed on both hosts.
+- Final audits: old windows, Phase2/3/3.1, notification/action/confirmation tables,
+  recorder PID/config and human checks preserved; zero reports/four PENDING.
+  New cleanup units disabled/inactive; no demo/trial process remains after driver exit.
+- Immediate remaining gate: a NEW owner-approved observation window. Existing access
+  suffices; preserve the consumed WINDOW-CLAIM and both first closure records.
+  No further useful live work is authorized under the exhausted one-window limit.

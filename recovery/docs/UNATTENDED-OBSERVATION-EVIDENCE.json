@@ -1,0 +1,313 @@
+{
+  "result": "BLOCKED: no real reports accepted",
+  "network_grant_origin": "user; preserved",
+  "network": {
+    "at": "2026-10-09T03:57:28.708399+00:00",
+    "matching_tcp_ranges": [
+      {
+        "First": 22,
+        "Last": 22
+      },
+      {
+        "First": 1,
+        "Last": 21
+      },
+      {
+        "First": 23,
+        "Last": 65535
+      }
+    ],
+    "tcp22_allowed": true,
+    "grant_origin": "user",
+    "policy_revision": "not independently retrieved; owner reports saved grant and acceptance test"
+  },
+  "network_probe": {
+    "uid": 1000,
+    "elapsed_seconds": 0.1440195990144275,
+    "connected": true,
+    "ssh_banner": "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.19"
+  },
+  "window_id": "sentry-observation-20261009-0356",
+  "start": "2026-10-09T04:12:32.830490+00:00",
+  "absolute_deadline": "2026-10-09T04:42:32.830490+00:00",
+  "sentry_first_close": {
+    "at": "2026-10-09T04:12:51.295611+00:00",
+    "reason": "close_requested"
+  },
+  "watchtower_first_close": {
+    "at": "2026-10-09T04:12:54.142122+00:00",
+    "reason": "trial_finished_or_stopped"
+  },
+  "attempt": {
+    "result": {
+      "error": "recording_report_unavailable"
+    },
+    "exit_code": 1,
+    "stop_reason": null,
+    "elapsed_seconds": 1.1772346520447172,
+    "stderr_present": false,
+    "resource": {
+      "child_user_cpu_seconds": 0.136097,
+      "child_system_cpu_seconds": 0.025665,
+      "max_child_rss_kib": 23464,
+      "recorder_pid": 1767,
+      "load_samples": []
+    },
+    "at": "2026-10-09T04:12:51.196132+00:00"
+  },
+  "accepted_report_ids": [],
+  "measurement_digests": [],
+  "recording_measurements": [],
+  "reason": "SSH publickey accepted; astro could not traverse private /opt/ddk-watchtower to original forced-command wrapper",
+  "correction_preflight": {
+    "public_wrapper": "/usr/local/libexec/bmes-observation/sentry-observation-20261009-0356/report-ssh",
+    "private_relay": "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-0356/report-relay",
+    "astro_invalid_command_exit": 126,
+    "ddk_private_relay_executable": true,
+    "hashes": {
+      "/usr/local/libexec/bmes-observation/sentry-observation-20261009-0356/report-ssh": "24bcce97a0f047144e36d9906c2a5e8fb01f0bd688d565c405d6e78788190b44",
+      "/opt/ddk-watchtower/bmes-repair-pilot/observation-windows/sentry-observation-20261009-0356/report-relay": "9c189f7a9c7d6cc1eef302e70dafb97370b2fc1eaba6b193f292bfea08c40942"
+    }
+  },
+  "relative_clock": {
+    "at": 1791518809.7224827,
+    "sentry": {
+      "remote_epoch": 1791518809.5065165,
+      "local_before": 1791518809.4209611,
+      "local_after": 1791518809.5106876,
+      "lower": -0.004171133041381836,
+      "upper": 0.0855553150177002
+    },
+    "watchtower": {
+      "remote_epoch": 1791518808.8413155,
+      "local_before": 1791518808.7938814,
+      "local_after": 1791518808.8409197,
+      "lower": 0.00039577484130859375,
+      "upper": 0.047434091567993164
+    },
+    "sentry_minus_watchtower_lower": -0.051605224609375,
+    "sentry_minus_watchtower_upper": 0.0851595401763916
+  },
+  "resource_preflight": {
+    "recorder_pid": 1767,
+    "recorder_cpu_percent": 160.79740337920688,
+    "load": [
+      4.49853515625,
+      3.14990234375,
+      2.79541015625
+    ],
+    "logical_cpus": 16,
+    "memory": {
+      "MemTotal": 13487251456,
+      "MemAvailable": 8616972288
+    },
+    "elapsed": 5.0000807420001365,
+    "proposed_stop_limits": {
+      "load1_max": 12.8,
+      "recorder_cpu_percent_max": 400
+    }
+  },
+  "final": {
+    "sentry": {
+      "at": "2026-10-09T04:17:43.737244+00:00",
+      "host_role": "sentry",
+      "window_id": "sentry-observation-20261009-0356",
+      "new_disabled": true,
+      "new_mode": "disabled",
+      "old_markers": {
+        "DISABLED": true,
+        "PAUSE_REPAIRS": true,
+        "OBSERVATION_DISABLED": true,
+        "OBSERVATION_CLOSED": true,
+        "pilot-state/DISABLED": true,
+        "pilot-state/PAUSE_REPAIRS": true
+      },
+      "credential_files_absent": {
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-0356/report.secret": true,
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-0356/ssh/known_hosts": true,
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-0356/ssh/report_ed25519": true,
+        "/home/bmess-ii/bmes-repair-pilot/observation-windows/sentry-observation-20261009-0356/ssh/report_ed25519.pub": true
+      },
+      "grant_lines_absent": {},
+      "closure": {
+        "at": "2026-10-09T04:12:51.295611+00:00",
+        "reason": "close_requested"
+      },
+      "cleanup_unit": {
+        "name": "bmes-observation-sentry-observation-20261009-0356-close.service",
+        "active": "inactive",
+        "enabled": "disabled"
+      },
+      "old_window_unchanged": {
+        "CREDENTIAL-REVOKE.json": true,
+        "INSTALLATION.json": true,
+        "OBSERVATION_CLOSED": true,
+        "SHUTDOWN.json": true,
+        "WINDOW.json": true,
+        "collector.json": true
+      },
+      "recorder_pid": "1767",
+      "recording_config_hashes": {
+        "objects.json": "f52c348e462b074503a7214ff41f2bc1ae7ce4f14dfccae742bdc9547a2fbfe2",
+        "config.json": "061af38281ca0ecfb1f4a9c968e9a984ffcf79d45c735d34ba05f1f8ae7ad387"
+      },
+      "admin_authorized_keys_hash": "d22f86c2245e28b6f5dfce81ab8086f9d9d1465d822ff46006f041297bd454a8",
+      "known_hosts_hash": "dc6ee3f67e4678da993da4e6db845d1fd2ee783b035696d2495aa81b2bfd0a61"
+    },
+    "watchtower": {
+      "at": "2026-10-09T04:17:39.573949+00:00",
+      "host_role": "watchtower",
+      "window_id": "sentry-observation-20261009-0356",
+      "new_disabled": true,
+      "new_mode": "disabled",
+      "old_markers": {
+        "DISABLED": true,
+        "PAUSE_REPAIRS": true,
+        "OBSERVATION_DISABLED": true,
+        "OBSERVATION_CLOSED": true,
+        "pilot-state/DISABLED": true,
+        "pilot-state/PAUSE_REPAIRS": true
+      },
+      "credential_files_absent": {
+        "/etc/ddk-watchtower/field-reporter-secrets/sentry-ser5": true,
+        "/etc/sudoers.d/bmes-sentry-observation-20261009-0356": true
+      },
+      "grant_lines_absent": {
+        "/home/astro/.ssh/authorized_keys": true
+      },
+      "closure": {
+        "at": "2026-10-09T04:12:54.142122+00:00",
+        "reason": "trial_finished_or_stopped"
+      },
+      "cleanup_unit": {
+        "name": "bmes-observation-sentry-observation-20261009-0356-close.service",
+        "active": "inactive",
+        "enabled": "disabled"
+      },
+      "old_window_unchanged": {
+        "CREDENTIAL-REVOKE.json": true,
+        "INSTALLATION.json": true,
+        "OBSERVATION_CLOSED": true,
+        "SHUTDOWN.json": true,
+        "WINDOW.json": true,
+        "normal-evidence.json": true
+      },
+      "normal_policy_mode": "disabled",
+      "unrelated_policy_unchanged": true,
+      "admin_authorized_keys_hash": "5e03386b24947c107e253f8aa5ab9bf27618eb6745615e2aae8d4a6b72e77c5b",
+      "state": [
+        {
+          "state": "SETUP",
+          "changed_at": "2026-10-07T00:26:18Z"
+        }
+      ],
+      "cycle": [
+        {
+          "cycle_id": "4527399c-cf39-4aed-ab6a-6956b4dc573f",
+          "completed_at": null
+        }
+      ],
+      "checks": [
+        {
+          "check_key": "camera_1_live",
+          "status": "PASS",
+          "source": "manual",
+          "updated_at": "2026-10-07T02:02:08Z"
+        },
+        {
+          "check_key": "camera_2_live",
+          "status": "PASS",
+          "source": "manual",
+          "updated_at": "2026-10-07T02:02:09Z"
+        },
+        {
+          "check_key": "camera_3_live",
+          "status": "PASS",
+          "source": "manual",
+          "updated_at": "2026-10-07T02:04:01Z"
+        },
+        {
+          "check_key": "camera_4_live",
+          "status": "PASS",
+          "source": "manual",
+          "updated_at": "2026-10-07T02:02:11Z"
+        },
+        {
+          "check_key": "hardware_complete",
+          "status": "PASS",
+          "source": "manual",
+          "updated_at": "2026-10-07T02:02:12Z"
+        },
+        {
+          "check_key": "recording_1_growing",
+          "status": "PENDING",
+          "source": "recording_evidence",
+          "updated_at": "2026-10-09T04:16:34.223886+00:00"
+        },
+        {
+          "check_key": "recording_2_growing",
+          "status": "PENDING",
+          "source": "recording_evidence",
+          "updated_at": "2026-10-09T04:16:34.223886+00:00"
+        },
+        {
+          "check_key": "recording_3_growing",
+          "status": "PENDING",
+          "source": "recording_evidence",
+          "updated_at": "2026-10-09T04:16:34.223886+00:00"
+        },
+        {
+          "check_key": "recording_4_growing",
+          "status": "PENDING",
+          "source": "recording_evidence",
+          "updated_at": "2026-10-09T04:16:34.223886+00:00"
+        },
+        {
+          "check_key": "telegram_ready",
+          "status": "PASS",
+          "source": "manual",
+          "updated_at": "2026-10-07T02:02:15Z"
+        }
+      ],
+      "sentry_reports": 0,
+      "audit_tables": {
+        "notification_outbox": {
+          "count": 70,
+          "sha256": "0757fcab3f02cd08e30dfcfd8ee687efd6ac4988a138bb521aa49a2f81601e8a"
+        },
+        "topology_notification_outbox": {
+          "count": 26,
+          "sha256": "7a5509a339eb1d4f1d4d92587bcbd1048b263388f57e896f59c82c8055e35a2a"
+        },
+        "blue_alert_deliveries": {
+          "count": 23,
+          "sha256": "dc1b0b7ae12ea38b0a25be214d2ea57b2d734d339e244d7e92574fa4987637c7"
+        },
+        "bmes_controls_actions": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "blue_confirmations": {
+          "count": 0,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "user_network_grant_still_effective": true,
+      "monitoring_timer_active": "active"
+    }
+  },
+  "prior_phase2_and_phase3_preserved": {
+    "sentry": true,
+    "watchtower": true
+  },
+  "phase31_preserved": {
+    "sentry_files": 30,
+    "watchtower_files": 34
+  },
+  "tests": {
+    "recovery_python": 228,
+    "live_recording_acceptance": false
+  },
+  "installed_overlay_commit": "6602bb1d948aebf8afbd2aac2adad95c9f80570e",
+  "corrected_preparation_commit": "49b22154e7d7f41106f566930e64ded66dd205c2"
+}
