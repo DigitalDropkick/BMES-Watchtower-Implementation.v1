@@ -24,7 +24,23 @@ def source_manifest():
     return {n:hashlib.sha256((ROOT/n).read_bytes()).hexdigest() for n in paths}
 
 
+def source_revision():
+    # A retained source archive is runnable without a .git directory. Verify its
+    # manifest before trusting the recorded revision; never silently use a parent
+    # repository's unrelated commit when an exported demo is unpacked inside it.
+    exported = ROOT / 'DEMO-SOURCE.json'
+    if exported.exists():
+        value = json.loads(exported.read_text())
+        for name, expected in value['files'].items():
+            path = Path(name)
+            if path.is_absolute() or '..' in path.parts or hashlib.sha256((ROOT/path).read_bytes()).hexdigest() != expected:
+                raise ValueError('exported demo source verification failed')
+        return value['commit']
+    return subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+
+
 def run(realtime=False, observation_only=False):
+    revision = source_revision()
     os.umask(0o077)
     # No configurable destination or endpoint: data stays in this checkout's ignored .local.
     base = ROOT / '.local' / 'observation-demo'
@@ -55,7 +71,7 @@ def run(realtime=False, observation_only=False):
         result.update(passed=True, elapsed_seconds=round(time.monotonic()-started,3),
                       max_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                       source_hashes=source_manifest(),
-                      commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip())
+                      commit=revision)
         (root/'RESULT.json').write_text(json.dumps(result,indent=2)+'\n')
         raw=json.dumps(result).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
         template=(Path(__file__).parent/'viewer.html').read_text()

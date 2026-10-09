@@ -105,3 +105,13 @@ Cleanup validates the exact dedicated path, ownership marker and inactive run lo
 and refuses symlinks or paths outside the demo directory. It never stops a service,
 revokes a real credential or removes production data. Do not delete the entire
 `.local` tree; it includes unrelated retained audit artifacts.
+
+## Retained portable source
+
+The Desktop export also includes `BMES-DEMO-SOURCE.tar.gz`. Extract it into a new
+user-owned directory, enter that directory and run `python3 -B -m recovery.demo`.
+It needs Python 3.12+ and GNU `patch`, but no Git repository, service installation,
+Python dependency download, credential or network connection. The included
+`DEMO-SOURCE.json` checks every exported source hash before running. The separate
+production-candidate archive contains disabled deployment material; it is not the
+demo archive and must not be substituted into an existing production root.
