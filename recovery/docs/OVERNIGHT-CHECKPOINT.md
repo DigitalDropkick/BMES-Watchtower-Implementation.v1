@@ -1,5 +1,8 @@
 # BMES overnight implementation checkpoint
 
+**COMPLETE: isolated demo and disabled software candidate. Live integration remains
+blocked at the documented network approval gate. No activation authority.**
+
 Started 2026-10-09T02:27:17Z (October 8, 22:27 Eastern). Absolute stop:
 2026-10-09T08:27:17Z, or earlier on verified completion/usage limit.
 
@@ -25,9 +28,11 @@ Prepare exact changes/rollback for later approval. Do not rerun old pilot helper
 - Original checkouts preserved clean; no push/merge.
 - Prior live handoff: `OBSERVATION-INTEGRATION-RESULT.md` and
   `OBSERVATION-INTEGRATION-CHECKPOINT.md` in this directory.
-- Next: bounded read-only host/network investigation; assemble local receiver,
-  evaluator and guard demo; audit complete recovery packaging; run regression and
-  end-to-end scenarios; record results and export a credential-free handoff.
+- Current handoff: `MORNING-HANDOFF.md` at the worktree root. Full results:
+  `recovery/docs/DEMO-EXECUTION-RESULT.md`.
+- Next: owner review of the exact TCP/22 grant/rollback in SSH-FAILURE-FINDING.md,
+  then a fresh supervised observation window. No further production action is
+  authorized by this checkpoint. The local demo can be rerun without approval.
 
 ## Runtime preflight
 
@@ -90,3 +95,23 @@ execution; checkpoint remains the resume authority.
   to reject enabled modes in every shipped config, including the newly added normal
   evidence/collector and repair proposal files. Two focused regressions added;
   full recovery suite now 198 passing tests. Building the final guarded archive.
+
+## Final resume material
+
+- Source/release: `0267812f747ff4bce7d68aea38aba28236343618`; portable demo: `ee3cbe4a1cafeca3810c525a482747c3656e4ca9`.
+- Export: `/home/astro/Desktop/BMES-Working-Demo-20261009/`.
+- Run: `cd /home/astro/Projects/bmes-observation-demo-20261008 && python3 -B -m recovery.demo --realtime`.
+- Final wall-clock run 183.099s; 198 recovery tests and all listed
+  auxiliary checks passed. Verified release has 37 files; 17 disabled roles inert.
+- Root `DISABLED` markers and proposed configs remain in local release rehearsals.
+  Both production observation roots stay disabled/closed, credentials revoked.
+- No demo process or listener remains. Safe cleanup is only the demo cleanup
+  module in its dedicated ignored directory; never use production cleanup for it.
+- Final documentation/export commit is recorded by `git log -1` and the Desktop
+  EXPORT-MANIFEST.json. Original worktrees preserved; no push or merge.
+- Final guarded archive: `bmes-recovery-repair-pilot-0267812f747f.tar.gz`, SHA-256
+  `a0d311479d2b404f66f06072760ec83ff25f3c38ba6a76499f18c2ba7f52d8c6`.
+  Local disabled rehearsal: `/home/astro/bmes-recovery-disabled-demo-0267812f747f`.
+  The older e6dd29b local rehearsal is also disabled; neither was installed remotely.
+- Final `/proc` check found zero demo processes. Demo auth files removed on exit;
+  private synthetic databases/results retained. All useful authorized work complete.
