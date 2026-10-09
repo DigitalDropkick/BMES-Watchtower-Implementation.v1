@@ -53,11 +53,29 @@
   "resource_results": "REPAIR-READINESS-RESOURCE-RESULTS.json",
   "preservation_results": "REPAIR-READINESS-PRESERVATION.json",
   "installed_hashes": "REPAIR-READINESS-INSTALLED-HASHES.json",
-  "package_rehearsal": "Pending clean source commit and archive; recorded separately in CANDIDATE-MANIFEST.json",
+  "package_rehearsal": {
+    "result": "PASS",
+    "artifact": "CANDIDATE-MANIFEST.json",
+    "runtime_files": 47,
+    "python_imports_per_role": 27,
+    "roles": [
+      "watchtower",
+      "sentry",
+      "worker"
+    ],
+    "disabled_entrypoints_changed_state": false,
+    "scope": "local temporary directories/current local account; not production account imports"
+  },
   "limitations": [
     "API stop/start and resulting recording not invoked or demonstrated",
     "No new authenticated production reporting, model invocation or notification",
     "New runtime account imports and real resource-capped Sentry baseline remain future installation preflight",
     "Physical scene and deployment confirmations remain human steps"
+  ],
+  "final_source_commit": "90c9933fd83916a171543c6438b62a216ae05c5b",
+  "validation_notes": [
+    "The first named-module focused command lacked the test-directory import path; discovery commands listed above passed.",
+    "Unified-patch blank context whitespace was normalized and both the actual-source dry-run and 26 focused tests passed afterward.",
+    "The 290-test full suite preceded only patch-context normalization; the relevant 26-test suite was repeated afterward."
   ]
 }

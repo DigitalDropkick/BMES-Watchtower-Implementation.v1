@@ -1,0 +1,133 @@
+{
+  "archive": "bmes-recovery-repair-pilot-90c9933fd839.tar.gz",
+  "archive_sha256": "68ae41af5b7591545b4a675d770d8c1730447d52c9a5e87a1a81599a182f4a2b",
+  "archive_size_bytes": 77102,
+  "branch": "prepare/sentry-repair-readiness-20261009",
+  "implementation_commit": "77c92e4e0ba8f11680a230b2c713c203b4b1fc2a",
+  "live_installed_hashes": "REPAIR-READINESS-INSTALLED-HASHES.json",
+  "live_preservation": "REPAIR-READINESS-PRESERVATION.json",
+  "local_archive_rehearsal": {
+    "archive": "bmes-recovery-repair-pilot-90c9933fd839.tar.gz",
+    "archive_sha256": "68ae41af5b7591545b4a675d770d8c1730447d52c9a5e87a1a81599a182f4a2b",
+    "passed": true,
+    "roles": [
+      {
+        "disabled_entrypoints_no_state_change": true,
+        "empty_local_access_cleanup": {
+          "not_run": "No real /etc policy accessed by local package rehearsal; dedicated tests cover cleanup"
+        },
+        "generated_units": [
+          "bmes-rp-90c9933fd839@.timer",
+          "bmes-rp-90c9933fd839@.service"
+        ],
+        "imports": 27,
+        "overwrite_refused": true,
+        "role": "watchtower",
+        "rollback_retained_audit": true,
+        "sampler_unchanged": true,
+        "verified_files": 47
+      },
+      {
+        "disabled_entrypoints_no_state_change": true,
+        "empty_local_access_cleanup": {
+          "commit": "90c9933fd83916a171543c6438b62a216ae05c5b",
+          "credentials_revoked": true,
+          "disabled": true,
+          "problems": [],
+          "role": "sentry"
+        },
+        "generated_units": [
+          "bmes-rp-90c9933fd839-collector.service",
+          "bmes-rp-90c9933fd839-collector.timer"
+        ],
+        "imports": 27,
+        "overwrite_refused": true,
+        "role": "sentry",
+        "rollback_retained_audit": true,
+        "sampler_unchanged": true,
+        "verified_files": 47
+      },
+      {
+        "disabled_entrypoints_no_state_change": true,
+        "empty_local_access_cleanup": {
+          "commit": "90c9933fd83916a171543c6438b62a216ae05c5b",
+          "credentials_revoked": true,
+          "disabled": true,
+          "problems": [],
+          "role": "worker"
+        },
+        "generated_units": [],
+        "imports": 27,
+        "overwrite_refused": true,
+        "role": "worker",
+        "rollback_retained_audit": true,
+        "sampler_unchanged": true,
+        "verified_files": 47
+      }
+    ],
+    "scope": "LOCAL full-archive staging/import/disabled/rollback rehearsal; no production install",
+    "source_commit": "90c9933fd83916a171543c6438b62a216ae05c5b"
+  },
+  "new_live_installations": 0,
+  "new_production_calls": {
+    "camera_mutations": 0,
+    "credential_grants": 0,
+    "models": 0,
+    "notifications": 0,
+    "recording_collections": 0
+  },
+  "parent_commit": "96e9d2a919c47868cce20c60dc64895f0645bb0c",
+  "runtime_files": {
+    "bridge/vendor/blue_field_evidence.py": "5aabb49d13a35cb5298d17b9c28256f110e1928ab5749633238af86c0fe25a14",
+    "recovery/__init__.py": "cee6d2c6c2cd6c994ab69a47905eb0ec80dadce5e26e4d2e97739c9379b433f1",
+    "recovery/active_video.py": "05fddc363c97ce34fb66758c5df1ce7baed7bdf72c0334c329945c26459c1e37",
+    "recovery/adapters.py": "0536535efe30df76b860da78f9a1eed0b24aa5b66a24eb3c3e007d0700275c09",
+    "recovery/bounded_process.py": "6bb631ccf66fb96a6bbd843e3f20d277e285f34ba8497701072de4a7c3670868",
+    "recovery/cli.py": "96b8f18bc377e5cd1960685b52f533994831fcc1aab6ffb1e6698c419d78bf1c",
+    "recovery/config/collector-disabled.json": "adc5c616cf973cca5d1e8ca726139e5b8ec6a45871df331d878f1377a5f68436",
+    "recovery/config/connection-disabled.json": "eca3e33bb46872d1dd52fa6dd9fbed7f684b7f3469e3ea7607967656e50dc92c",
+    "recovery/config/diagnostic-disabled.json": "2aa5a0f61f03822af502d778268b409063242428cb4cd0197a0a8feeb2bb4afd",
+    "recovery/config/disabled.json": "99c6341409a52d0dbe38258101273d011bad41296b648315d1fbb50e3f31ac56",
+    "recovery/config/normal-evidence-disabled.json": "11512b62a9834cec37acd898b2c61fa4f45312e6082962f178287fc09e3c917e",
+    "recovery/config/proposed-business-decisions.json": "e670f9cb6882c96c9d81841c46cf2888efa91a1ca3baae873bc1b237e1d2641a",
+    "recovery/config/repair-controller-disabled.json": "e3412035f95beccc2432b78a77979d0534452507e07e2869f0676b2b48d4de80",
+    "recovery/config/repair-pilot-proposed.json": "9dcb0e2eb80bd36bf8fb4c01e9e8c10c2bcc853bfcd0ae2e7bc3bac644113592",
+    "recovery/config/repair-readiness-disabled.json": "e4176d91e851b50e19a12ec4f7aac773d3e2bd58ac4f3fa95528c166300ffa73",
+    "recovery/config/worker-disabled.json": "a7cd8a475e2b4eb56682f1da4376adb09b3f9c6ddcaeb44fd2d7e33173511536",
+    "recovery/connection_test.py": "529a050a0dccd9a186b158797b9226b6348d96481bd7754112bcc4faed0fc683",
+    "recovery/core.py": "604eaa92deca718211fd138459d4445d808eb49686f1108db37126c31464ae7c",
+    "recovery/deploy/bmes-repair-pilot@.service": "e4aac8f9371af1df112e7717ab3b187d86c440f1f34e1b0409fb0c1d1babd9d3",
+    "recovery/deploy/bmes-repair-pilot@.timer": "99baf47a559424d2f168fa489c5867c085cb3511db070fe517801867cb83430b",
+    "recovery/deploy/install_disabled.py": "b9e8d2149ead4801677be68a45f8017f329f2e32bb10eea6fd83fa2a486c728c",
+    "recovery/deploy/sentry-evidence-proposed.service": "6c8e732908e17dce747bd1f017b860a5342fa455a0114e2091cf983549014596",
+    "recovery/deploy/sentry-evidence-proposed.timer": "816ea24b835b59830c1548060a907e05d6ff4399de7fdc82825bcb325d39b2aa",
+    "recovery/deploy/stage_repair_candidate.py": "7c34fd9f280b13aced1c654011776158373522a5eb9650cbf5e954febca95f89",
+    "recovery/deploy/verify_release.py": "6b4b2184a159916f98add104f79412232a00c0fce90fae4b00b2af1982e632c1",
+    "recovery/diagnostic_contract.py": "fb217d979b8bc09e806c351343ae2a0565ae5268308febaeec04605fd66b4ca8",
+    "recovery/diagnostic_worker.py": "22247dc06df6bed7c405207f2896368a94f508f2221f360b521ed98247ae312f",
+    "recovery/evidence_ingest.py": "1513f91ab1790e7b7eed245fbd2c9c6933ab214c565379483ffe74ca2c7a2461",
+    "recovery/maintenance.py": "e0d6cf2949c56b80cf38a241d598d53c71692afe67f59351cf3fbaa66d11d1a7",
+    "recovery/maintenance_cleanup.py": "4b359157f7567ea3c5d0655e6a8df90f69a4f78a38689fc96329949ab4e6c0a9",
+    "recovery/normal_collector.py": "e08245cd5e67fb0bdf763c875c1266b3b638a1e92192f1cf2ad55cac9f265ab2",
+    "recovery/normal_evidence.py": "a2873d25032daec0f7edd1c2a89ad01b07133b0f9c2d57955a07dd3538b6c337",
+    "recovery/normal_transport.py": "4406de6cf323034904f1a7e700d68078872cd225a945b410d6ac207d039a438b",
+    "recovery/observation_acceptance.py": "76baa89ac1e57e365de2ac0027d597e738f15d12456447a93bb5b79ae99ad5de",
+    "recovery/observation_window.py": "b6902ebfdc5bc5653eff93000ff927d49a65574bfcdc62c63efe43b794950bce",
+    "recovery/openclaw_gateway.mjs": "2e8fbcf887d3eac15870f647b49b2892ec3adfb8d2ddade8176ced281c0c523d",
+    "recovery/pilot_messages.py": "c868704f07007947470cdb6cf178798283ffa9fab830af7897cd074c3066033e",
+    "recovery/pilot_safety.py": "6f258d04f2cef94bf00af00ae5ce505f3487d4ea2e0af313068b9a52281b3392",
+    "recovery/recording_evidence.py": "b20d857bf9d0f48c3a2593a61e362125b211abf3ba37b87218333279076bf2c7",
+    "recovery/repair_receipt.py": "90adfe6e1d3a9b4de20bfb81fb38b5c03f712266a5b1fa3cdfda1a11e314f57a",
+    "recovery/staged/sentry-fresh-readiness.patch": "03408a6392eeb8cd65259d8ca11c8144ddbc3030640cd6e0423da76c726bd83a",
+    "recovery/staged/sentry-normal-field-guard.patch": "1c3f43eaedf3c06627db56bbbb81634184a4760dd872155c04d1526ed8bece13",
+    "recovery/staged/sentry-normal-receiver.patch": "3244e1bdfc1312a3c915cf28c91b8354766a1fe44286246161d2df7f2b372d4f",
+    "recovery/staged/sentry-owner-route.patch": "b3a6a65e5c49ffbb00e04a0322f03ea9992658aa9430e5676d9ca4befe348ed9",
+    "recovery/staged/sentry_normal_guard.py": "2a7dd3cb6b84299adf9208bc540771ee74d4c996448c9e4d7f218ae73325f2c0",
+    "recovery/staged/sentry_readiness_gate.py": "cc2e57ebb32d4c5c97605bdc205671c86da8a4d4936340dcfaa587ab8838349b",
+    "recovery/worker.py": "43ea57fc05ef5211fa0fb4744fb871addbdff3ad933c685eedcfb64fb5d3a42f"
+  },
+  "source_commit": "90c9933fd83916a171543c6438b62a216ae05c5b",
+  "source_rollback": "Switch the clean worktree to observe/sentry-sampler-20261009-1439; retain preparation branch. Do not reset or rewrite old history.",
+  "status": "PREPARATION COMPLETE; NOT LIVE INSTALLED OR AUTHORIZED",
+  "worktree": "/home/astro/Projects/bmes-observation-demo-20261008"
+}

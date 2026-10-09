@@ -3,8 +3,10 @@
 **Preparation only. No live activation is authorized or performed.** Vega completed
 read-only host inspection and local engineering. The accepted sampled-observation
 milestone is CLOSED; window `sentry-observation-20261009-1439` is never reopened.
-Source/package revisions and SHA256 values are recorded in the accompanying
-`CANDIDATE-MANIFEST.json` and Desktop `EXPORT-MANIFEST.json`.
+Source candidate: `90c9933fd83916a171543c6438b62a216ae05c5b`.
+Archive SHA256: `68ae41af5b7591545b4a675d770d8c1730447d52c9a5e87a1a81599a182f4a2b`.
+Full revisions and per-file hashes are in `CANDIDATE-MANIFEST.json`; the Desktop
+`EXPORT-MANIFEST.json` identifies the final handoff commit.
 
 Worktree: `/home/astro/Projects/bmes-observation-demo-20261008`.
 Branch: `prepare/sentry-repair-readiness-20261009`.
@@ -295,8 +297,11 @@ TEARDOWN automatically, or assume a successful pilot authorizes ongoing repairs.
 
 ## Validation and remaining integration limits
 
-See `VALIDATION-RESULTS.json` for exact executed counts/timings and candidate package
-checks. Tests use synthetic reports/keys/DBs/API results/model SDK seams; no mocked
+Validation passed: 290 recovery Python tests, 13 fake-SDK Node tests, 27 application
+Node tests, 15 bridge Python tests plus HTTP integration, and build dry-run. The
+full 47-file runtime archive staged locally for all three roles; 27 Python imports
+per role and disabled/no-state-change entrypoints passed. See `VALIDATION-RESULTS.json`
+for commands, timings and limits. Tests use synthetic reports/keys/DBs/API results/model SDK seams; no mocked
 recovery is represented as actual recording recovery. The accepted 910.413222s window
 is retained real sampled evidence. Local synthetic resource tests used actual cgroup
 CPU/memory enforcement: sampler42.601s including35s wait, four50-frame1080p decodes,
