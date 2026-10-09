@@ -26,6 +26,7 @@ SOURCES = ('recovery/observation_window.py','recovery/normal_transport.py',
            'recovery/normal_evidence.py','recovery/staged/sentry_normal_guard.py')
 POLICY = Path('/etc/ddk-watchtower/blue-field-policy.json')
 RECEIVER = Path('/opt/ddk-watchtower/app/field_report_receiver.py')
+WRAPPERS = Path('/usr/local/libexec/bmes-observation')
 
 
 def run(argv, **kwargs):
@@ -50,6 +51,30 @@ def identity(window_id):
 def assert_setup(binding):
     with sqlite3.connect('file:'+w.DATABASE+'?mode=ro',uri=True,timeout=2) as db:
         if not w.setup_matches(db,binding):raise ValueError('actual SETUP binding changed')
+
+
+def wrapper_texts(root,directory):
+    """SSH account must reach the outer wrapper before sudo changes identity."""
+    relay=directory/'report-relay'
+    return ('#!/bin/sh\n[ "$SSH_ORIGINAL_COMMAND" = "bmes-sentry-recording-report-v1" ] || exit 126\nexec /usr/bin/sudo -n -u ddk-watchtower '+str(relay)+'\n',
+            '#!/bin/sh\ncd '+str(root)+' || exit 126\nexec /usr/bin/env -i PATH=/usr/bin:/bin HOME=/opt/ddk-watchtower PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B -m recovery.normal_transport relay --policy '+str(directory/'policy.json')+'\n')
+
+
+def stage_wrappers(root,directory):
+    outer,inner=wrapper_texts(root,directory)
+    wrapper=WRAPPERS/directory.name/'report-ssh';relay=directory/'report-relay'
+    # No grants or permissions on /opt/ddk-watchtower are changed.
+    put(wrapper,outer,0o755)
+    if relay.exists():
+        if relay.read_text()!=inner:raise ValueError('different existing relay')
+    else:put(relay,inner,0o755)
+    result=subprocess.run(['sudo','-n','-u','astro','/usr/bin/env','SSH_ORIGINAL_COMMAND=invalid-observation-command',str(wrapper)],
+                          capture_output=True,text=True,timeout=5)
+    if result.returncode!=126:raise ValueError('SSH account cannot execute forced-command gate')
+    run(['sudo','-n','-u','ddk-watchtower','/usr/bin/test','-x',str(relay)])
+    return {'public_wrapper':str(wrapper),'private_relay':str(relay),
+            'astro_invalid_command_exit':result.returncode,'ddk_private_relay_executable':True,
+            'hashes':{str(wrapper):w.digest(wrapper),str(relay):w.digest(relay)}}
 
 
 def stage(window_id,payload):
@@ -121,6 +146,7 @@ def stage(window_id,payload):
             'imports_result':imported,'binding':payload['binding'],
             'candidate_hashes':{n:w.digest(staged/n) for n in SOURCES}}
     if role=='watchtower':result['candidate_receiver_hash']=w.digest(staged/'field_report_receiver.py')
+    if role=='watchtower':result['wrapper_account_preflight']=stage_wrappers(root,directory)
     w.write_new(directory/'STAGED.json',result)
     return result
 
@@ -203,9 +229,9 @@ def credentials(window_id,payload):
             known=directory/'ssh/known_hosts';put(known,'100.96.25.43 '+parts[0]+' '+parts[1]+'\n');tracked(known)
             return {'issued':True,'report_public':Path(str(key)+'.pub').read_text().strip()}
         assert_setup(window)
-        wrapper=directory/'report-ssh';relay=directory/'report-relay'
-        put(wrapper,'#!/bin/sh\n[ "$SSH_ORIGINAL_COMMAND" = "bmes-sentry-recording-report-v1" ] || exit 126\nexec /usr/bin/sudo -n -u ddk-watchtower '+str(relay)+'\n',0o755)
-        put(relay,'#!/bin/sh\ncd '+str(root)+' || exit 126\nexec /usr/bin/env -i PATH=/usr/bin:/bin HOME=/opt/ddk-watchtower PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B -m recovery.normal_transport relay --policy '+str(directory/'policy.json')+'\n',0o755)
+        wrapper=WRAPPERS/window_id/'report-ssh';relay=directory/'report-relay'
+        staged=json.loads((directory/'STAGED.json').read_bytes())['wrapper_account_preflight']
+        if any(w.digest(path)!=sha for path,sha in staged['hashes'].items()):raise ValueError('wrapper drift')
         sudoers=Path('/etc/sudoers.d')/('bmes-'+window_id)
         rule='astro ALL=(ddk-watchtower) NOPASSWD: '+str(relay)+' ""\n'
         if sudoers.exists():raise ValueError('preexisting sudo rule')

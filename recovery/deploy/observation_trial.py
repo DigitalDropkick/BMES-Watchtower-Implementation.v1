@@ -27,6 +27,13 @@ def start():
  target=subprocess.Popen(['ssh','-T','-o','BatchMode=yes',op.HOSTS['watchtower'],'sudo -n python3 -B -c '+shlex.quote(code)],stdin=source.stdout,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
  source.stdout.close();out,err=target.communicate(timeout=25);source.wait(timeout=5)
  if source.returncode or target.returncode or json.loads(out)!={'provisioned':True}:raise RuntimeError('scoped secret transfer failed; cleanup required')
+ # Verify the entire forced-command/sudo/import route while BOTH policies remain
+ # disabled. This authenticates only; normal_transport exits before intake.
+ code='import sys,json,subprocess;sys.path.insert(0,'+repr(op.ROOTS['sentry'])+');from recovery.observation_window import ssh_argv;from pathlib import Path\n'
+ code+='p=json.loads(Path('+repr(op.DIRS['sentry']+'/policy.json')+').read_bytes());assert p["mode"]=="disabled"\n'
+ code+='r=subprocess.run(["sudo","-n","-u","bmess-ii"]+ssh_argv(p),input="{}",text=True,capture_output=True,timeout=10)\n'
+ code+='assert r.returncode==0 and json.loads(r.stdout)=={"disabled":True},"disabled forced-command route failed"\nprint(json.dumps({"authenticated_route_disabled":True}))'
+ op.save('disabled-authenticated-route',op.remote('sentry',code))
  for role in ['watchtower','sentry']:
   v=op.call(role,'enable');op.save(role+'-enabled',v)
  print('WINDOW OPEN',json.dumps(claim),flush=True)
