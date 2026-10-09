@@ -33,8 +33,11 @@ def receiver_check(payload, policy, now=None):
     return ("healthy", []) if all(v == "recording" for v in states.values()) else ("degraded", ["recording evidence incomplete or stopped"])
 
 
-def reject_regression(conn, payload):
+def reject_regression(conn, payload, policy=None):
     """Call inside BEGIN IMMEDIATE before receiver inserts history/current rows."""
+    if policy and policy.get('normal_recording', {}).get('observation_window'):
+        from recovery.observation_window import check
+        check(policy['normal_recording'], conn=conn)
     row = conn.execute("SELECT observed_at FROM blue_field_reports WHERE system_id='sentry-ser5' ORDER BY id DESC LIMIT 1").fetchone()
     if row and ts(payload["observed_at"]) <= ts(row[0]):
         raise ValueError("replayed or out-of-order Sentry report")

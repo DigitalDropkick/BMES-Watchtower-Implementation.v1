@@ -32,10 +32,19 @@ class ObservationDemoTests(unittest.TestCase):
         self.assertEqual(events['fresh']['accepted_reports'],events['stale']['accepted_reports'])
         self.assertFalse((self.root/'synthetic-auth/sentry-ser5').exists())
 
-    def test_receiver_method_matches_live_normalized_source(self):
+    def test_receiver_method_preserves_audited_source_plus_window_binding(self):
         with Harness(self.root) as h:
             recorded=json.loads((Path(__file__).parents[1]/'docs/SSH-FAILURE-EVIDENCE.json').read_text())
-            self.assertEqual(h.receiver_hash,recorded['live_baseline']['receiver_do_POST_ast_sha256'])
+            # Historical audit stays historical. The sole intentional handler
+            # change supplies policy to the transaction's new window check.
+            import ast,hashlib
+            source=(self.root/'source-derived-receiver-method.py').read_text()
+            self.assertEqual(source.count('normal.reject_regression(conn, payload, normal_policy)'),1)
+            prior=source.replace('normal.reject_regression(conn, payload, normal_policy)',
+                                 'normal.reject_regression(conn, payload)')
+            node=next(n for n in ast.walk(ast.parse(prior)) if isinstance(n,ast.FunctionDef) and n.name=='do_POST')
+            self.assertEqual(hashlib.sha256(ast.dump(node,include_attributes=False).encode()).hexdigest(),
+                             recorded['live_baseline']['receiver_do_POST_ast_sha256'])
             self.assertEqual(h.server.server_address[0],'127.0.0.1')
         self.assertFalse(h.thread.is_alive())
         self.assertEqual(h.server.fileno(),-1)

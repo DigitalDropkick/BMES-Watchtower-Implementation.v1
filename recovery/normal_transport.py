@@ -24,6 +24,10 @@ def observe(policy):
         return {"disabled": True}
     if Path(policy["disable_file"]).exists():
         return {"disabled": True}
+    windowed = bool(policy.get("observation_window"))
+    if windowed:
+        from .observation_window import preflight_remote
+        preflight_remote(policy)
     payload = measure(Path("/home/bmess-ii/agentdvr"), policy)
     validate(payload, policy, time.time())
     # Match installed receiver's text-key/strip HMAC contract. No existing key
@@ -42,11 +46,19 @@ def observe(policy):
             # Watchtower has no ddropkick account. Reuse its supplied non-root
             # account with a NEW forced-command-only key; do not create a user.
             "astro@100.96.25.43", "bmes-sentry-recording-report-v1"]
+    if windowed:
+        from .observation_window import check, ssh_argv
+        check(policy)
+        argv = ssh_argv(policy)
     r = subprocess.run(argv, input=envelope, text=True, capture_output=True, timeout=10)
     if r.returncode or len(r.stdout) > 4096:
         return {"delivered": False}
     value = json.loads(r.stdout)
-    return {"delivered": value.get("accepted") is True, "digest": hashlib.sha256(body).hexdigest()}
+    result = {"delivered": value.get("accepted") is True, "digest": hashlib.sha256(body).hexdigest()}
+    if windowed:
+        # Measurement contract only: no signature, keys, paths, names or footage.
+        result.update(payload=payload, receipt=value)
+    return result
 
 
 def relay(envelope, policy):
@@ -54,6 +66,11 @@ def relay(envelope, policy):
         return {"disabled": True}
     if Path(policy["disable_file"]).exists():
         return {"disabled": True}
+    if policy.get("observation_window"):
+        from .observation_window import check
+        w = check(policy)
+        if envelope == {"operation":"preflight", "window_id":w['window_id']}:
+            return {"ready":True, "window_id":w['window_id']}
     if not isinstance(envelope, dict) or set(envelope) != {"payload", "signature"}:
         raise ValueError("bad envelope")
     payload = envelope["payload"]
@@ -71,9 +88,16 @@ def relay(envelope, policy):
         def redirect_request(self, *args):
             return None
     op = urllib.request.build_opener(NoRedirect, urllib.request.ProxyHandler({}))
+    if policy.get("observation_window"):
+        check(policy)
     with op.open(request, timeout=5) as response:
         result = json.loads(response.read(4096))
-        return {"accepted": response.status == 202 and result.get("ok") is True}
+        accepted = response.status == 202 and result.get("ok") is True
+        answer = {"accepted": accepted}
+        if accepted and policy.get("observation_window"):
+            from .observation_window import receipt
+            answer.update(http_status=response.status, **receipt(payload, policy))
+        return answer
 
 
 def main():

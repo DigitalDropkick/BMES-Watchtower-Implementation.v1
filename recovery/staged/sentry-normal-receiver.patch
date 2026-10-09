@@ -49,7 +49,7 @@
 +            if use_normal:
 +                conn.execute("BEGIN IMMEDIATE")
 +                try:
-+                    normal.reject_regression(conn, payload)
++                    normal.reject_regression(conn, payload, normal_policy)
 +                except (ValueError, TypeError):
 +                    conn.rollback()
 +                    self.reply(409, {"ok": False, "error": "report_replay"})
