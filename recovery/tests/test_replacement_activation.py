@@ -204,3 +204,39 @@ class ReplacementActivationTests(unittest.TestCase):
                 patch.object(driver,'fault_once') as fault,contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaisesRegex(RuntimeError,'baseline incomplete'):driver.run({'approved_at':now},{})
             fault.assert_not_called()
+
+    def test_actual_sqlite_session_identity_is_read_only_and_no_legacy_json_fallback(self):
+        import sqlite3
+        store=Path(self.tmp.name)/'agent.sqlite'
+        key=self.session['session_key'];sid=self.session['session_id']
+        with sqlite3.connect(store) as db:
+            db.executescript('CREATE TABLE session_nodes(session_key,current_session_id,entry_valid);CREATE TABLE session_windows(session_id,session_key);')
+            db.execute('INSERT INTO session_nodes VALUES(?,?,1)',(key,sid));db.execute('INSERT INTO session_windows VALUES(?,?)',(sid,key));db.commit()
+        before=store.read_bytes()
+        self.assertEqual(preflight.existing_session(store),self.session)
+        self.assertEqual(before,store.read_bytes())
+        with sqlite3.connect(store) as db:db.execute('UPDATE session_nodes SET entry_valid=0');db.commit()
+        with self.assertRaises(ValueError):preflight.existing_session(store)
+        absent=Path(self.tmp.name)/'absent.sqlite'
+        with self.assertRaises(sqlite3.OperationalError):preflight.existing_session(absent)
+        self.assertFalse(absent.exists())
+
+    def test_mismatched_session_window_is_rejected(self):
+        import sqlite3
+        store=Path(self.tmp.name)/'agent.sqlite'
+        with sqlite3.connect(store) as db:
+            db.executescript('CREATE TABLE session_nodes(session_key,current_session_id,entry_valid);CREATE TABLE session_windows(session_id,session_key);')
+            db.execute('INSERT INTO session_nodes VALUES(?,?,1)',(self.session['session_key'],self.session['session_id']));db.commit()
+        with self.assertRaises(ValueError):preflight.existing_session(store)
+
+    def test_exact_host_inventory_entrypoint_imports_and_returns_pinned_session(self):
+        collector={**self.normal,'static_inventory_digest':'f'*64,'disks':{'private':'mapping'},'report_secret_file':'/private/key'}
+        stream=io.StringIO()
+        with patch.object(preflight,'collector_policy',return_value=collector),\
+                patch.object(preflight,'existing_session',return_value=self.session),contextlib.redirect_stdout(stream):
+            exec(preflight.INVENTORY_CHECK,{'ROOT':self.tmp.name})
+        result=json.loads(stream.getvalue())
+        self.assertEqual(result['session'],self.session)
+        self.assertNotIn('disks',result['normal_policy'])
+        self.assertNotIn('report_secret_file',result['normal_policy'])
+        self.assertFalse(result['settings_changed'])

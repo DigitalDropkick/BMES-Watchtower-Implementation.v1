@@ -31,6 +31,24 @@ def collector_policy(root):
     return p
 
 
+def existing_session(store=Path('/home/bmess-ii/.openclaw/agents/main/agent/openclaw-agent.sqlite')):
+    """Installed 2026.9.3 uses SQLite; read only the exact session identity.
+
+    No legacy JSON fallback, transcript read, session creation or migration.
+    """
+    import sqlite3
+    import contextlib
+    key='agent:main:subagent:bmes-recovery-diagnostics'
+    with contextlib.closing(sqlite3.connect(Path(store).as_uri()+'?mode=ro',uri=True,timeout=2)) as db:
+        db.execute('PRAGMA query_only=ON')
+        row=db.execute('SELECT current_session_id,entry_valid FROM session_nodes WHERE session_key=?',(key,)).fetchone()
+        if not row or row[1]!=1 or str(uuid.UUID(row[0]))!=row[0]:
+            raise ValueError('existing diagnostic session unavailable or invalid')
+        if not db.execute('SELECT 1 FROM session_windows WHERE session_id=? AND session_key=?',(row[0],key)).fetchone():
+            raise ValueError('diagnostic session window identity differs')
+    return {'session_key':key,'session_id':row[0]}
+
+
 ROLE_CHECK=r'''
 import pathlib,hashlib,json,sys,sqlite3,pwd,subprocess
 r=pathlib.Path(ROOT);m=r/'maintenance';sys.path.insert(0,ROOT)
@@ -65,15 +83,14 @@ print(json.dumps({'candidate_unchanged':True,'unconsumed':True,'disabled':True,
 INVENTORY_CHECK=r'''
 import pathlib,sys,json,hashlib
 r=pathlib.Path(ROOT);sys.path.insert(0,ROOT)
-from recovery.deploy.activation.preflight import collector_policy
+from recovery.deploy.activation.preflight import collector_policy,existing_session
 from recovery.recording_evidence import canonical
 p=collector_policy(r)
 # Private disk mappings, paths and the existing session id stay host-local.
 normal={k:v for k,v in p.items() if k not in ['disks','report_secret_file','static_inventory_digest']}
-sessions=json.loads(pathlib.Path('/home/bmess-ii/.openclaw/agents/main/sessions/sessions.json').read_bytes())
-key='agent:main:subagent:bmes-recovery-diagnostics';session=sessions[key]
+session=existing_session()
 print(json.dumps({'normal_policy':normal,'inventory_sha256':p['static_inventory_digest'],
- 'disk_sha256':p['disk_identity_digest'],'session':{'session_key':key,'session_id':session['sessionId']},
+ 'disk_sha256':p['disk_identity_digest'],'session':session,
  'collector_sha256':hashlib.sha256(canonical(p).encode()).hexdigest(),'settings_changed':False}))
 '''
 

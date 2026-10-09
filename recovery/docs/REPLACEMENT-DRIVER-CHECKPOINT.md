@@ -35,3 +35,13 @@ run the full installed read-only rehearsal, and export the reviewed result.
 Private artifacts: `.local/replacement-prep-20261009/`; never export wholesale.
 Do not run `activate`, issue access, clear stop markers, collect recordings, stop a
 camera, call a model, send a notification, or start a scheduler during this task.
+
+Installed rehearsal checkpoint: f4cdc6cb37086f0607071a1df98861dbc4135c0a
+was staged disabled with pilot 978b7f03-1f83-4522-ac68-b74d41591de4. Its read-only
+rehearsal found that the installed gateway stores session identity in its per-agent
+SQLite database, not legacy sessions.json. No activation/credentials occurred. The
+SQLite correction reads only the existing exact session identity and validates its
+window; it matches the prior approved session without reading conversations. This
+candidate will remain disabled/revoked as preparation evidence. The final corrected
+commit and fresh prepared identity will be recorded after the repeated disabled
+installation and full actual-policy rehearsal. No maintenance clock has started.
