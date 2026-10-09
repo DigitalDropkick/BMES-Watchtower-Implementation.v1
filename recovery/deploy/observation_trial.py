@@ -86,7 +86,10 @@ def run():
   rollovers.update(c for c in refs if first_refs.get(c) and refs[c] and refs[c]!=first_refs[c])
   print('ROLLOVERS observed cameras',sorted(rollovers),flush=True)
   if len(rollovers)==4:break
- if len(rollovers)!=4:raise RuntimeError('all-four rollover not established within finite sequence')
+ if len(rollovers)!=4:
+  # A genuine stopped/unknown camera can prevent rollover proof. Still complete
+  # the independent reporting-expiry/resumption checks in this same allowance.
+  print('PARTIAL: all-four rollover not established; continuing expiry checks',flush=True)
  payload=rows[-1]['result']['payload']
  # Compute expected technical states from actual reports; preserve genuine unknown/stopped.
  sys.path.insert(0,str(op.REPO))
@@ -112,6 +115,7 @@ def run():
  script=P('/home/astro/Projects/bmes-recovery-20260927/.local/observation-integration/independent_playback_host.py').read_text()
  independent=op.remote('sentry',script);op.save('independent-playback',independent)
  op.save('ACCEPTANCE',{'at':time.time(),'reports':len(rows),'rollover_cameras':sorted(rollovers),
+   'all_four_rollover':len(rollovers)==4,
    'fresh_checks':camera_status(positive),'stale_checks':camera_status(stale),'resumed_checks':camera_status(restored),
    'full_positive_sequence':all(v=='PASS' for v in camera_status(positive).values()) and all(v=='PASS' for v in camera_status(restored).values()),
    'stale_age':stale['report']['age_seconds'],'live_recording_samples_only':True})

@@ -1,0 +1,52 @@
+# Renewed observation checkpoint — October 9, 2026
+
+Vega acknowledged Addam's explicit fresh-window approval at **2026-10-09T12:18:05Z**.
+The renewed absolute task deadline is **2026-10-09T16:18:05Z**. This supersedes the
+expired task deadline in the retained goal text, not any previous window claim.
+At most one NEW observation window of 1800 seconds including cleanup is authorized.
+No camera stops, repairs, model calls or new notifications. Preserve the user-added
+TCP/22 grant, old windows, pilot budgets, staff checks and actual operational state.
+
+Worktree: `/home/astro/Projects/bmes-observation-demo-20261008`.
+Branch: `observe/sentry-observation-20261009-morning`.
+Parent: `2cdabe825637c45376f5714178f253fdddc64aa3`.
+Private audit: `.local/observation-20261009-morning/` (never export wholesale).
+Fresh window ID: `sentry-observation-20261009-1218` (not yet claimed).
+Task manifest: `.local/observation-20261009-morning/task.json`.
+
+The old default operator still addresses the old closed window. All new commands
+must explicitly set `BMES_OBSERVATION_TASK_FILE` to the new task manifest. Do not
+rerun either old trial or replenish a consumed allowance. The renewed task is active.
+
+## Verified progress
+
+- 12:19Z: both existing administrative SSH paths work. Sentry is still SETUP in
+  cycle `4527399c-cf39-4aed-ab6a-6956b4dc573f`, changed 2026-10-07T00:26:18Z.
+  Six human PASS checks and 0 confirmations remain. All four recording rows PENDING.
+  No normal Sentry reports. Recorder PID1767, four enabled cameras, existing modes.
+- 12:21Z: all nine installed overlay/receiver hashes match the prior recorded source.
+  Prior window closed/disabled and scoped credentials absent on both hosts.
+  User-added TCP/22 permission still effective. A fresh socket probe as bmess-ii
+  UID1000 connected in 0.160472s and read the expected OpenSSH banner.
+- Preparing the new configuration without rewriting prior claims. Reusing identical
+  installed code must not cause a needless receiver/bridge restart. Full route
+  authentication must succeed while both new policies are disabled before collection.
+
+Next: focused/full regression checks, fresh resource/clock and preservation audit,
+actual-account disabled staging/import checks, one finite trial, closure/revocation,
+expiry/preservation verification and a separate redacted Desktop handoff.
+
+- 12:25Z preparation: 231 recovery tests PASS (10.768s); the four prior review
+  areas have 17 focused PASS cases; lifecycle/wrapper suite had 32 PASS before the
+  final manifest-isolation regression. The initial module-form test invocation
+  failed because the test directory was not on PYTHONPATH; discovery and the
+  corrected focused invocation passed. This was a local test-launch issue.
+- All remaining collector/decoder/evaluator modules, bridge and guard/drop-in
+  hashes match the reviewed installation. AC online; AC idle sleep remains disabled.
+- Fresh recorder baseline: 180.18% of one CPU, 16 CPUs, load1 3.27, MemAvailable
+  8,606,265,344 bytes. Stop thresholds remain load1 >12.8 or recorder CPU >400%.
+  Relative Sentry-minus-Watchtower clock bound [-0.029391,+0.107798] seconds.
+- Source adjustment: explicit new-task manifest preserves the old default/claim;
+  installer accepts the already-patched receiver and skips identical source writes
+  and service restarts. Missing rollover proof remains PARTIAL while independent
+  expiry/resumption checks continue within the same fixed allowance.

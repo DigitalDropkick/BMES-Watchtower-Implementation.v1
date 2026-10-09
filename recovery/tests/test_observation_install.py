@@ -1,8 +1,10 @@
 """Installer account-boundary regressions; no live users, sudoers or keys."""
 import os
+import json
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -47,3 +49,53 @@ class WrapperBoundaryTests(unittest.TestCase):
         with patch.object(install,'WRAPPERS',self.public):
             with self.assertRaisesRegex(ValueError,'different existing relay'):install.stage_wrappers(self.root,self.directory)
         self.assertEqual(relay.read_text(),'owner work')
+
+
+class ExistingInstallationTests(unittest.TestCase):
+    def test_receiver_patch_accepts_only_one_known_call(self):
+        old='normal.reject_regression(conn, payload)'
+        new='normal.reject_regression(conn, payload, normal_policy)'
+        self.assertEqual(install.receiver_candidate(old),new)
+        self.assertEqual(install.receiver_candidate(new),new)
+        for text in ('unrelated code',old+'\n'+new,new+'\n'+new):
+            with self.assertRaisesRegex(ValueError,'transaction call mismatch'):
+                install.receiver_candidate(text)
+
+    def test_identical_live_sources_do_not_replace_or_restart(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);directory=root/'window';staged=directory/'staged';staged.mkdir(parents=True)
+            receiver=root/'receiver.py';receiver.write_text('receiver')
+            targets={n:root/n for n in install.SOURCES}
+            targets['field_report_receiver.py']=receiver
+            for name,target in targets.items():
+                target.parent.mkdir(parents=True,exist_ok=True)
+                if not target.exists():target.write_text('source')
+                candidate=staged/name;candidate.parent.mkdir(parents=True,exist_ok=True);candidate.write_bytes(target.read_bytes())
+            meta={'prechange_hashes':{str(p):install.w.digest(p) for p in targets.values()},
+                  'candidate_hashes':{n:install.w.digest(staged/n) for n in install.SOURCES},
+                  'candidate_receiver_hash':install.w.digest(staged/'field_report_receiver.py'),
+                  'binding':{},'commit':'candidate'}
+            (directory/'STAGED.json').write_text(json.dumps(meta));(directory/'DISABLED').touch()
+            inodes={str(p):p.stat().st_ino for p in targets.values()}
+            with patch.object(install,'identity',return_value=('watchtower',root,directory,None)),patch.object(install,'RECEIVER',receiver),patch.object(install,'assert_setup'),patch.object(install,'run') as run:
+                result=install.install('test')
+            run.assert_not_called();self.assertEqual(result['changed_files'],[]);self.assertEqual(result['refreshed'],[])
+            self.assertEqual(inodes,{str(p):p.stat().st_ino for p in targets.values()})
+
+    def test_new_task_configuration_isolated_and_bounded(self):
+        config={'window_id':'sentry-observation-20261009-1218',
+                'acknowledged_at':'2026-10-09T12:18:05+00:00',
+                'task_deadline':'2026-10-09T16:18:05+00:00',
+                'audit_directory':'.local/test-new-window','binding':{'cycle_id':'new'}}
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'task.json'
+            def probe(value):
+                p.write_text(json.dumps(value))
+                return subprocess.run([sys.executable,'-B','-c',
+                    'from recovery.deploy import observation_operator as op;print(op.WINDOW_ID);print(op.LOCAL);print(op.DIRS)'],
+                    env={**os.environ,'BMES_OBSERVATION_TASK_FILE':str(p)},capture_output=True,text=True)
+            result=probe(config)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn(config['window_id'],result.stdout);self.assertNotIn('0356',result.stdout)
+            self.assertNotEqual(probe({**config,'task_deadline':'2026-10-09T16:18:06+00:00'}).returncode,0)
+            self.assertNotEqual(probe({**config,'audit_directory':'/tmp/outside-project'}).returncode,0)

@@ -77,6 +77,16 @@ def stage_wrappers(root,directory):
             'hashes':{str(wrapper):w.digest(wrapper),str(relay):w.digest(relay)}}
 
 
+def receiver_candidate(original):
+    old='normal.reject_regression(conn, payload)'
+    new='normal.reject_regression(conn, payload, normal_policy)'
+    if original.count(old)==1 and original.count(new)==0:
+        return original.replace(old,new,1)
+    if original.count(old)==0 and original.count(new)==1:
+        return original
+    raise ValueError('receiver transaction call mismatch')
+
+
 def stage(window_id,payload):
     role,root,directory,user=identity(window_id)
     if directory.exists():raise ValueError('existing staging/claim must not be overwritten')
@@ -114,9 +124,7 @@ def stage(window_id,payload):
     for name,source in payload['sources'].items():
         p=staged/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(source);p.chmod(0o644)
     if role=='watchtower':
-        original=RECEIVER.read_text();needle='normal.reject_regression(conn, payload)'
-        if original.count(needle)!=1:raise ValueError('receiver transaction call mismatch')
-        candidate=original.replace(needle,'normal.reject_regression(conn, payload, normal_policy)',1)
+        candidate=receiver_candidate(RECEIVER.read_text())
         put(staged/'field_report_receiver.py',candidate)
         compile(candidate,'field_report_receiver.py','exec')
     code='from recovery import observation_window,normal_transport,normal_evidence;from recovery.staged import sentry_normal_guard;from bridge.vendor import blue_field_evidence;print("imports_ok")'
@@ -160,19 +168,24 @@ def install(window_id):
         if w.digest(name)!=h:raise ValueError('drift since backup: '+name)
     for name,h in meta['candidate_hashes'].items():
         if w.digest(directory/'staged'/name)!=h:raise ValueError('staged source changed')
+    if role=='watchtower' and w.digest(directory/'staged/field_report_receiver.py')!=meta['candidate_receiver_hash']:
+        raise ValueError('staged receiver changed')
     targets={n:root/n for n in SOURCES}
     if role=='watchtower':targets['field_report_receiver.py']=RECEIVER
+    changed=[]
     for name,target in targets.items():
         candidate=directory/'staged'/name
+        if target.exists() and w.digest(candidate)==w.digest(target):continue
         temp=target.with_name(target.name+'.observation-pending')
         put(temp,candidate.read_text());os.replace(temp,target)
+        changed.append(str(target))
     refreshed=[]
-    if role=='watchtower':
+    if role=='watchtower' and changed:
         # Both long-lived consumers import the modified strict evaluator.
         for service in ('ddk-watchtower-field-receiver.service','bmes-controls-bridge.service'):
             run(['systemctl','restart',service]);run(['systemctl','is-active',service]);refreshed.append(service)
     result={'at':w.stamp(),'commit':meta['commit'],'installed_hashes':{str(p):w.digest(p) for p in targets.values()},
-            'refreshed':refreshed,'observation_disabled':(directory/'DISABLED').exists()}
+            'changed_files':changed,'refreshed':refreshed,'observation_disabled':(directory/'DISABLED').exists()}
     w.write_new(directory/'INSTALLED.json',result)
     return result
 
