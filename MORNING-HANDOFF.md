@@ -30,3 +30,7 @@ not live monitoring. The previous working-demo Desktop export remains unchanged.
 Then review the prepared sampling fix and approve any next finite observation scope.
 Camera-stop/repair/model/notification testing remains a separate later authorization.
 Do not rerun the consumed trial. No further server login was needed for this task.
+
+Retained Desktop export: `/home/astro/Desktop/BMES-Observation-Integration-20261009-Morning/`.
+Open `index.html` for the static overview; the sibling `.zip` is the portable copy.
+All 18 export files passed checksum/manifest/ZIP/source-syntax/link checks.

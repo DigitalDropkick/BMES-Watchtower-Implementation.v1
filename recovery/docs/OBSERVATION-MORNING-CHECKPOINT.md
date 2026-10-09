@@ -117,3 +117,7 @@ Read OBSERVATION-MORNING-RESULT.md and the root MORNING-HANDOFF.md; export manif
 records the final documentation commit. Next milestone is camera 4 mapping/inventory
 confirmation and review of the bounded sampler fix, then a separately approved
 fresh observation scope. No camera-stop, repair, model or new notification permission.
+
+Retained Desktop export: `/home/astro/Desktop/BMES-Observation-Integration-20261009-Morning/`.
+Open `index.html` for the static overview; the sibling `.zip` is the portable copy.
+All 18 export files passed checksum/manifest/ZIP/source-syntax/link checks.
