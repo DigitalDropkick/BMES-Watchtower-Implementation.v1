@@ -36,9 +36,10 @@ def contents(raw, expected, target):
     for name, digest in manifest["files"].items():
         if hashlib.sha256(files[name]).hexdigest() != digest:
             raise ValueError("source checksum mismatch")
-    configs = [data for name, data in files.items() if name == "recovery/config/disabled.json"
-               or name.startswith("recovery/config/") and name.endswith("-disabled.json")]
-    if not configs or any(json.loads(data).get("mode") != "disabled" for data in configs):
+    configs = [json.loads(data) for name, data in files.items()
+               if name.startswith("recovery/config/") and name.endswith(".json")]
+    modes = [config["mode"] for config in configs if "mode" in config]
+    if not modes or any(mode != "disabled" for mode in modes):
         raise ValueError("enabled or absent release configuration")
     return files, manifest
 

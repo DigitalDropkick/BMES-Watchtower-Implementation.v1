@@ -41,8 +41,10 @@ def install(archive, expected, destination):
     for name, data in contents.items():
         if hashlib.sha256(data).hexdigest() != manifest["files"][name]:
             raise ValueError("source hash mismatch")
-    configs = [n for n in contents if n in ("recovery/config/disabled.json", "recovery/config/worker-disabled.json", "recovery/config/diagnostic-disabled.json", "recovery/config/connection-disabled.json")]
-    if not configs or any(json.loads(contents[n]).get("mode") != "disabled" for n in configs):
+    configs = [json.loads(data) for name, data in contents.items()
+               if name.startswith("recovery/config/") and name.endswith(".json")]
+    modes = [config["mode"] for config in configs if "mode" in config]
+    if not modes or any(mode != "disabled" for mode in modes):
         raise ValueError("enabled or missing release configuration")
     destination.mkdir(mode=0o700)
     for name, data in contents.items():

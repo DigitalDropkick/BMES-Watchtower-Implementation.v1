@@ -46,6 +46,11 @@ class ScopedReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 contents(raw, digest, "coordinator")
 
+    def test_nonlegacy_enabled_config_is_also_rejected(self):
+        raw,digest=self.archive(files={"recovery/config/disabled.json":b'{"mode":"disabled"}',
+                                      "recovery/config/repair-pilot-proposed.json":b'{"mode":"pilot"}'})
+        with self.assertRaises(ValueError):contents(raw,digest,"coordinator")
+
 
 if __name__ == "__main__":
     unittest.main()

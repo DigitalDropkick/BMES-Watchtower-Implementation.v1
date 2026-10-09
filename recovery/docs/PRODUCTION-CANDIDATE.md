@@ -22,6 +22,12 @@ verification logic, with explicit external-action substitutes.
 | Owner delivery | Durable notification outbox, bounded attempts, `TelegramNotifier`, `pilot_messages`; paired owner-only route patch | Owner recipient/window approval and real delivery acceptance; patch remains uninstalled |
 | Pause/cancel/disable | Existing CLI and host-local markers; lease fencing and retained late audit state | Operator rehearsal during integration |
 
+A read-only live `getObjects` check on October 9 at 02:54Z confirmed four camera
+objects and the worker precondition field types: `online`/`recording` booleans,
+`recordMode` integer. All reported recording=true at that instant; camera 1 mode=2.
+This validates the read-side shape, not video recovery or the mutation endpoint.
+No command was sent to stop/start a camera. See `RECORDER-READ-ONLY-CONTRACT.json`.
+
 The v3 diagnostic summary now carries all four fixed camera slots, including
 conservative unknown flags. The old legacy `systems/cameras` mapping no longer
 causes an empty summary for a valid normal collector report. This source correction

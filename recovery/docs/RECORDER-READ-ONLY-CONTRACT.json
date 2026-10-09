@@ -1,0 +1,54 @@
+{
+  "at": "2026-10-09T02:54:02.682306+00:00",
+  "operation": "read-only getObjects",
+  "cameras": [
+    {
+      "id": 1,
+      "typeID": 2,
+      "online": true,
+      "recording": true,
+      "recordMode": 2,
+      "types": {
+        "online": "bool",
+        "recording": "bool",
+        "recordMode": "int"
+      }
+    },
+    {
+      "id": 2,
+      "typeID": 2,
+      "online": true,
+      "recording": true,
+      "recordMode": 2,
+      "types": {
+        "online": "bool",
+        "recording": "bool",
+        "recordMode": "int"
+      }
+    },
+    {
+      "id": 3,
+      "typeID": 2,
+      "online": true,
+      "recording": true,
+      "recordMode": 2,
+      "types": {
+        "online": "bool",
+        "recording": "bool",
+        "recordMode": "int"
+      }
+    },
+    {
+      "id": 4,
+      "typeID": 2,
+      "online": true,
+      "recording": true,
+      "recordMode": 0,
+      "types": {
+        "online": "bool",
+        "recording": "bool",
+        "recordMode": "int"
+      }
+    }
+  ]
+}

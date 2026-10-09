@@ -1,0 +1,65 @@
+{
+  "sentry": {
+    "host": "bmess2",
+    "at": "2026-10-09T02:48:46.085521+00:00",
+    "stop_markers": {
+      "DISABLED": true,
+      "OBSERVATION_DISABLED": true,
+      "OBSERVATION_CLOSED": true
+    },
+    "observation_mode": "disabled",
+    "new_reporting_key_present": false,
+    "recorder_pids": [
+      "1767"
+    ],
+    "phase31_preserved_files": 30,
+    "phase31_all_match": true
+  },
+  "watchtower": {
+    "host": "vps-vii-watchtower",
+    "at": "2026-10-09T02:48:45.517383+00:00",
+    "stop_markers": {
+      "DISABLED": true,
+      "OBSERVATION_DISABLED": true,
+      "OBSERVATION_CLOSED": true
+    },
+    "observation_mode": "disabled",
+    "new_reporting_key_present": false,
+    "operational": [
+      [
+        "SETUP",
+        "2026-10-07T00:26:18Z"
+      ]
+    ],
+    "cycle": [
+      [
+        "4527399c-cf39-4aed-ab6a-6956b4dc573f",
+        null
+      ]
+    ],
+    "report_count": 0,
+    "confirmation_count": 0,
+    "technical_checks": [
+      [
+        "recording_1_growing",
+        "PENDING"
+      ],
+      [
+        "recording_2_growing",
+        "PENDING"
+      ],
+      [
+        "recording_3_growing",
+        "PENDING"
+      ],
+      [
+        "recording_4_growing",
+        "PENDING"
+      ]
+    ],
+    "report_secret_present": false,
+    "receiver_hash": "d1efabd635ba0700661843ec11aab098b2c1b85a6cb2e2c4f8e0a524bd8865e8",
+    "phase31_preserved_files": 34,
+    "phase31_all_match": true
+  }
+}

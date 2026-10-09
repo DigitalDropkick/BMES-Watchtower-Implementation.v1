@@ -68,3 +68,25 @@ execution; checkpoint remains the resume authority.
   requests or page errors. 196 recovery Python tests passed. Existing suites:
   12 fake-Gateway Node, 15 bridge Python, 27 application Node, JS→Python bridge
   integration and application build dry-run passed. No deployment occurred.
+- 02:48Z: source commit e6dd29bd4256c531328ba02c262e533b8bb3a817; full disabled
+  repair-pilot archive built and extracted locally. All 37 hashes match; 17 actual
+  entrypoints passed network/process/database/production-read traps, zero ledgers.
+- 02:48Z live read-only closing audit: both observation roots disabled/closed,
+  new reporting key/HMAC absent; same SETUP cycle, 0/2 confirmations, zero reports,
+  four technical PENDING. Recorder PID1767 unchanged; all 30/34 Phase3.1 files match.
+- 02:50Z: final committed-source wall-clock demo passed in 183.128s; evidence age
+  crossed 181.154s with no new report, then fresh confidence returned. Foreground
+  SIGTERM closed a separate interrupted demo; narrow cleanup removed only that run.
+- 02:53Z: portable-demo follow-up commit ee3cbe4a1cafeca3810c525a482747c3656e4ca9;
+  retained archive now verifies its source and runs without Git. Extraction ran all
+  scenarios successfully; source tampering was rejected before a new run was created.
+- 02:54Z: read-only recorder API contract verified; online/recording fields are actual
+  booleans and recordMode integer. No mutation, recording measurement or footage
+  export. Completing the final provenance/demo export and morning handoff.
+- 02:56Z: portable-runner wall-clock execution completed in 183.099s, 31,288 KiB
+  peak process RSS, with 181.15254s stale evidence and fresh recovery of technical
+  confidence. Viewer passed desktop/mobile checks with zero external requests.
+- Final packaging review tightened all disabled-release builders/installers/verifier
+  to reject enabled modes in every shipped config, including the newly added normal
+  evidence/collector and repair proposal files. Two focused regressions added;
+  full recovery suite now 198 passing tests. Building the final guarded archive.

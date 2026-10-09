@@ -78,6 +78,16 @@ class ReleaseTests(unittest.TestCase):
             install(self.archive, digest, self.dest)
         self.assertFalse(self.dest.exists())
 
+    def test_additional_observation_and_pilot_configs_cannot_hide_an_enabled_mode(self):
+        for name in ("collector-disabled.json", "normal-evidence-disabled.json", "repair-pilot-proposed.json"):
+            with self.subTest(name=name):
+                key="recovery/config/"+name
+                self.contents[key]=b'{"mode":"observe"}'
+                digest=self.build()
+                with self.assertRaises(ValueError):install(self.archive,digest,self.dest)
+                self.assertFalse(self.dest.exists())
+                del self.contents[key]
+
     def test_destination_must_be_scoped_to_new_home_release(self):
         digest = self.build()
         for path in (self.home / "existing-project", self.home / "nested/bmes-recovery-disabled-test", Path("/opt/bmes-recovery-disabled-test")):
