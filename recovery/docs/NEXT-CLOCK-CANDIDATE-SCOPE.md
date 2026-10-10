@@ -1,3 +1,13 @@
+> Current installed review — October 10, 2026: Section A is complete. Read
+> [CLOCK-ACCOUNTING-INSTALLATION-RESULT-20261010.md](CLOCK-ACCOUNTING-INSTALLATION-RESULT-20261010.md)
+> and [CLOCK-ACCOUNTING-INSTALLATION-CHECKPOINT.md](CLOCK-ACCOUNTING-INSTALLATION-CHECKPOINT.md).
+> Candidate 4559a13fb59a05196a85a51da77db4a2acb99cc1 is installed DISABLED on three roles.
+> Five finite actual-account synthetic cases and full read-only driver rehearsal
+> matched expectations. Prepared 57b6d732-bc42-4f0e-ad78-58656a98a13c is UNUSED.
+> No live approval, lease, credentials or allowance exists. Section B is not authorized.
+> Closed 61034f49 stays consumed. No restoration-ready confirmation is requested now.
+> Historical preparation and closure instructions below are retained, not executable authority.
+
 # Next disabled clock/accounting candidate scope
 
 **PROPOSED — not executed or authorized by the read-only preparation task.**
