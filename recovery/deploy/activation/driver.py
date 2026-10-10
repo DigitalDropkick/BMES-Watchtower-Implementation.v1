@@ -9,6 +9,7 @@ import signal
 from .context import *
 from .provision import arm_and_provision
 from .steps import *
+from . import clock_check
 
 def close_all(reason):
  results={}
@@ -71,9 +72,10 @@ print(json.dumps({'exact_runtime_armed':ROLE,'paths_cleared':paths}))
   save(role+'-runtime-armed',remote(role,code))
  return b
 
-def fault_once(baseline,clock_bound):
+def fault_once(baseline,clock_record):
  # Exact restore operator readiness was checked before activation. Require the
  # new lease, <60s baseline, measured clock bound and all-four API state again.
+ clock_bound=clock_check.require_fresh(clock_record)
  code=r'''
 import pathlib,sys,json,pwd,os,time
 r=pathlib.Path(ROOT);m=r/'maintenance';sys.path.insert(0,ROOT)
@@ -111,6 +113,7 @@ def wait_to(at,deadline):
 def before_clock(approval):
  from .preflight import prepare
  prepared=prepare()  # Real policy schema and full runtime plan, BEFORE any claim.
+ clock_check.checked(save,'clock-before-claim')
  # The approval is explicit operator input, never inferred from prior messages,
  # rehearsal results or an old readiness timestamp. Host activate rechecks it.
  if (set(approval)!={'pilot_id','live_scope_approved','restoration_ready','approved_at'}
@@ -134,18 +137,6 @@ def run(approval, prepared):
   if number==2:wait_to(last['finished']+30,w['deadline_epoch'])
   last,now=collection(number)
   if set(now['report']['assessment'].values())!={'recording'}:raise RuntimeError('All-four baseline incomplete; camera stop prohibited')
- # Refresh relative clock bounds immediately before the fault using independently
- # measured SSH request/response intervals, rather than synchronized flags.
- bounds={}
- for role in ['sentry','watchtower']:
-  intervals=[]
-  for _ in range(3):
-   a=time.time();v=remote(role,'import time,json;print(json.dumps({"epoch":time.time()}))');b=time.time();intervals.append([v['epoch']-b,v['epoch']-a])
-  bounds[role]=[max(x[0] for x in intervals),min(x[1] for x in intervals)]
-  if bounds[role][0]>bounds[role][1]:raise RuntimeError('Inconsistent clock samples; no fault')
- relative=[bounds['sentry'][0]-bounds['watchtower'][1],bounds['sentry'][1]-bounds['watchtower'][0]]
- uncertainty=max(abs(x) for x in relative);save('clock-before-fault',{'bounds':bounds,'sentry_minus_watchtower':relative,'absolute_bound':uncertainty})
- if uncertainty>2:raise RuntimeError('Clock uncertainty exceeds 2 seconds; no fault')
  baseline=baseline_and_arm()
  # Verify independent sweep scheduling before the stop. No source fault yet.
  time.sleep(3)
@@ -159,7 +150,10 @@ print(p.stdout)
  before=status('immediately-before-fault')
  assert not before['pilot']['incidents'] and not before['pilot']['jobs'] and not before['pilot']['notifications']
  if time.time()>w['start_epoch']+570:raise RuntimeError('Fault start reserve exhausted')
- fault=fault_once(baseline,uncertainty)
+ # A pre-claim rehearsal cannot substitute for this new check. Do it after
+ # scheduler/status checks, and enforce ten-second freshness before fault intent.
+ clock_record=clock_check.checked(save,'clock-before-fault')
+ fault=fault_once(baseline,clock_record)
  save('fault-deadlines',{'takeover':fault['started_at']+300,'resolution':fault['started_at']+1800,'maintenance':w['deadline_epoch']})
  for number in range(3,35):
   wait_to(last['finished']+30,w['deadline_epoch'])
@@ -186,7 +180,7 @@ def main():
  from .preflight import prepare
  if args.command=='rehearse':
   if args.approval or args.execute_live:raise ValueError('rehearsal never accepts activation authority')
-  p=prepare();save('REHEARSAL',{'actual_policy_valid':True,'pilot_id':p['pilot_id'],
+  p=prepare();clock_check.checked(save,'clock-rehearsal');save('REHEARSAL',{'actual_policy_valid':True,'pilot_id':p['pilot_id'],
     'central_sha256':p['central_sha256'],'inventory_sha256':p['inventory_sha256'],
     'clock_started':False,'credentials_issued':False,'settings_changed':False})
   print('PASS: actual policy and complete plan validated; no maintenance clock started');return

@@ -81,21 +81,10 @@ def configure(window, prepared):
  return values
 
 COLLECT=r'''
-import pathlib,sys,json,subprocess,time,hashlib
-r=pathlib.Path(ROOT);m=r/'maintenance';sys.path.insert(0,ROOT)
-from recovery.maintenance import check,preflight_remote
-p=json.loads((m/'collector.json').read_bytes());check(p,reserve=105);preflight_remote(p)
-unit='bmes-rp-'+COMMIT[:12]+'-sample-'+str(NUMBER)
-out=m/'runtime'/('sample-'+str(NUMBER)+'.json');assert not out.exists()
-began=time.time()
-argv=['systemd-run','--unit='+unit,'--wait','--property=Type=oneshot','--property=User=bmess-ii','--property=WorkingDirectory='+ROOT,
- '--property=TimeoutStartSec=90','--property=TimeoutStopSec=2','--property=KillMode=control-group','--property=CPUQuota=40%','--property=MemoryMax=512M','--property=CPUAccounting=yes','--property=MemoryAccounting=yes','--property=Nice=10',
- '--property=NoNewPrivileges=yes','--property=ProtectSystem=strict','--property=ProtectHome=read-only','--property=PrivateTmp=yes','--property=UMask=0077','--property=StandardOutput=append:'+str(out),'--property=StandardError=null',
- '/usr/bin/python3','-B','-m','recovery.normal_transport','observe','--policy','maintenance/collector.json']
-v=subprocess.run(argv,capture_output=True,text=True,timeout=98)
-stats=subprocess.check_output(['systemctl','show',unit,'-p','Result','-p','ExecMainStatus','-p','CPUUsageNSec','-p','MemoryPeak','-p','CPUQuotaPerSecUSec','-p','MemoryMax','-p','TimeoutStartUSec'],text=True)
-result=json.loads(out.read_bytes()) if out.exists() and out.stat().st_size else None
-print(json.dumps({'unit':unit,'started':began,'finished':time.time(),'elapsed_seconds':time.time()-began,'returncode':v.returncode,'resources':dict(l.split('=',1) for l in stats.splitlines()),'result':result}))
+import sys,json
+sys.path.insert(0,ROOT)
+from recovery.deploy.activation.resource_capture import collect
+print(json.dumps(collect(ROOT,NUMBER)))
 '''
 
 STATUS=r'''
@@ -126,7 +115,12 @@ def status(label):
 
 def collection(number):
  before=status('sample-%02d-before'%number)
- v=remote('sentry','NUMBER='+repr(number)+'\n'+COLLECT,timeout=110);save('sample-%02d'%number,v)
+ v=remote('sentry','NUMBER='+repr(number)+'\n'+COLLECT,timeout=140);save('sample-%02d'%number,v)
+ if (v.get('accounting_complete') is not True or v.get('caps_verified') is not True
+     or v.get('stop_returncode')!=0 or v.get('errors')
+     or v.get('terminal_resources',{}).get('Result')!='success'
+     or v.get('terminal_resources',{}).get('ExecMainStatus')!='0'):
+  raise RuntimeError('Collection resource accounting/caps incomplete; no retry')
  if v['returncode'] or not v.get('result') or v['result'].get('delivered') is not True:raise RuntimeError('Real collection/report failed; no retry')
  after=status('sample-%02d-after'%number);report=after['report'];result=v['result']
  assert report['id']==result['receipt']['report_id'] and report['digest']==result['digest']==result['receipt']['digest']

@@ -107,7 +107,7 @@ class ReplacementActivationTests(unittest.TestCase):
     def test_new_explicit_approval_and_recent_readiness_required(self):
         result={'pilot_id':self.pilot}
         good=dict(pilot_id=self.pilot,live_scope_approved=True,restoration_ready=True,approved_at=100.0)
-        with patch.object(preflight,'prepare',return_value=result),patch.object(driver.time,'time',return_value=110):
+        with patch.object(preflight,'prepare',return_value=result),patch.object(driver.clock_check,'checked'),patch.object(driver.time,'time',return_value=110):
             self.assertIs(driver.before_clock(good),result)
             for key,value in [('pilot_id',str(uuid.uuid4())),('restoration_ready',False),('approved_at',-200.0),('live_scope_approved',False)]:
                 with self.subTest(key=key),self.assertRaises(ValueError):driver.before_clock({**good,key:value})
@@ -189,10 +189,14 @@ class ReplacementActivationTests(unittest.TestCase):
                     (driver,'collection',collect),(driver,'baseline_and_arm',lambda:sequence.append('baseline') or {}),
                     (driver,'fault_once',lambda *a:sequence.append('fault') or {'started_at':now}),
                     (driver,'status',lambda *a:{'pilot':empty})]:stack.enter_context(patch.object(obj,name,value))
+            stack.enter_context(patch.object(driver.clock_check,'checked',side_effect=lambda *a:sequence.append('fresh-clock') or {'synthetic':True}))
             stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
             driver.run({'approved_at':now},prepared)
         self.assertLess(sequence.index('collect:2'),sequence.index('baseline'))
         self.assertLess(sequence.index('baseline'),sequence.index('fault'))
+        self.assertLess(sequence.index('baseline'),sequence.index('fresh-clock'))
+        self.assertLess(sequence.index('fresh-clock'),sequence.index('fault'))
+        self.assertEqual(sequence.count('fresh-clock'),1)
         self.assertEqual(sequence.count('fault'),1)
         self.assertTrue((Path(self.tmp.name)/'PILOT-FINISHED.json').exists())
 

@@ -96,6 +96,9 @@ def main():
     units=[prefix+'@'+r+'.timer' for r in ['source','sweep','diagnose','dispatch','verify','notify']] if a.role=='watchtower' else [prefix+'-collector.timer'] if a.role=='sentry' else []
     for unit in units:
         subprocess.run(['systemctl','stop',unit],capture_output=True,timeout=10,check=False)
+    if a.role=='sentry':
+        from .deploy.activation.resource_capture import cleanup_samples
+        result['sample_units_stopped']=cleanup_samples(a.commit)
     print(json.dumps(result));raise SystemExit(not result['credentials_revoked'])
 
 
