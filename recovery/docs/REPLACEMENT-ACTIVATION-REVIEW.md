@@ -1,3 +1,18 @@
+> Current closure — October 10, 2026: pilot
+> `61034f49-7ccf-4f14-8303-23ce82a8611a` is now **CLOSED and consumed**.
+> The authorized tracked trial obtained two all-four recording baselines, then
+> stopped before Camera1 fault because the relative-clock bound was 2.570818424s
+> (limit 2s). Zero stops, repairs, model calls, pilot messages or manual restores.
+> All new access is revoked; all three roles are disabled. All four technical rows
+> returned to PENDING. Camera4 remains Constant; actual SETUP/human records persist.
+> Read [REPLACEMENT-LIVE-RESULT-20261010.md](REPLACEMENT-LIVE-RESULT-20261010.md).
+> Resume branch: `pilot/sentry-replacement-live-20261010`; installed source remains
+> `737379ca322a9d3fcffa55561e12140c81984b31`. Do not reactivate this identity.
+> Next is clock-measurement preparation/rehearsal and review of a new candidate
+> and identity, before any separately authorized window and fresh readiness.
+> The single-owner exception remains intended; no second approver is required.
+> All preparation/activation instructions below are historical.
+
 # Sentry replacement activation driver — installed review
 
 **October 9, 2026: PREPARATION PASS; final candidate installed DISABLED. No replacement
