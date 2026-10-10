@@ -36,7 +36,7 @@ stops 5 mean already unloaded, verified MainPID 0. Do not rerun consumed fixture
 Runtime/pilot-state/allowance dirs untouched; fixture receipts outside them.
 Standalone clock bound 0.552669071s; full real-policy driver bound 0.439430744s; both
 PASS under unchanged 2s, all samples/raw evidence retained, no retry. Fresh checks
-still required before future claim and stop. 363 Python tests and 6 synthetic exact
+still required before future claim and stop. 363 Python tests and 8 synthetic exact
 rollback scenarios pass. No live rollback performed.
 Additional import-probe failures retained: empty WorkingDirectory, then raw receiver
 startup-on-import failure (likely port conflict; exact exception not retained). Candidate 40 imports had passed before wiring. Corrected
@@ -45,9 +45,9 @@ no source patch or extra service restart to fix the probes. Do not hide failures
 
 Backups both hosts /var/backups/bmes-clock-install-20261010-4559a13/.
 Watchtower exact rollback: sudo -n /usr/bin/python3
-/var/backups/bmes-clock-install-20261010-4559a13/rollback.py
-SHA256 f2e4ac91519504f63bbbca5ae9b74823c66e83a4287f33bb59386797d86b4abf.
-Hash/disabled/PENDING guards; only policy/3 drop-ins and receiver/bridge refresh; no DB
+/var/backups/bmes-clock-install-20261010-4559a13/rollback-checked.py
+SHA256 1d5545d728717b4ddf3322dbafc136e38f888b3bdcc955055cf6f463222f0c5c.
+Hash/current SETUP-cycle/disabled/PENDING guards; only policy/3 drop-ins and receiver/bridge refresh; no DB
 restore, camera action or old-root deletion. Full command/report has details.
 
 Private .local/clock-install-20261010/ (do not export wholesale).

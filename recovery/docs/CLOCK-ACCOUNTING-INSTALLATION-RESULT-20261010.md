@@ -199,9 +199,10 @@ Camera1 stop. Today's rehearsal is not future readiness or fresh recording evide
 **363 recovery Python tests PASS (11.944s)**: existing 356 plus seven new synthetic
 harness-classification regressions. They reject wrong exits, missing accounting,
 wrong limits, uncleaned/foreign units, early/late timeout and falsely relabeled
-negative outcomes. Six isolated tests of the exact generated rollback script also
+negative outcomes. Eight isolated tests of the final generated rollback script also
 matched expected restore/block behavior: complete install, partial install, later
-source drift, cached PASS, observation enabled and missing stop marker. Service calls
+source drift, cached PASS, observation enabled, missing stop marker, later operational state
+and later deployment cycle. Service calls
 were mocked and paths remapped; the live rollback was not executed. Diff/whitespace
 checks passed. No unrelated refactoring or dependency change.
 
@@ -231,12 +232,16 @@ requested for this completed installation stage.
 On Watchtower, using the existing administrative account:
 
 ```bash
-ssh -T astro@100.96.25.43 'sudo -n /usr/bin/python3 /var/backups/bmes-clock-install-20261010-4559a13/rollback.py'
+ssh -T astro@100.96.25.43 'sudo -n /usr/bin/python3 /var/backups/bmes-clock-install-20261010-4559a13/rollback-checked.py'
 ```
 
-Rollback SHA256: `f2e4ac91519504f63bbbca5ae9b74823c66e83a4287f33bb59386797d86b4abf`.
-It requires new-root stop markers, disabled normal policy and four technical PENDING
-rows. Each file must match this installation's saved before or installed after hash;
+Rollback SHA256: `1d5545d728717b4ddf3322dbafc136e38f888b3bdcc955055cf6f463222f0c5c`.
+The initial rollback.py is retained as audit evidence; use rollback-checked.py.
+The final review added current-state/cycle guards so a later deployment cannot be
+judged against the old cycle's PENDING rows. This changes only the root-only rollback
+helper, not the approved candidate or shared wiring. Neither rollback was executed.
+It requires unchanged SETUP state/timestamp and cycle, new-root stop markers, disabled
+normal policy and four technical PENDING rows. Each file must match this installation's saved before or installed after hash;
 intervening work blocks rollback. It restores only the saved policy and three drop-ins,
 then daemon-reloads and refreshes receiver/bridge. It never restores the database,
 changes cameras, restarts other services or deletes evidence. New roots/fixture receipts
