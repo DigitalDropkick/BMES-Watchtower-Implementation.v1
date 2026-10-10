@@ -1,3 +1,12 @@
+> Current preparation — October 10, 2026: read
+> [CLOCK-ACCOUNTING-PREPARATION-RESULT-20261010.md](CLOCK-ACCOUNTING-PREPARATION-RESULT-20261010.md)
+> and [CLOCK-ACCOUNTING-CHECKPOINT.md](CLOCK-ACCOUNTING-CHECKPOINT.md).
+> Local source 4559a13fb59a05196a85a51da77db4a2acb99cc1 is tested and **not installed**.
+> The unchanged 2s clock check passed read-only on both hosts (final bound 0.180654181s).
+> Pilot61034f49 remains CLOSED/consumed. Next is separately approved disabled
+> installation/accounting rehearsal, then review; no readiness request or activation.
+> The closure and historical instructions below remain preserved evidence.
+
 > Current closure — October 10, 2026: pilot
 > `61034f49-7ccf-4f14-8303-23ce82a8611a` is now **CLOSED and consumed**.
 > The authorized tracked trial obtained two all-four recording baselines, then
