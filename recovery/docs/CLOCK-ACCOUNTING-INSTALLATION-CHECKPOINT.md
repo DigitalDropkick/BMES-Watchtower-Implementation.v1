@@ -1,5 +1,11 @@
 # Clock/accounting disabled installation checkpoint — October 10, 2026
 
+October 11 read-only reconciliation: see CLOCK-ACCOUNTING-READONLY-RECHECK-20261011.md.
+Completed Section A was not repeated. Installed/closed-pilot files and disabled
+state remain unchanged. Recorder global-config byte drift was traced on-host to
+three bookkeeping fields; camera objects, inventory and storage bindings match.
+No new fixture, clock check, identity, credential, service refresh or live action.
+
 SECTION A COMPLETE. SECTION B NOT AUTHORIZED. No readiness request now.
 Read CLOCK-ACCOUNTING-INSTALLATION-RESULT-20261010.md first.
 
