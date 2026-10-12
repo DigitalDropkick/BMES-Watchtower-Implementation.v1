@@ -38,7 +38,7 @@ class ReplacementActivationTests(unittest.TestCase):
         self.old={'unrelated':{'confirmations':2},'normal_recording':{
             'mode':'disabled','runtime_source':r,'deployment_id':'closed-observation',
             'observation_window':'/old/closed/WINDOW.json','owner_only_window':{'expired':True}}}
-        self.session={'session_key':'agent:main:subagent:bmes-recovery-diagnostics','session_id':str(uuid.uuid4())}
+        self.session={'session_key':'agent:bmes-diagnostic:subagent:bmes-recovery-diagnostics','session_id':str(uuid.uuid4()),'binding_sha256':'b'*64}
         self.values=configs(self.pilot,2700.0,self.session,str(uuid.uuid4()),'2026-10-07T00:26:18Z')
 
     def test_complete_actual_config_plan_accepts_installed_schema_and_replaces_lifecycle(self):
@@ -147,6 +147,7 @@ class ReplacementActivationTests(unittest.TestCase):
         calls=[]
         def transport(name,code):
             calls.append((name,code))
+            if code==preflight.DIAGNOSTIC_CHECK:return dict(valid=True,**self.session)
             if code==preflight.ROLE_CHECK:return role.copy()
             if code==preflight.INVENTORY_CHECK:return dict(normal_policy=self.normal.copy(),session=self.session,
                       inventory_sha256='f'*64,disk_sha256='d'*64)
@@ -158,8 +159,25 @@ class ReplacementActivationTests(unittest.TestCase):
             return {'valid':True,'central_sha256':'c'*64}
         result=preflight.prepare(transport=transport)
         self.assertEqual(result['pilot_id'],self.pilot)
-        self.assertEqual(len(calls),5)
+        self.assertEqual(len(calls),6)
+        self.assertEqual(calls[0],('sentry',preflight.DIAGNOSTIC_CHECK))
         self.assertFalse(list(Path(self.tmp.name).iterdir()))
+
+    def test_runtime_binding_rejection_is_first_preflight_before_any_role_or_claim(self):
+        calls=[]
+        def transport(role,code):
+            calls.append((role,code));return {'valid':False}
+        with self.assertRaisesRegex(ValueError,'runtime/provider/profile'):
+            preflight.prepare(transport=transport)
+        self.assertEqual(calls,[('sentry',preflight.DIAGNOSTIC_CHECK)])
+        self.assertFalse(list(Path(self.tmp.name).iterdir()))
+
+    def test_binding_drift_before_stop_never_reaches_clock_or_camera(self):
+        with patch.object(driver,'remote',return_value={'valid':False}) as remote,\
+                patch.object(driver.clock_check,'require_fresh') as clock:
+            with self.assertRaisesRegex(ValueError,'binding drift'):driver.fault_once({}, {})
+            remote.assert_called_once_with('sentry',preflight.ACTIVE_DIAGNOSTIC_CHECK)
+            clock.assert_called_once()
 
     def test_full_driver_rehearsal_to_verified_outcome_with_mock_external_actions(self):
         from contextlib import ExitStack
@@ -212,12 +230,12 @@ class ReplacementActivationTests(unittest.TestCase):
     def test_actual_sqlite_session_identity_is_read_only_and_no_legacy_json_fallback(self):
         import sqlite3
         store=Path(self.tmp.name)/'agent.sqlite'
-        key=self.session['session_key'];sid=self.session['session_id']
+        key='agent:main:subagent:bmes-recovery-diagnostics';sid=self.session['session_id']
         with sqlite3.connect(store) as db:
             db.executescript('CREATE TABLE session_nodes(session_key,current_session_id,entry_valid);CREATE TABLE session_windows(session_id,session_key);')
             db.execute('INSERT INTO session_nodes VALUES(?,?,1)',(key,sid));db.execute('INSERT INTO session_windows VALUES(?,?)',(sid,key));db.commit()
         before=store.read_bytes()
-        self.assertEqual(preflight.existing_session(store),self.session)
+        self.assertEqual(preflight.existing_session(store),{'session_key':key,'session_id':sid})
         self.assertEqual(before,store.read_bytes())
         with sqlite3.connect(store) as db:db.execute('UPDATE session_nodes SET entry_valid=0');db.commit()
         with self.assertRaises(ValueError):preflight.existing_session(store)
@@ -233,14 +251,14 @@ class ReplacementActivationTests(unittest.TestCase):
             db.execute('INSERT INTO session_nodes VALUES(?,?,1)',(self.session['session_key'],self.session['session_id']));db.commit()
         with self.assertRaises(ValueError):preflight.existing_session(store)
 
-    def test_exact_host_inventory_entrypoint_imports_and_returns_pinned_session(self):
+    def test_exact_host_inventory_entrypoint_does_not_depend_on_legacy_session(self):
         collector={**self.normal,'static_inventory_digest':'f'*64,'disks':{'private':'mapping'},'report_secret_file':'/private/key'}
         stream=io.StringIO()
         with patch.object(preflight,'collector_policy',return_value=collector),\
-                patch.object(preflight,'existing_session',return_value=self.session),contextlib.redirect_stdout(stream):
+                patch.object(preflight,'existing_session',side_effect=AssertionError('must not read consumed session')),contextlib.redirect_stdout(stream):
             exec(preflight.INVENTORY_CHECK,{'ROOT':self.tmp.name})
         result=json.loads(stream.getvalue())
-        self.assertEqual(result['session'],self.session)
+        self.assertNotIn('session',result)
         self.assertNotIn('disks',result['normal_policy'])
         self.assertNotIn('report_secret_file',result['normal_policy'])
         self.assertFalse(result['settings_changed'])

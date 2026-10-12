@@ -97,14 +97,13 @@ print(json.dumps({'candidate_unchanged':True,'unconsumed':True,'disabled':True,
 INVENTORY_CHECK=r'''
 import pathlib,sys,json,hashlib
 r=pathlib.Path(ROOT);sys.path.insert(0,ROOT)
-from recovery.deploy.activation.preflight import collector_policy,existing_session
+from recovery.deploy.activation.preflight import collector_policy
 from recovery.recording_evidence import canonical
 p=collector_policy(r)
 # Private disk mappings, paths and the existing session id stay host-local.
 normal={k:v for k,v in p.items() if k not in ['disks','report_secret_file','static_inventory_digest']}
-session=existing_session()
 print(json.dumps({'normal_policy':normal,'inventory_sha256':p['static_inventory_digest'],
- 'disk_sha256':p['disk_identity_digest'],'session':session,
+ 'disk_sha256':p['disk_identity_digest'],
  'collector_sha256':hashlib.sha256(canonical(p).encode()).hexdigest(),'settings_changed':False}))
 '''
 
@@ -112,10 +111,16 @@ print(json.dumps({'normal_policy':normal,'inventory_sha256':p['static_inventory_
 def prepare(*, transport=None):
     transport=remote if transport is None else transport
     from .steps import VALIDATE_WATCHTOWER
+    # Must precede readiness, claims, allowance construction and all live work.
+    binding=transport('sentry',DIAGNOSTIC_CHECK)
+    if binding.get('valid') is not True:
+        raise ValueError('diagnostic runtime/provider/profile preparation incomplete')
     roles={role:transport(role,ROLE_CHECK) for role in ctx.ROOTS}
     first=roles['watchtower']
     if any(v!=first for v in roles.values()):raise ValueError('role authorization bindings differ')
     inventory=transport('sentry',INVENTORY_CHECK)
+    inventory['session']=dict(session_key=binding['session_key'],session_id=binding['session_id'],
+                              binding_sha256=binding['binding_sha256'])
     normal=inventory['normal_policy'];root=ctx.ROOTS['watchtower']
     normal.update(maintenance_window=root+'/maintenance/MAINTENANCE.json',disable_file=root+'/maintenance/OBSERVATION_DISABLED')
     if (normal['deployment_id']!=first['pilot_id'] or normal['cycle_id']!=first['cycle_id']
@@ -131,3 +136,28 @@ def prepare(*, transport=None):
                 setup_changed_at=first['setup_changed_at'],pilot_id=first['pilot_id'],
                 inventory_sha256=inventory['inventory_sha256'],disk_sha256=inventory['disk_sha256'],
                 central_sha256=checked['central_sha256'],roles=roles)
+
+
+DIAGNOSTIC_CHECK=r'''
+import pathlib,subprocess,json
+r=pathlib.Path(ROOT)
+assert (r/'DISABLED').is_file() and (r/'diagnostic-state/DISABLED').is_file()
+# Read-only check as the actual runtime account, no Gateway or provider request.
+p=subprocess.run(['sudo','-n','-u','bmess-ii','/usr/bin/env','--chdir='+ROOT,
+ '/usr/bin/python3','-B','-m','recovery.diagnostic_binding','--binding',
+ str(r/'maintenance/diagnostic-binding.json')],capture_output=True,text=True,timeout=15)
+v=json.loads(p.stdout)
+assert p.returncode==0 and v.get('valid') is True, 'diagnostic binding not ready'
+print(json.dumps(v))
+'''
+
+# Recheck after baseline and immediately before any intentional interruption.
+# The same read-only check is valid after explicit activation clears stops.
+ACTIVE_DIAGNOSTIC_CHECK=DIAGNOSTIC_CHECK.replace(
+ "assert (r/'DISABLED').is_file() and (r/'diagnostic-state/DISABLED').is_file()",
+ "assert not (r/'DISABLED').exists() and not (r/'diagnostic-state/DISABLED').exists()"
+).replace("print(json.dumps(v))", """
+c=json.loads((r/'diagnostic.json').read_bytes())
+assert c['binding_sha256']==v['binding_sha256'] and c['session_id']==v['session_id']
+print(json.dumps(v))
+""")

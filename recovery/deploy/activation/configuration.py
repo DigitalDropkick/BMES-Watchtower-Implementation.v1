@@ -7,7 +7,7 @@ def configs(pilot,expiry,session,allowance,setup_changed_at):
  r=ctx.ROOTS['watchtower'];s=ctx.ROOTS['sentry'];w=ctx.ROOTS['worker']
  d=json.loads((ctx.REPO/'recovery/config/repair-controller-disabled.json').read_bytes())
  d.update(mode='pilot',policy_status='APPROVED',policy_version='sentry-replacement-driver-v1',deployment=pilot,
-          diagnostics_enabled=True,diagnostic_agent='main',diagnostic_session_key=session['session_key'],
+          diagnostics_enabled=True,diagnostic_agent='bmes-diagnostic',diagnostic_session_key=session['session_key'],
           repairs_paused=False,allowed_actions=['start_camera1_recording'],repairable_faults=['manual_recording_stopped'],
           default_action='start_camera1_recording',operators=['astro','ddk-watchtower'],
           primary_routes=['existing_watchtower_addam_dm'],escalation_routes=['existing_watchtower_addam_dm'],
@@ -29,7 +29,8 @@ def configs(pilot,expiry,session,allowance,setup_changed_at):
                maintenance_expires_at=expiry,pilot_fault_file=w+'/maintenance/FAULT.json')
  diag=json.loads((ctx.REPO/'recovery/config/diagnostic-disabled.json').read_bytes())
  diag.update(mode='pilot',policy_status='APPROVED',approval=True,tool_free_session_approved=True,
-             deployment=pilot,controller_policy=p.digest,agent_id='main',session_key=session['session_key'],session_id=session['session_id'],
+             deployment=pilot,controller_policy=p.digest,agent_id='bmes-diagnostic',session_key=session['session_key'],session_id=session['session_id'],
+             binding_file=s+'/maintenance/diagnostic-binding.json',binding_sha256=session.get('binding_sha256'),
              one_shot=True,controlled_pilot=True,owner_maintenance=True,owner_maintenance_policy=s+'/maintenance/owner-policy.json',
              maintenance_expires_at=expiry,pilot_fault_file=s+'/maintenance/FAULT.json')
  routes={'existing_watchtower_addam_dm':{'token_file':'/etc/ddk-watchtower/telegram_bot_token','chat_id_file':'/etc/ddk-watchtower/telegram_chat_id'}}

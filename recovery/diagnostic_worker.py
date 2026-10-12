@@ -19,14 +19,33 @@ else:
 RELEASE_DISABLED = Path(__file__).resolve().parents[1] / "DISABLED"
 
 
-def execute(job, config, state, emit, transport=lines, clock=time.time):
+def checked_binding(config, checker=None):
+    from recovery.diagnostic_binding import check_file, SESSION, AGENT
+    if (config.get('adapter_contract') != 'openclaw-2026.10.1-bmes-v1'
+            or config.get('agent_id') != AGENT or config.get('session_key') != SESSION
+            or config.get('one_shot') is not True):
+        raise ValueError('unbound diagnostic')
+    verified = (checker or check_file)(config['binding_file'], config['binding_sha256'])
+    if (verified.get('valid') is not True or verified['session_id'] != config['session_id']
+            or verified['binding_sha256'] != config['binding_sha256']):
+        raise ValueError('diagnostic binding differs')
+    return verified
+
+
+def execute(job, config, state, emit, transport=lines, clock=time.time, binding_check=None):
     state = Path(state)
     disabled = lambda: config.get("mode") != "pilot" or RELEASE_DISABLED.exists() or (state / "DISABLED").exists()
     if disabled():
         return "disabled"
     if (config.get("approval") is not True or config.get("system") != "sentry-ser5" or config.get("tool_free_session_approved") is not True
-            or config.get("package_version") != "2026.9.3"):
+            or config.get("package_version") not in {"2026.9.3", "2026.10.1"}):
         return "blocked"
+    bound = config.get('package_version') == '2026.10.1'
+    if bound:
+        try:
+            checked_binding(config, binding_check)
+        except (KeyError, TypeError, ValueError, AttributeError, OSError, sqlite3.Error):
+            return 'blocked'  # Before creating/reserving a ledger or contacting Gateway.
     try:
         validate_job(job, config, clock())
         if config.get('controlled_pilot'):
@@ -93,9 +112,12 @@ def execute(job, config, state, emit, transport=lines, clock=time.time):
             envelope = {"job": job, "config": {key: config[key] for key in
                         ("mode", "approval", "tool_free_session_approved", "package_root", "package_version",
                          "agent_id", "gateway_config", "session_id")}, "prompt": prompt(job)}
+            if bound:
+                envelope['config'].update(binding_file=config['binding_file'], binding_sha256=config['binding_sha256'])
             if config.get('controlled_pilot') and not action_allowed(config, job, clock()):
                 return 'unknown'  # Retain the consumed reservation; no model call.
-            code = transport(["/usr/bin/node", str(Path(__file__).with_name("openclaw_gateway.mjs"))],
+            adapter = 'openclaw_bound_gateway.mjs' if bound else 'openclaw_gateway.mjs'
+            code = transport(["/usr/bin/node", str(Path(__file__).with_name(adapter))],
                              canonical(envelope), min(job["expires"], job["deadline"]) - clock(), receive)
             outcome = "success" if code == 0 and accepted and result else "unknown"
             db.execute("UPDATE runs SET outcome=? WHERE id=?", (outcome, job["id"]))
@@ -122,6 +144,8 @@ def main():
             return 1
         job = json.loads(raw)
         if job == {"type": "handshake", "protocol": "bmes-diagnostic-v1"}:
+            if config.get('package_version') == '2026.10.1':
+                checked_binding(config)
             print(canonical({"type": "handshake", "protocol": "bmes-diagnostic-v1", "disabled": False}), flush=True)
             return 0
         outcome = execute(job, config, args.state, lambda item: print(canonical(item), flush=True))

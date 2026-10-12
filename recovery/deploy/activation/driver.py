@@ -73,9 +73,14 @@ print(json.dumps({'exact_runtime_armed':ROLE,'paths_cleared':paths}))
  return b
 
 def fault_once(baseline,clock_record):
+ clock_bound=clock_check.require_fresh(clock_record)
+ from .preflight import ACTIVE_DIAGNOSTIC_CHECK
+ binding=remote('sentry',ACTIVE_DIAGNOSTIC_CHECK)
+ if binding.get('valid') is not True:raise ValueError('diagnostic binding drift before stop')
+ save('diagnostic-before-stop',binding)
  # Exact restore operator readiness was checked before activation. Require the
  # new lease, <60s baseline, measured clock bound and all-four API state again.
- clock_bound=clock_check.require_fresh(clock_record)
+ clock_bound=clock_check.require_fresh(clock_record)  # Binding inspection also consumed wall time.
  code=r'''
 import pathlib,sys,json,pwd,os,time
 r=pathlib.Path(ROOT);m=r/'maintenance';sys.path.insert(0,ROOT)

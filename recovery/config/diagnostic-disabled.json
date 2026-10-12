@@ -8,7 +8,10 @@
   "controller_policy": null,
   "agent_id": null,
   "session_id": null,
-  "package_version": "2026.9.3",
+  "package_version": "2026.10.1",
+  "adapter_contract": "openclaw-2026.10.1-bmes-v1",
+  "binding_file": null,
+  "binding_sha256": null,
   "package_root": "/home/bmess-ii/.npm-global/lib/node_modules/openclaw",
   "gateway_config": "/home/bmess-ii/.openclaw/openclaw.json"
 }

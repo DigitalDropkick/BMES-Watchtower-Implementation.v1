@@ -50,6 +50,10 @@ def main():
     if args.target == "diagnostic":
         names = [name for name in names if name in ("recovery/diagnostic_worker.py", "recovery/diagnostic_contract.py",
                  "recovery/bounded_process.py", "recovery/openclaw_gateway.mjs",
+                 "recovery/openclaw_bound_gateway.mjs", "recovery/diagnostic_binding.py", "recovery/diagnostic_smoke.py", "recovery/diagnostic_runtime_probe.mjs",
+                 "recovery/diagnostic_registration.py",
+                 "recovery/connection_test.py", "recovery/config/diagnostic-binding-proposed.json",
+                 "recovery/config/diagnostic-smoke-disabled.json", "recovery/config/openclaw-2026.10.1-contract.json",
                  "recovery/config/diagnostic-disabled.json", "recovery/deploy/verify_release.py")]
     contents = {name: (root / name).read_bytes() for name in names}
     for name, data in contents.items():

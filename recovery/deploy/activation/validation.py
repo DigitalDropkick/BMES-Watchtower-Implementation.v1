@@ -26,7 +26,9 @@ def validate_configs(values, normal, installed, commit):
                     allowed_actions=['start_camera1_recording'],
                     repairable_faults=['manual_recording_stopped'],
                     primary_routes=['existing_watchtower_addam_dm'],
-                    escalation_routes=['existing_watchtower_addam_dm'])
+                    escalation_routes=['existing_watchtower_addam_dm'],
+                    diagnostic_agent='bmes-diagnostic',
+                    diagnostic_session_key='agent:bmes-diagnostic:subagent:bmes-recovery-diagnostics')
     if any(type(d.get(k)) is not type(v) or d[k] != v for k,v in required.items()):
         raise ValueError('fixed controller scope or deadline changed')
     expiry = d['maintenance_expires_at']
@@ -45,11 +47,17 @@ def validate_configs(values, normal, installed, commit):
                 allowance_expires_at=expiry,allowed_actions=['start_camera1_recording'],
                 repairable_faults=['manual_recording_stopped'])
         else:expected.update(policy_status='APPROVED',tool_free_session_approved=True,
-                agent_id='main',session_key='agent:main:subagent:bmes-recovery-diagnostics')
+                agent_id='bmes-diagnostic',session_key='agent:bmes-diagnostic:subagent:bmes-recovery-diagnostics',
+                package_version='2026.10.1',adapter_contract='openclaw-2026.10.1-bmes-v1',
+                binding_file=r+'/maintenance/diagnostic-binding.json')
         if any(type(c.get(k)) is not type(v) or c[k] != v for k,v in expected.items()):
             raise ValueError('worker/diagnostic scope differs from controller')
         if key=='diagnostic' and str(uuid.UUID(c.get('session_id',''))) != c['session_id']:
             raise ValueError('existing restricted session identity required')
+        if key=='diagnostic':
+            import re
+            if not re.fullmatch('[0-9a-f]{64}',c.get('binding_sha256') or ''):
+                raise ValueError('reviewed diagnostic binding digest required')
     if values['routes'] != {'existing_watchtower_addam_dm':{
             'token_file':'/etc/ddk-watchtower/telegram_bot_token',
             'chat_id_file':'/etc/ddk-watchtower/telegram_chat_id'}}:

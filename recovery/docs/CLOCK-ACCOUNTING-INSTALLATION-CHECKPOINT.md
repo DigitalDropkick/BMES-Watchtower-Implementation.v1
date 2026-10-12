@@ -1,5 +1,10 @@
 # Clock/accounting disabled installation checkpoint — October 10, 2026
 
+October 12 compatibility preparation now has its own resume point:
+`DIAGNOSTIC-RUNTIME-CHECKPOINT.md`. Section A below remains installed unchanged;
+the new diagnostic candidate is local only and requires separate installation /
+provider-smoke approval. Do not repeat Section A or activate its prepared identity.
+
 October 12 current blocker: read CLOCK-PROVIDER-REVIEW-20261012.md first.
 Section A installation is intact/disabled, but Sentry now runs OpenClaw 2026.10.1
 with default anthropic/claude-sonnet-5-5. Candidate 4559a13 requires 2026.9.3;
