@@ -1,5 +1,13 @@
 # Clock/accounting disabled installation checkpoint — October 10, 2026
 
+October 12 current blocker: read CLOCK-PROVIDER-REVIEW-20261012.md first.
+Section A installation is intact/disabled, but Sentry now runs OpenClaw 2026.10.1
+with default anthropic/claude-sonnet-5-5. Candidate 4559a13 requires 2026.9.3;
+the prior driver rehearsal does not establish current diagnostic compatibility.
+No key/readiness needed now. Prepare/review a compatible adapter and explicit
+provider/profile preflight before any future Section B scope; do not simply
+approve or activate 4559a13 against this changed runtime. No live changes made.
+
 October 11 read-only reconciliation: see CLOCK-ACCOUNTING-READONLY-RECHECK-20261011.md.
 Completed Section A was not repeated. Installed/closed-pilot files and disabled
 state remain unchanged. Recorder global-config byte drift was traced on-host to

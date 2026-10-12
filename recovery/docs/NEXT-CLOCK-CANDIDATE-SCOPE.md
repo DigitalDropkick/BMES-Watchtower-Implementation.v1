@@ -1,3 +1,10 @@
+> October 12 compatibility update: Section A remains complete and disabled.
+> Read [CLOCK-PROVIDER-REVIEW-20261012.md](CLOCK-PROVIDER-REVIEW-20261012.md) first.
+> Sentry now runs OpenClaw 2026.10.1; candidate 4559a13 requires 2026.9.3.
+> The historical Section B proposal below is not ready for that changed runtime.
+> A reviewed compatible adapter and explicit provider/profile preflight are needed.
+> No new key or readiness reply is requested now; no live change is authorized.
+
 > Current installed review — October 10, 2026: Section A is complete. Read
 > [CLOCK-ACCOUNTING-INSTALLATION-RESULT-20261010.md](CLOCK-ACCOUNTING-INSTALLATION-RESULT-20261010.md)
 > and [CLOCK-ACCOUNTING-INSTALLATION-CHECKPOINT.md](CLOCK-ACCOUNTING-INSTALLATION-CHECKPOINT.md).
