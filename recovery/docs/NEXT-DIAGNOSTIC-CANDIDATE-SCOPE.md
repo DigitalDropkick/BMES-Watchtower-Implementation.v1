@@ -1,5 +1,8 @@
 # Next diagnostic candidate: consolidated installation and verification scope
 
+Candidate: `5016dceadde0dac2c828261b2f57ef0c13c6cb3b` (local only).
+Diagnostic archive SHA256: `6f8592dc64dd55dfabb597cf360a00b3e1999053999fc06cd235c0ef5a712ca7`.
+
 **PROPOSED; not executed or authorized by source preparation.** Exact source
 commit and archive SHA256 are in `DIAGNOSTIC-CANDIDATE-RELEASE.json`. Approve that
 revision/hash explicitly, together with the binding below, before executing this

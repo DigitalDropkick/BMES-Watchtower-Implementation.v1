@@ -1,0 +1,59 @@
+{
+  "created_at": "2026-10-12T12:42:53.826552+00:00",
+  "candidate_commit": "5016dceadde0dac2c828261b2f57ef0c13c6cb3b",
+  "parent_commit": "2a944a70b0ae38bf774c47ca5555d00cb2358bcf",
+  "branch": "prepare/diagnostic-runtime-20261012",
+  "worktree": "/home/astro/Projects/bmes-observation-demo-20261008",
+  "mode": "disabled",
+  "installation_performed": false,
+  "provider_model_status": "PROPOSED awaiting explicit approval",
+  "proposed_binding": {
+    "provider": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "credential_profile": "anthropic:bmes-sentry-diagnostic",
+    "agent": "bmes-diagnostic"
+  },
+  "archives": {
+    "diagnostic": {
+      "archive": "bmes-recovery-diagnostic-5016dceadde0.tar.gz",
+      "sha256": "6f8592dc64dd55dfabb597cf360a00b3e1999053999fc06cd235c0ef5a712ca7",
+      "commit": "5016dceadde0dac2c828261b2f57ef0c13c6cb3b",
+      "files": 15,
+      "imports": {
+        "imported": 8
+      },
+      "disabled_creates_no_runtime_state": true
+    },
+    "repair-pilot": {
+      "archive": "bmes-recovery-repair-pilot-5016dceadde0.tar.gz",
+      "sha256": "b282382c65c5522b73708febb643b37b8f1f53f2a7657b90a8f2a0dfa69ad8b4",
+      "commit": "5016dceadde0dac2c828261b2f57ef0c13c6cb3b",
+      "files": 70,
+      "imports": {
+        "imported": 44
+      },
+      "disabled_creates_no_runtime_state": true
+    }
+  },
+  "archive_file_count_note": "files is source manifest entries; each archive also contains RELEASE.json",
+  "tests": {
+    "python_recovery": 380,
+    "node_gateway_total": 45,
+    "node_new_bound_adapter": 32,
+    "node_historical_adapter": 13,
+    "cross_language_synthetic_pipeline": true,
+    "installed_account_pure_checks": 8,
+    "installed_contract_hashes": 30,
+    "actual_account_uid": 1000,
+    "model_calls": 0
+  },
+  "preserved_installed_candidate": "4559a13fb59a05196a85a51da77db4a2acb99cc1",
+  "preserved_unused_identity": "57b6d732-bc42-4f0e-ad78-58656a98a13c",
+  "remaining": [
+    "binding and registration scope approval",
+    "disabled new diagnostic installation",
+    "scoped credential/session provisioning",
+    "actual effective inventory and authenticated synthetic provider smoke",
+    "separate later repair installation and maintenance authorization"
+  ]
+}

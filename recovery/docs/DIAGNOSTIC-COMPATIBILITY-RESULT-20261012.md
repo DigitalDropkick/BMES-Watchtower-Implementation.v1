@@ -1,5 +1,8 @@
 # Diagnostic runtime compatibility preparation — October 12, 2026
 
+Candidate: `5016dceadde0dac2c828261b2f57ef0c13c6cb3b` (local only).
+Diagnostic archive SHA256: `6f8592dc64dd55dfabb597cf360a00b3e1999053999fc06cd235c0ef5a712ca7`.
+
 **Local candidate prepared and tested. No live installation or model invocation.**
 Vega resumed clean documentation commit `2a944a70b0ae38bf774c47ca5555d00cb2358bcf`
 in `/home/astro/Projects/bmes-observation-demo-20261008`, branch

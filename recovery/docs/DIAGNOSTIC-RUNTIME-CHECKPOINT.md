@@ -1,5 +1,8 @@
 # Diagnostic compatibility checkpoint — October 12, 2026
 
+Candidate: `5016dceadde0dac2c828261b2f57ef0c13c6cb3b` (local only).
+Diagnostic archive SHA256: `6f8592dc64dd55dfabb597cf360a00b3e1999053999fc06cd235c0ef5a712ca7`.
+
 LOCAL PREPARATION COMPLETE; NO LIVE INSTALLATION/PROVIDER TEST.
 
 Read `CLOCK-PROVIDER-REVIEW-20261012.md`, then
