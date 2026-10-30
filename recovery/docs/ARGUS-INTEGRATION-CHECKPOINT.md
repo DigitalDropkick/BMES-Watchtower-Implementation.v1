@@ -1,9 +1,12 @@
 # Argus installation checkpoint — October 30, 2026
 
-SECTION A COMPLETE. ARGUS RELEASED FOR NORMAL SHUTDOWN AND PACKING.
+SECTION A COMPLETE. ARGUS IS NOW BACK ONLINE AT THE SITE.
 New observation and diagnostic execution remain disabled. Read
 `ARGUS-DISABLED-INSTALLATION-RESULT-20261030.md` first for actual installation,
 account/sandbox verification, hashes, preservation and exact rollback.
+Read `ARGUS-SITE-STATUS-20261030.md` for the subsequent 22:37Z read-only return
+check. Recorder and Gateway were active, but uptime was already 27 minutes:
+this boot cannot satisfy the approved 120-second witness gate. No window began.
 
 ## Resume
 
@@ -15,9 +18,12 @@ account/sandbox verification, hashes, preservation and exact rollback.
   remote ref verification matched the installed candidate. Resolve later local
   preparation/documentation revisions with `git log`; these are not installed.
 - Source preparation now includes the exact actual-host synthetic runtime fixture
-  and offline fixed-wrapper/absolute-cleanup artifact generator. Eight focused
-  local tests pass. Guarded role provisioning/coordinator work is in progress in
-  separate agent worktrees; do not mistake partial source for installed tooling.
+  and offline fixed-wrapper/absolute-cleanup artifact generator. Argus scoped
+  provisioning now has tested actual ACCESS binding, callback bounds, independent
+  cleanup-lock access and truthful partial/unknown results. Latest affected
+  provisioning/observer suite: 28 tests PASS at `1b1bafb`. Watchtower provisioning,
+  peer attestation, trusted sidecar loader and private handoff integration remain
+  source preparation; do not mistake partial source for installed tooling.
 
 ```sh
 cd /home/astro/Projects/bmes-argus-anthropic-20261030
@@ -37,8 +43,9 @@ preserved. All five new Argus tables empty. Existing notification counts unchang
 Argus SSH alias `argus`, `100.69.40.117`, hostname `bmesecurity-SER`, account
 `bmesecurity` UID1000. Recorder build7190, PID12409 and Gateway PID1644 were
 unchanged at 21:22:32.770496Z. Views11–16 remain the approved Constant6; no new
-camera action. Argus may now be offline for owner transport; do not interpret a
-transport shutdown as an observation trial or grant authority to restart it.
+camera action. These PIDs are historical, not the new boot's process IDs. The
+host returned at 22:37Z with both services active; no remote restart was made.
+Do not treat its transport shutdown as an observation trial or authority to reboot.
 
 Watchtower SSH `astro@100.96.25.43`, runtime `ddk-watchtower` UID999/GID988.
 Argus remains DEPLOYED at `2026-09-22T19:54:17.271969+00:00`; Sentry remains its
@@ -58,10 +65,11 @@ the hash-guarded rollback command; it has not been executed.
 
 ## Next genuine boot
 
-Addam chose the deployment site tonight as the next boot and approved existing
-Watchtower owner/staff alert routes for the finite observation. He will message
-before powering on. Do not ask for the same notification authorization again.
-No new live identity has been selected and no window is running.
+Addam approved existing Watchtower owner/staff alert routes for the finite
+observation. Do not ask for the same notification authorization again. The site
+boot has occurred; by restored access the 120-second capture gate was missed.
+No new live identity has been selected and no window is running. Preserve that
+outcome; later source work cannot manufacture this boot's missing witness.
 
 Finish and review source-only scoped provisioning and independent cleanup wiring.
 Then, with the actual power-on opportunity, stage only reviewed helpers, verify
