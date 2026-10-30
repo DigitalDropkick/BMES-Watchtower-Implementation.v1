@@ -10,6 +10,6 @@
 +            from bridge.vendor.blue_field_evidence import load_policy
 +            if argus.receive_authenticated(self, body, load_policy(), connect_db):
 +                return
- 
+
          try:
              payload = json.loads(
