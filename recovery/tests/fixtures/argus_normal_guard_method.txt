@@ -1,0 +1,173 @@
+def evaluate_system(
+    conn,
+    system,
+    policy,
+):
+    from recovery.staged import sentry_normal_guard as normal
+    if normal.configured(system, policy):
+        return normal.guard(conn, system, policy, operational_state(conn, system))
+    now = datetime.datetime.now(
+        datetime.timezone.utc
+    )
+
+    operational = operational_state(
+        conn,
+        system,
+    )
+
+    report = current_report(
+        conn,
+        system,
+    )
+
+    fresh_limit = int(
+        policy.get(
+            "report_fresh_seconds",
+            180,
+        )
+    )
+
+    context = {
+        "system_id": system,
+        "operational_state":
+            operational,
+    }
+
+    #
+    # Transit/teardown systems do not need a
+    # live field reporter.
+    #
+    if operational in (
+        "TRANSIT",
+        "TEARDOWN",
+    ):
+        return (
+            "expected_inactive",
+            None,
+            (
+                f"{system}: operational state "
+                f"{operational}; field reporting "
+                "is not required."
+            ),
+            context,
+            [],
+        )
+
+    if not report:
+        return (
+            "no_report",
+            None,
+            (
+                f"{system}: no field report "
+                "has been received."
+            ),
+            context,
+            [],
+        )
+
+    try:
+        observed = parse_time(
+            report["observed_at"]
+        )
+
+        age = max(
+            0,
+            int(
+                (
+                    now - observed
+                ).total_seconds()
+            ),
+        )
+
+    except Exception:
+        age = None
+
+    context[
+        "reporter_age_seconds"
+    ] = age
+
+    context[
+        "report_status"
+    ] = report[
+        "report_status"
+    ]
+
+    try:
+        payload = json.loads(
+            report["payload_json"]
+        )
+    except Exception:
+        payload = {}
+
+    try:
+        issues = json.loads(
+            report["issues_json"]
+        )
+    except Exception:
+        issues = []
+
+    context["issues"] = issues
+
+    if (
+        age is None
+        or age > fresh_limit
+    ):
+        return (
+            "report_stale",
+            age,
+            (
+                f"{system}: field reporter "
+                f"is stale "
+                f"({age if age is not None else '?'}s old)."
+            ),
+            context,
+            [],
+        )
+
+    system_policy = (
+        policy
+        .get("systems", {})
+        .get(system)
+    )
+
+    readiness_changes = []
+
+    if (
+        operational == "SETUP"
+        and system_policy
+    ):
+        readiness_changes = (
+            sync_readiness(
+                conn,
+                system,
+                payload,
+                system_policy,
+            )
+        )
+
+    if report[
+        "report_status"
+    ] != "healthy":
+        return (
+            "field_degraded",
+            age,
+            (
+                f"{system}: field reporter "
+                "found: "
+                + (
+                    ", ".join(issues)
+                    if issues
+                    else "degraded state"
+                )
+            ),
+            context,
+            readiness_changes,
+        )
+
+    return (
+        "healthy",
+        age,
+        f"{system}: field evidence healthy.",
+        context,
+        readiness_changes,
+    )

@@ -1,0 +1,15 @@
+--- a/field_report_receiver.py
++++ b/field_report_receiver.py
+@@ -325,6 +325,12 @@
+                 },
+             )
+             return
++
++        if system == "argus-ser5":
++            from recovery.staged import argus_normal_guard as argus
++            from bridge.vendor.blue_field_evidence import load_policy
++            if argus.receive_authenticated(self, body, load_policy(), connect_db):
++                return
+ 
+         try:
+             payload = json.loads(

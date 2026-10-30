@@ -1,0 +1,288 @@
+    def do_POST(self):
+        if self.path != "/field/report":
+            self.reply(
+                404,
+                {
+                    "ok": False,
+                    "error": "not_found",
+                },
+            )
+            return
+
+        system = self.headers.get(
+            "X-DDK-System",
+            "",
+        )
+
+        if system not in ALLOWED_SYSTEMS:
+            self.reply(
+                403,
+                {
+                    "ok": False,
+                    "error":
+                        "unknown_system",
+                },
+            )
+            return
+
+        try:
+            length = int(
+                self.headers.get(
+                    "Content-Length",
+                    "0",
+                )
+            )
+        except Exception:
+            length = 0
+
+        if (
+            length <= 0
+            or length > MAX_BODY
+        ):
+            self.reply(
+                413,
+                {
+                    "ok": False,
+                    "error":
+                        "invalid_body_size",
+                },
+            )
+            return
+
+        body = self.rfile.read(
+            length
+        )
+
+        secret_path = (
+            SECRETS
+            / system
+        )
+
+        try:
+            secret = (
+                secret_path
+                .read_text(
+                    encoding="utf-8"
+                )
+                .strip()
+                .encode("utf-8")
+            )
+        except Exception:
+            self.reply(
+                500,
+                {
+                    "ok": False,
+                    "error":
+                        "secret_unavailable",
+                },
+            )
+            return
+
+        supplied = self.headers.get(
+            "X-DDK-Signature",
+            "",
+        )
+
+        expected = hmac.new(
+            secret,
+            body,
+            hashlib.sha256,
+        ).hexdigest()
+
+        if not hmac.compare_digest(
+            supplied,
+            expected,
+        ):
+            self.reply(
+                401,
+                {
+                    "ok": False,
+                    "error":
+                        "invalid_signature",
+                },
+            )
+            return
+
+        try:
+            payload = json.loads(
+                body
+            )
+        except Exception:
+            self.reply(
+                400,
+                {
+                    "ok": False,
+                    "error":
+                        "invalid_json",
+                },
+            )
+            return
+
+        if system == "sentry-ser5" and not isinstance(payload, dict):
+            self.reply(400, {"ok": False, "error": "invalid_recording_evidence"})
+            return
+
+        if (
+            payload.get(
+                "system_id"
+            )
+            != system
+        ):
+            self.reply(
+                400,
+                {
+                    "ok": False,
+                    "error":
+                        "identity_mismatch",
+                },
+            )
+            return
+
+        observed_at = payload.get(
+            "observed_at"
+        )
+
+        try:
+            observed = parse_time(
+                observed_at
+            )
+
+            now = datetime.datetime.now(
+                datetime.timezone.utc
+            )
+
+            skew = abs(
+                (
+                    now - observed
+                ).total_seconds()
+            )
+
+            if skew > MAX_CLOCK_SKEW:
+                raise ValueError(
+                    "timestamp stale"
+                )
+
+        except Exception:
+            self.reply(
+                400,
+                {
+                    "ok": False,
+                    "error":
+                        "invalid_timestamp",
+                },
+            )
+            return
+
+        from recovery.staged import sentry_normal_guard as normal
+        from bridge.vendor.blue_field_evidence import load_policy
+        normal_policy = load_policy()
+        use_normal = normal.enabled(system, normal_policy)
+        if use_normal:
+            try:
+                report_status, issues = normal.receiver_check(payload, normal_policy)
+            except (ValueError, KeyError, TypeError):
+                self.reply(400, {"ok": False, "error": "invalid_recording_evidence"})
+                return
+        elif system == "sentry-ser5" and payload.get("measurement_version") == 3:
+            self.reply(403, {"ok": False, "error": "normal_evidence_disabled"})
+            return
+        else:
+            report_status, issues = evaluate(payload)
+
+        received_at = normal.received_at() if use_normal else utcnow()
+
+        serialized = json.dumps(
+            payload,
+            separators=(",", ":"),
+            sort_keys=True,
+        )
+
+        issues_json = json.dumps(
+            issues
+        )
+
+        conn = connect_db()
+
+        try:
+            if use_normal:
+                conn.execute("BEGIN IMMEDIATE")
+                try:
+                    normal.reject_regression(conn, payload, normal_policy)
+                except (ValueError, TypeError):
+                    conn.rollback()
+                    self.reply(409, {"ok": False, "error": "report_replay"})
+                    return
+            conn.execute(
+                """
+                INSERT INTO blue_field_reports (
+                    system_id,
+                    received_at,
+                    observed_at,
+                    report_status,
+                    issues_json,
+                    payload_json
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    system,
+                    received_at,
+                    observed_at,
+                    report_status,
+                    issues_json,
+                    serialized,
+                ),
+            )
+
+            conn.execute(
+                """
+                INSERT INTO blue_field_current (
+                    system_id,
+                    received_at,
+                    observed_at,
+                    report_status,
+                    issues_json,
+                    payload_json
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+
+                ON CONFLICT(system_id)
+                DO UPDATE SET
+                    received_at=
+                        excluded.received_at,
+                    observed_at=
+                        excluded.observed_at,
+                    report_status=
+                        excluded.report_status,
+                    issues_json=
+                        excluded.issues_json,
+                    payload_json=
+                        excluded.payload_json
+                """,
+                (
+                    system,
+                    received_at,
+                    observed_at,
+                    report_status,
+                    issues_json,
+                    serialized,
+                ),
+            )
+
+            conn.commit()
+
+        finally:
+            conn.close()
+
+        self.reply(
+            202,
+            {
+                "ok": True,
+                "system_id":
+                    system,
+                "status":
+                    report_status,
+                "issues":
+                    issues,
+            },
+        )

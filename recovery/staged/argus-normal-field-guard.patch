@@ -1,0 +1,13 @@
+--- a/blue_field_guard.py
++++ b/blue_field_guard.py
+@@ -408,6 +408,10 @@
+     system,
+     policy,
+ ):
++    from recovery.staged import argus_normal_guard as argus
++    argus_result = argus.guard(conn, system, policy)
++    if argus_result is not None:
++        return argus_result
+     from recovery.staged import sentry_normal_guard as normal
+     if normal.configured(system, policy):
+         return normal.guard(conn, system, policy, operational_state(conn, system))
