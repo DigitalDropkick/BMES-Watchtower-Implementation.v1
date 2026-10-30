@@ -202,6 +202,15 @@ class StartupSupervisorTests(unittest.TestCase):
         self.assertTrue(result['runtime_disabled']);self.assertTrue(result['receiver_closed'])
         self.assertIsNone(result['resource_verification']['resources']['MemoryPeak'])
 
+    def test_malformed_runtime_cleanup_cannot_escape_without_unknown_outcome(self):
+        self.hooks.finish=lambda:None
+        result=self.run_case()
+        self.assertEqual(result['outcome'],'UNKNOWN');self.assertIsNone(result['observation_enabled'])
+        self.assertEqual(result['resource_verification'],{})
+        with self.ledger() as db:
+            saved=json.loads(db.execute("SELECT value FROM metadata WHERE key='outcome'").fetchone()[0])
+            self.assertEqual(saved,result)
+
     def test_marker_protection_failure_retains_unknown_durable_outcome(self):
         with mock.patch.object(engine,'protected_ancestors',side_effect=engine.Stop('protection_drift')):
             result=self.run_case()

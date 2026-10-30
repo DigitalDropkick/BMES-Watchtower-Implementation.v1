@@ -1,0 +1,17 @@
+{
+  "approval": false,
+  "candidate_commit": null,
+  "cleanup_source_sha256": null,
+  "collector_sha256": null,
+  "expires_at": null,
+  "grants": [],
+  "issued_at": null,
+  "machine_sha256": null,
+  "mode": "disabled",
+  "new_files": [],
+  "plan_id": null,
+  "policy_status": "PROPOSED",
+  "role": null,
+  "schema_version": 1,
+  "system": "argus-ser5"
+}

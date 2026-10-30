@@ -372,7 +372,7 @@ def run(config, *, hooks=None, clock=time.time, monotonic=time.monotonic, sleep=
         result.update(resource_verification_complete=accounted,
                       resource_verification=cleanup if isinstance(cleanup, dict) else {})
         if not accounted and result['outcome'] == 'PASS':
-            result.update(outcome='INCOMPLETE' if cleanup.get('caps_verified') is True else 'UNKNOWN',
+            result.update(outcome='INCOMPLETE' if isinstance(cleanup, dict) and cleanup.get('caps_verified') is True else 'UNKNOWN',
                           reason='required_resource_verification_incomplete')
         result.update(plan_id=config['plan_id'], expires_at=config['expires_at'],
             receiver_closed=closed, runtime_disabled=runtime_disabled,
