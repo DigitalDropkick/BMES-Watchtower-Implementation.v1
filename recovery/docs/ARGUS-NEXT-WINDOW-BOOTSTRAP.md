@@ -1,5 +1,13 @@
 # Prepared Argus next-window artifacts and remaining bootstrap
 
+**Later correction:** read `ARGUS-ADMIN-CORRECTION-RESULT-20261030.md`,
+`ARGUS-WATCHTOWER-ROOT-SAFE-ADMIN.md` and `ARGUS-NEXT-BOOT-EXECUTABLE-GAPS.md`
+first. The design below records the older six-sidecar/home-source preparation.
+The reviewed correction uses seven sidecars, a protected Watchtower mirror and
+an explicit root control marker. Its preparation helpers still do not implement
+guarded activation/start/final-cleanup orchestration. Do not use this historical
+design as a ready-to-run live-window command or invent missing glue at boot.
+
 Current execution status: Argus helpers are installed disabled; Watchtower privileged
 installation is blocked by its service-owned source ancestor. Read
 `ARGUS-ADMINISTRATIVE-RESULT-20261030.md` before using this design.

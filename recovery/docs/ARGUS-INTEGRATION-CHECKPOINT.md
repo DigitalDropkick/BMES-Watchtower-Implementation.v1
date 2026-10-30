@@ -1,4 +1,42 @@
-# Argus installation checkpoint — October 30, 2026
+# Argus checkpoint — latest October 30, 2026 correction
+
+Read `ARGUS-ADMIN-CORRECTION-RESULT-20261030.md` first, then
+`ARGUS-NEXT-BOOT-EXECUTABLE-GAPS.md`. Source7e24c20 is tested and packaged;
+all new observation/diagnostic/repair execution remains disabled. The older
+checkpoint below is retained history, superseded where the correction report
+records a later result.
+
+Addam explicitly chose **keep the boot-based baseline**, prefers no reboot now,
+and requested usage conservation until the next reset. Finish the current bounded
+disabled installation and save the handoff; defer broader orchestration work and
+unnecessary repeat tests. No reboot, credential, claim or observation is authorized
+as a side effect of this checkpoint. No new normal trial was consumed.
+
+The corrected candidate tree is identical to independently reviewedfa1196bf:
+843 full tests PASS,75 independent focused tests PASS,75 merged focused tests PASS.
+Frozen source is `7e24c20f71e64decce9184e0345561fb605947c1` in this same worktree
+and branch. Package/manifest hashes are in the correction report. Installed
+normal runtime73 and the old206 package/evidence are preserved.
+
+Argus's corrected installation stopped before writes on new recorder/inventory
+drift: recorder restarts23:05/23:06Z, same boot, view-definition digests11–16
+changed; source/stream IDs, enabled flags and Constant6 modes unchanged. Do not
+silently rebind this drift. The final Watchtower outcome is in the correction
+report. Neither installed helpers nor a reboot alone constitute a live trial.
+
+Next local engineering is the guarded activation/preflight/start/finish driver
+listed in `ARGUS-NEXT-BOOT-EXECUTABLE-GAPS.md`. It must be tested before scheduling
+a future normal boot. The current boot's120-second witness gate was missed and
+cannot be backfilled. Existing owner/staff finite-window route approval and
+Tailscale grants remain valid; no provider key is needed now.
+
+Latest redacted export: `/home/astro/Desktop/BMES-Argus-Admin-Correction-20261030/`.
+Preserve the two earlier Desktop exports and their ZIPs. Resume from current Git
+HEAD and this checkpoint; do not rerun historical pilots or replace their budgets.
+
+---
+
+# Historical Argus installation checkpoint — earlier October 30, 2026
 
 SECTION A COMPLETE. ARGUS IS NOW BACK ONLINE AT THE SITE.
 New observation and diagnostic execution remain disabled. Read
