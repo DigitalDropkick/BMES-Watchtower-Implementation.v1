@@ -18,7 +18,7 @@ import uuid
 
 
 SOURCE_HASHES = {
-    'boot_inventory': '907832e3ddef7c9d8aa9426d7717439d42626c8cc71336cac4713783b58a40fc',
+    'boot_inventory': 'cc95b10cd69ceeaf08e2c53020ca10471f470d7aed4c4333bdadfa852816f69c',
     'boot_source_witness': 'bd4654917764147d87be1901a9efde808001c3b2cfc66828aef705dae81f8d25',
 }
 SSH_ARGV = ['/usr/bin/ssh', '-T', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
