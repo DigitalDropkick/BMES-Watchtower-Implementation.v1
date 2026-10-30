@@ -41,6 +41,9 @@ class ArgusTransportTests(unittest.TestCase):
         self.p=lambda role:{'mode':'observe','approval':True,'policy_status':'APPROVED','role':role,'expected_hostname':'synthetic'}
         self.receipt={'accepted':True,'http_status':202,'report_sha256':hashlib.sha256(canonical(self.payload)).hexdigest(),
                       'received_at':normal.stamp(BOOT+41),'received_at_unix':BOOT+41}
+        p=policy(self.root)
+        transition,_,roster_boot=normal.advance_trusted(p,None,None,self.payload,BOOT+41)
+        self.receipt['state_ack']=normal.state_ack(transition['state'],roster_boot)
 
     def test_nested_credentials_urls_and_unknown_fields_rejected_before_key_or_ssh(self):
         for kind in ('boot_roster','recording'):

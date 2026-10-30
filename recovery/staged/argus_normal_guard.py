@@ -7,6 +7,7 @@ scheduler, notifier, camera action, model or human-readiness writer lives here.
 import copy
 import datetime as dt
 import json
+import hashlib
 from pathlib import Path
 import sqlite3
 import time
@@ -18,6 +19,8 @@ from recovery.isolated_observation import _schema, canonical, decode
 SYSTEM = 'argus-ser5'
 SECTION = 'argus_normal_recording'
 CONTRACT = 'argus-normal-evidence-v1'
+PREFLIGHT_CONTRACT = 'argus-normal-preflight-v1'
+PREFLIGHT_FIELDS = {'system_id', 'contract', 'request_id'}
 DEFAULT_POLICY = {**capture.DEFAULT_POLICY, 'contract': CONTRACT,
                   'disable_file': '/opt/ddk-watchtower/argus-normal-observation/OBSERVATION_DISABLED',
                   'runtime_source': None, 'candidate_commit': None}
@@ -120,6 +123,96 @@ def _wrapper(payload, p, now):
     return evidence
 
 
+def advance_trusted(p, state, roster_boot, payload, now):
+    """Pure shared state transition AFTER the caller authenticates acceptance.
+
+    Receiver invokes this after HMAC. A sender may use it only after the exact
+    report's authenticated receiver acknowledgment, then compare state digests.
+    This function does not authenticate input or establish delivery by itself.
+    """
+    evidence = _wrapper(payload, p, now)
+    receipt = {'authenticated': True, 'source': 'trusted_collector', 'collector_sha256': p['collector_sha256'],
+               'report_sha256': core.digest(evidence), 'received_at': now}
+    classification = None
+    roster_boot = roster_boot if state and state.get('boot_id') == evidence['boot_id'] else None
+    if payload['kind'] == 'boot_roster':
+        _require(evidence.get('recorder_instance_sha256') == payload['recorder_instance_sha256'],
+                 'normal_recorder_instance_drift')
+        projected = capture.project(p, {'report': evidence, 'receipt': receipt}, now)
+        result = core.advance(p, state, projected['observation_envelope'], now)
+        classification = projected['classification']
+        roster_boot = evidence['boot_id'] if result.get('state', {}).get('boot_inventory') is not None else None
+    else:
+        _schema(evidence)
+        _require(30 <= evidence['observed_at'] - evidence['measurement_started_at'] <= 90,
+                 'normal_recording_interval_invalid')
+        core._observation({'report': evidence, 'receipt': receipt}, p, now)
+        derived = copy.deepcopy(evidence)
+        if roster_boot != evidence['boot_id']:
+            # Keep the raw recording report unchanged in the audit. Recording
+            # alone cannot select the approved passive boot cohort. This
+            # derived gate still starts/preserves the first-checkin clock.
+            derived['inventory_complete'] = False
+        derived_receipt = {**receipt, 'report_sha256': core.digest(derived)}
+        result = core.advance(p, state, {'report': derived, 'receipt': derived_receipt}, now)
+    _require(result['reason'] in ACCEPTED_REASONS and isinstance(result.get('state'), dict),
+             'normal_report_replayed_or_rejected')
+    return result, classification, roster_boot
+
+
+def state_ack(state, roster_boot):
+    """Compact nonsecret acknowledgment of committed state, not an allowance."""
+    if state is None:
+        return None
+    return {'schema_version': 1, 'state_sha256': core.digest(state),
+            'policy_sha256': state['policy_sha256'], 'boot_id': state['boot_id'],
+            'boot_started_at': state['boot_started_at'], 'first_checkin_at': state['first_checkin_at'],
+            'qualification_due_at': state['qualification_due_at'], 'last_sequence': state['last_sequence'],
+            'last_observed_at': state['last_observed_at'], 'last_received_at': state['last_received_at'],
+            'boot_inventory_sha256': state.get('boot_inventory_sha256'),
+            'baseline_sha256': core.digest(state['baseline']) if state.get('baseline') is not None else None,
+            'roster_boot_id': roster_boot}
+
+
+def preflight_reply(payload, policy, connection):
+    """Authenticated, read-only actual receiver readiness; no report/audit write."""
+    _require(isinstance(payload, dict) and set(payload) == PREFLIGHT_FIELDS
+             and payload['system_id'] == SYSTEM and payload['contract'] == PREFLIGHT_CONTRACT
+             and core._uuid(payload['request_id']), 'invalid_preflight_request')
+    now = time.time()
+    answer = {'ok': True, 'contract': PREFLIGHT_CONTRACT, 'request_id': payload['request_id'],
+              'request_sha256': core.digest(payload), 'ready': False,
+              'received_at': stamp(now), 'received_at_unix': now,
+              'reason': 'normal_observation_disabled'}
+    if not enabled(SYSTEM, policy):
+        return answer
+    p = policy[SECTION]
+    conn = connection()
+    try:
+        capture._policy(p)
+        _require(operational(conn) == (p['operational_state'], p['operational_state_changed_at']),
+                 'preflight_operational_drift')
+        names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        _require({'argus_normal_state','argus_normal_reports','argus_normal_audit','argus_normal_history',
+                  'blue_field_reports','blue_field_current'} <= names, 'preflight_migration_missing')
+        row = _row(conn)
+        if row:
+            _require(row['deployment_id'] == p['observation_deployment_id'] and row['policy_sha256'] == core.digest(p),
+                     'preflight_durable_policy_drift')
+            state = json.loads(row['state_json']); core._state(state, p)
+        else:
+            state = None
+        answer.update(ready=True, reason='actual_normal_receiver_ready',
+                      bindings={k: p[k] for k in capture.BINDINGS}, policy_sha256=core.digest(p),
+                      receiver_source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                      state_ack=state_ack(state, row['roster_boot_id'] if row else None))
+    except (ValueError, TypeError, KeyError, OverflowError, sqlite3.Error):
+        answer.update(ready=False, reason='actual_receiver_preflight_failed')
+    finally:
+        conn.close()
+    return answer
+
+
 def ingest_authenticated(conn, payload, policy, received, *, raw_body=None, received_epoch=None):
     """Trusted HMAC boundary. Caller must BEGIN IMMEDIATE and commit our result.
 
@@ -158,32 +251,7 @@ def ingest_authenticated(conn, payload, policy, received, *, raw_body=None, rece
                               '(digest=? OR (deployment_id=? AND boot_id=? AND sequence=?))',
                               (SYSTEM, raw_digest, p['observation_deployment_id'], evidence['boot_id'], evidence['sequence'])).fetchone()
         _require(not replay, 'normal_report_replayed')
-        receipt = {'authenticated': True, 'source': 'trusted_collector', 'collector_sha256': p['collector_sha256'],
-                   'report_sha256': core.digest(evidence), 'received_at': now}
-        classification = None
-        roster_boot = row['roster_boot_id'] if row and row['boot_id'] == evidence['boot_id'] else None
-        if payload['kind'] == 'boot_roster':
-            _require(evidence.get('recorder_instance_sha256') == payload['recorder_instance_sha256'],
-                     'normal_recorder_instance_drift')
-            projected = capture.project(p, {'report': evidence, 'receipt': receipt}, now)
-            result = core.advance(p, state, projected['observation_envelope'], now)
-            classification = projected['classification']
-            roster_boot = evidence['boot_id'] if result.get('state', {}).get('boot_inventory') is not None else None
-        else:
-            _schema(evidence)
-            _require(30 <= evidence['observed_at'] - evidence['measurement_started_at'] <= 90,
-                     'normal_recording_interval_invalid')
-            core._observation({'report': evidence, 'receipt': receipt}, p, now)
-            derived = copy.deepcopy(evidence)
-            if roster_boot != evidence['boot_id']:
-                # Keep the raw recording report unchanged in the audit. Recording
-                # alone cannot select the approved passive boot cohort. This
-                # derived gate still starts/preserves the first-checkin clock.
-                derived['inventory_complete'] = False
-            derived_receipt = {**receipt, 'report_sha256': core.digest(derived)}
-            result = core.advance(p, state, {'report': derived, 'receipt': derived_receipt}, now)
-        _require(result['reason'] in ACCEPTED_REASONS and isinstance(result.get('state'), dict),
-                 'normal_report_replayed_or_rejected')
+        result, classification, roster_boot = advance_trusted(p, state, row['roster_boot_id'] if row else None, payload, now)
         if result.get('previous_boot_state'):
             previous = result['previous_boot_state']
             conn.execute('INSERT INTO argus_normal_history(retained_at,deployment_id,boot_id,state_json) VALUES (?,?,?,?)',
@@ -205,7 +273,8 @@ def ingest_authenticated(conn, payload, policy, received, *, raw_body=None, rece
         healthy = result['status'] == 'qualified_sampled'
         return {'accepted': True, 'report_status': 'healthy' if healthy else 'degraded',
                 'issues': [] if healthy else ['Argus evidence is incomplete; see deterministic field guard'],
-                'reason': result['reason'], 'report_sha256': raw_digest, 'received_at': received, 'received_at_unix': now}
+                'reason': result['reason'], 'report_sha256': raw_digest, 'received_at': received, 'received_at_unix': now,
+                'state_ack': state_ack(result['state'], roster_boot)}
     except (ValueError, TypeError, KeyError, OverflowError):
         # Never retain arbitrary exception strings or rejected raw input.
         if isinstance(state, dict):
@@ -231,6 +300,12 @@ def receive_authenticated(handler, body, policy, connection):
         payload = decode(body)
     except (ValueError, TypeError):
         payload = None
+    if isinstance(payload, dict) and payload.get('contract') == PREFLIGHT_CONTRACT:
+        try:
+            handler.reply(200, preflight_reply(payload, policy, connection))
+        except (ValueError, TypeError, KeyError):
+            handler.reply(400, {'ok': False, 'error': 'invalid_preflight_request'})
+        return True
     if not enabled(SYSTEM, policy):
         if is_contract(payload):
             handler.reply(403, {'ok': False, 'error': 'argus_normal_evidence_disabled'})
@@ -257,7 +332,7 @@ def receive_authenticated(handler, body, policy, connection):
         conn.commit()
         handler.reply(202, {'ok': True, 'system_id': SYSTEM, 'status': outcome['report_status'],
                             'issues': outcome['issues'], 'report_sha256': outcome['report_sha256'],
-                            'received_at': received, 'received_at_unix': epoch})
+                            'received_at': received, 'received_at_unix': epoch, 'state_ack': outcome['state_ack']})
         return True
     finally:
         conn.close()

@@ -114,6 +114,11 @@ def structural_evidence(evidence, kind):
 
 
 def checked_payload(payload):
+    if isinstance(payload, dict) and payload.get('contract') == normal.PREFLIGHT_CONTRACT:
+        if (set(payload) != normal.PREFLIGHT_FIELDS or payload['system_id'] != normal.SYSTEM
+                or not normal.core._uuid(payload['request_id'])):
+            raise ValueError('unsupported_preflight_request')
+        return canonical(payload)
     if (not isinstance(payload, dict) or set(payload) != normal.WRAPPER_FIELDS
             or payload['system_id'] != normal.SYSTEM or payload['contract'] != normal.CONTRACT
             or payload['kind'] not in {'recording', 'boot_roster'}):
@@ -127,6 +132,67 @@ def checked_payload(payload):
     if len(raw) > 65536:
         raise ValueError('oversize_argus_report')
     return raw
+
+
+
+def check_state_ack(value):
+    fields = {'schema_version','state_sha256','policy_sha256','boot_id','boot_started_at','first_checkin_at',
+              'qualification_due_at','last_sequence','last_observed_at','last_received_at',
+              'boot_inventory_sha256','baseline_sha256','roster_boot_id'}
+    core = normal.core
+    if (not isinstance(value,dict) or set(value) != fields or type(value['schema_version']) is not int
+            or value['schema_version'] != 1 or not core._uuid(value['boot_id'])
+            or not core._hash(value['state_sha256']) or not core._hash(value['policy_sha256'])
+            or type(value['last_sequence']) is not int or value['last_sequence'] < 1
+            or any(not core._number(value[k]) for k in ('boot_started_at','first_checkin_at','qualification_due_at',
+                                                        'last_observed_at','last_received_at'))
+            or value['qualification_due_at'] != value['first_checkin_at'] + 300
+            or any(value[k] is not None and not core._hash(value[k]) for k in ('boot_inventory_sha256','baseline_sha256'))
+            or value['roster_boot_id'] is not None and not core._uuid(value['roster_boot_id'])):
+        raise ValueError('invalid_receiver_state_ack')
+    return value
+
+
+def checked_receipt(payload, result, status):
+    """Permit only compact nonsecret correlation/state metadata in replies."""
+    if (not isinstance(result, dict) or not normal.core._number(result.get('received_at_unix'))
+            or normal.stamp(result['received_at_unix']) != result.get('received_at')):
+        raise ValueError('invalid_receiver_time')
+    if payload['contract'] == normal.PREFLIGHT_CONTRACT:
+        if (status != 200 or result.get('ok') is not True or result.get('contract') != normal.PREFLIGHT_CONTRACT
+                or result.get('request_id') != payload['request_id']
+                or result.get('request_sha256') != hashlib.sha256(canonical(payload)).hexdigest()
+                or type(result.get('ready')) is not bool
+                or result.get('reason') not in {'actual_normal_receiver_ready','normal_observation_disabled','actual_receiver_preflight_failed'}):
+            raise ValueError('invalid_preflight_receipt')
+        answer = {k: result[k] for k in ('ok','contract','request_id','request_sha256','ready','reason','received_at','received_at_unix')}
+        if result['ready']:
+            binding = result.get('bindings')
+            if (not isinstance(binding,dict) or set(binding) != set(normal.capture.BINDINGS)
+                    or binding['system'] != normal.SYSTEM or binding['operational_state'] != 'DEPLOYED'
+                    or not normal.core._uuid(binding['observation_deployment_id'])
+                    or not normal.core._state_timestamp(binding['operational_state_changed_at'])
+                    or any(not normal.core._hash(binding[k]) for k in ('host_sha256','collector_sha256','storage_sha256','inventory_sha256'))
+                    or not normal.core._hash(result.get('policy_sha256'))
+                    or not normal.core._hash(result.get('receiver_source_sha256'))):
+                raise ValueError('invalid_preflight_binding')
+            ack = result.get('state_ack')
+            if ack is not None: check_state_ack(ack)
+            answer.update(bindings=binding,policy_sha256=result['policy_sha256'],
+                          receiver_source_sha256=result['receiver_source_sha256'],state_ack=ack)
+        return {**answer, 'http_status': 200}
+    if (status != 202 or not (result.get('ok') is True or result.get('accepted') is True)
+            or result.get('report_sha256') != hashlib.sha256(canonical(payload)).hexdigest()
+            or result['received_at_unix'] < payload['evidence']['observed_at']):
+        raise ValueError('uncorrelated_report_receipt')
+    ack = check_state_ack(result.get('state_ack'))
+    if (ack['boot_id'] != payload['evidence']['boot_id']
+            or ack['last_sequence'] != payload['evidence']['sequence']
+            or ack['last_observed_at'] != payload['evidence']['observed_at']
+            or ack['last_received_at'] != result['received_at_unix']):
+        raise ValueError('uncorrelated_state_ack')
+    return {'accepted': True, 'http_status': 202, 'report_sha256': result['report_sha256'],
+            'received_at': result['received_at'], 'received_at_unix': result['received_at_unix'], 'state_ack': ack}
 
 
 def key_bytes():
@@ -226,12 +292,7 @@ def send(payload, policy, *, runner=bounded_report_run):
         if result.returncode or len(result.stdout) > 4096:
             return {'accepted': False, 'outcome': 'delivery_unconfirmed'}
         receipt = decode(result.stdout)
-        if (receipt.get('accepted') is not True or receipt.get('http_status') != 202
-                or receipt.get('report_sha256') != hashlib.sha256(raw).hexdigest()
-                or not normal.core._number(receipt.get('received_at_unix'))
-                or normal.stamp(receipt['received_at_unix']) != receipt.get('received_at')):
-            return {'accepted': False, 'outcome': 'delivery_unconfirmed'}
-        return {key: receipt[key] for key in ('accepted', 'http_status', 'report_sha256', 'received_at', 'received_at_unix')}
+        return checked_receipt(payload, receipt, receipt.get('http_status'))
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         return {'accepted': False, 'outcome': 'delivery_unconfirmed'}
 
@@ -261,14 +322,7 @@ def relay(envelope, policy, *, opener=None):
         if len(response_body) > 4096:
             raise ValueError('oversize_receiver_receipt')
         result = decode(response_body)
-        if (response.status != 202 or result.get('ok') is not True
-                or result.get('report_sha256') != hashlib.sha256(raw).hexdigest()
-                or not normal.core._number(result.get('received_at_unix'))
-                or normal.stamp(result['received_at_unix']) != result.get('received_at')):
-            return {'accepted': False, 'outcome': 'receiver_rejected'}
-        return {'accepted': True, 'http_status': 202, 'report_sha256': result['report_sha256'],
-                'received_at': result['received_at'], 'received_at_unix': result['received_at_unix']}
-
+        return checked_receipt(envelope['payload'], result, response.status)
 
 
 def read_active_input(stream, *, timeout=5):

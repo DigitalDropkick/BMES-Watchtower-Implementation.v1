@@ -8,6 +8,7 @@ import hashlib
 import hmac
 from http.server import ThreadingHTTPServer
 import json
+import uuid
 import sqlite3
 import threading
 import unittest
@@ -66,10 +67,19 @@ class ArgusNormalHTTPTests(unittest.TestCase):
             try:
                 receipt = transport.relay({'payload': payload, 'signature': signature},
                                           {}, opener=LocalEndpoint())
-                return 202, receipt
+                return receipt["http_status"], receipt
             except urllib.error.HTTPError as error:
                 with error:
                     return error.code, json.loads(error.read(4096))
+
+    def test_actual_http_preflight_is_read_only_and_correlates_receiver_capability(self):
+        request={'system_id':normal.SYSTEM,'contract':normal.PREFLIGHT_CONTRACT,'request_id':str(uuid.uuid4())}
+        before=self.fixture.module.DB_PATH.read_bytes()
+        status,receipt=self.post(request,fixture.BOOT+10)
+        self.assertEqual(status,200);self.assertTrue(receipt['ready'])
+        self.assertIsNone(receipt['state_ack'])
+        self.assertEqual(receipt['request_id'],request['request_id'])
+        self.assertEqual(before,self.fixture.module.DB_PATH.read_bytes())
 
     def health(self, now):
         with sqlite3.connect(self.fixture.module.DB_PATH) as db:
