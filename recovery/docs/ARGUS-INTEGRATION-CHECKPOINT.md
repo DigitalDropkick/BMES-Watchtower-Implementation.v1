@@ -2,6 +2,35 @@
 
 IN PROGRESS. No camera, repair, model or notification operation has occurred.
 
+## Actual disabled diagnostic installation
+
+Candidate `82b0013a27c9952ef1fb4a2eab16731af5ec8bb5` was installed into
+`/home/bmesecurity/diagnostic-candidates/82b0013a27c9952ef1fb4a2eab16731af5ec8bb5`.
+Archive SHA256: `9a183fbef003364740ec3172c4ae2f6044fd8699228ae457787eddd474b290ec`.
+All 27 source hashes matched. Both root/state disable and repair-pause markers
+remain present. Actual-account runtime/schema rehearsals passed.
+
+The supported local SDK registered `bmes-diagnostic`; the running Gateway's
+read-only `agents.list` confirms it alongside `main`, which remains default.
+No Gateway restart occurred. Configuration changed only by the reviewed
+multi-agent preservation delta. Post-write config hash:
+`71ccb9a189cae49c1df5f49b7d691c7e31172579124aa152d136604f18a8c562`.
+Gateway PID 1644 and recorder PID 12409 were preserved.
+
+One new session was created and restricted without an initial turn:
+session `bd7dbe47-d584-47dd-bc15-838dcf814546`, lifecycle
+`5895d56a-3139-4af2-98e7-5534cbdddd01`. Actual effective tool count is zero,
+delivery is denied, and model calls remain zero. Provisioning receipts remain
+in the original candidate state; do not repeat registration or creation.
+
+The pre-key inspection correctly stopped on npm's 0664 files. A source-only
+correction now accepts the verified owner-private group only, checks every
+ancestor and primary/explicit group membership, rejects other writers and
+world-write, and retains exact runtime hashes. Protected approval/auth paths
+remain strict. Ten focused profile tests and the corrected actual-account
+off-path inspection passed. Install this correction as a new disabled root;
+reuse the established restricted session without repeating its creation.
+
 Worktree: `/home/astro/Projects/bmes-argus-anthropic-20261030`.
 Branch: `prepare/argus-anthropic-20261030`.
 Parent: `3135acdee1d23c37581a739e3c40f50ce3520658`, previously verified on GitHub.

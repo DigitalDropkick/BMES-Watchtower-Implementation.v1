@@ -6,9 +6,12 @@ profile-setup plan. Secret input remains in process memory and a local pipe.
 import argparse
 import contextlib
 import getpass
+import grp
 import hashlib
 import json
+import os
 from pathlib import Path
+import pwd
 import re
 import sqlite3
 import subprocess
@@ -46,6 +49,31 @@ def safe_path(path, *, root_owned=False):
     return path
 
 
+def private_runtime_path(path):
+    """Accept npm's owner-private group, never a different writer principal.
+
+    The installed npm files are 0664/0775 under the runtime user's private
+    primary group. Check every ancestor and group membership instead of changing
+    production permissions or weakening protected configuration-file checks.
+    The caller still verifies the exact pinned source hash before importing it.
+    """
+    path = Path(path)
+    require(path.is_absolute(), 'unsafe_runtime_path')
+    uid, gid = os.geteuid(), os.getegid()
+    user = pwd.getpwuid(uid).pw_name
+    members = set(grp.getgrgid(gid).gr_mem)
+    members.update(account.pw_name for account in pwd.getpwall() if account.pw_gid == gid)
+    require(members == {user}, 'runtime_group_not_private')
+    for item in (path, *path.parents):
+        require(not item.is_symlink(), 'symlink_runtime_path')
+        st = item.stat()
+        require(st.st_uid in (0, uid) and not st.st_mode & 0o002, 'untrusted_runtime_writer')
+        if st.st_mode & 0o020:
+            require(st.st_uid == uid and st.st_gid == gid, 'untrusted_runtime_group')
+    require(path.is_file(), 'runtime_source_not_file')
+    return path
+
+
 def supplemental_contract(package, source):
     contract = decode(safe_path(source, root_owned=True).read_bytes())
     require(contract.get('contract') == SETUP_CONTRACT and contract.get('version') == '2026.10.1',
@@ -55,7 +83,7 @@ def supplemental_contract(package, source):
     require('dist/profiles-BR_uAEzD.mjs' in contract['files'], 'missing_writer_contract')
     for name, expected in contract['files'].items():
         require(not Path(name).is_absolute() and '..' not in Path(name).parts, 'unsafe_setup_contract')
-        require(hashlib.sha256(safe_path(package/name).read_bytes()).hexdigest() == expected,
+        require(hashlib.sha256(private_runtime_path(package/name).read_bytes()).hexdigest() == expected,
                 'setup_runtime_source_drift')
 
 

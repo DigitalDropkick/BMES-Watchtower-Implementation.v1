@@ -113,6 +113,35 @@ class ProfileSetupTests(unittest.TestCase):
         self.assertTrue(setup.allowed_state_file('PROFILE-SETUP-CLAIM.json', 'staged'))
         self.assertTrue(setup.allowed_state_file('PROFILE-SETUP-RESULT.json', 'after'))
 
+    def test_private_npm_group_keeps_same_writer_boundary(self):
+        file = Path('/home/runtime/npm/source.mjs')
+        def metadata(p):
+            owner = 1000 if str(p).startswith('/home/runtime') else 0
+            return SimpleNamespace(st_uid=owner, st_gid=owner,
+                                   st_mode=0o664 if p == file else 0o775 if owner else 0o755)
+        with patch.object(setup.os, 'geteuid', return_value=1000), patch.object(setup.os, 'getegid', return_value=1000), \
+             patch.object(setup.pwd, 'getpwuid', return_value=SimpleNamespace(pw_name='runtime')), \
+             patch.object(setup.pwd, 'getpwall', return_value=[SimpleNamespace(pw_name='runtime', pw_gid=1000)]), \
+             patch.object(setup.grp, 'getgrgid', return_value=SimpleNamespace(gr_mem=[])), \
+             patch.object(Path, 'is_symlink', return_value=False), patch.object(Path, 'is_file', return_value=True), \
+             patch.object(Path, 'stat', metadata):
+            self.assertEqual(setup.private_runtime_path(file), file)
+            for field, value in [('st_uid', 1001), ('st_gid', 1001), ('st_mode', 0o666)]:
+                def bad(p):
+                    st = metadata(p)
+                    if p == file: setattr(st, field, value)
+                    return st
+                with self.subTest(field=field), patch.object(Path, 'stat', bad), self.assertRaises(ValueError):
+                    setup.private_runtime_path(file)
+            with patch.object(setup.grp, 'getgrgid', return_value=SimpleNamespace(gr_mem=['other'])), self.assertRaises(ValueError):
+                setup.private_runtime_path(file)
+            with patch.object(setup.pwd, 'getpwall', return_value=[SimpleNamespace(pw_name='other', pw_gid=1000)]), self.assertRaises(ValueError):
+                setup.private_runtime_path(file)
+            with patch.object(Path, 'is_symlink', return_value=True), self.assertRaises(ValueError):
+                setup.private_runtime_path(file)
+            # Approval/configuration files retain the original stricter rule.
+            with self.assertRaises(ValueError): setup.safe_path(file)
+
 
 if __name__ == '__main__':
     unittest.main()
