@@ -4,10 +4,42 @@ IN PROGRESS. One approved synthetic model test and the approved six-view
 continuous-mode setting change have completed. No camera stop, repair or new
 notification occurred.
 
-**Superseding live status, 19:27 UTC:** one separately approved synthetic
+**Superseding live status, 19:40 UTC:** one separately approved synthetic
 Anthropic diagnostic completed successfully. All three diagnostic candidates are
 disabled. Six Argus views now have persisted Constant mode. See the latest
 milestones below; earlier observations retain their original proof boundary.
+
+## Finite observation underway — resume safely
+
+One new isolated read-only lease started at **19:36:29.653510 UTC** and expires
+at **20:06:29.653510 UTC**, without extension. Private run:
+`.local/argus-20261030/final-observation/62a3d64e-d422-465c-85fc-99474180d233`.
+The tracked driver is `recovery.argus_live_walkthrough`, source commit `fad034c`.
+It is waiting for the estimated natural rollover near 19:50:39 UTC, then performs
+at most two 35-second collections with an actual 185-second reporting pause.
+Live command session was 46043; confirm the real process before resuming a UI.
+**Do not start a second walkthrough or reuse this lease.** On interruption, use
+the documented `argus_observation_trial close --directory <absolute-run-path>`.
+The export is `/home/astro/Desktop/BMES-Argus-Integration-20261030/Observation-20261030`.
+It is not complete until the final execution receipt and disable checks exist.
+
+The network investigation is now conclusive: delivered Tailscale policy excludes
+Argus `100.69.40.117` → Watchtower `100.96.25.43` TCP/22. Correct overlay route,
+listener and firewall were confirmed; one correlated probe showed outgoing SYNs
+on Argus and none at Watchtower. No network change was made. See
+`ARGUS-WATCHTOWER-TCP22-FINDING-20261030.md` for the exact owner grant, test and
+rollback. The existing Sentry grant remains intact. This local trial uses existing
+operator SSH to each host and a private authenticated local intake; it does not
+establish direct Argus-to-Watchtower reporting.
+
+Boot-cohort projection is committed at `f721bf9`, disabled source only. It keeps
+the exact observed device/view set, five-minute qualification, and unadmitted
+legacy slots separate. Passive capture and protected raw-roster intake remain
+under preparation. No early-boot evidence exists for today's boot.
+
+Integrated validation before boot-capture merge: **549 Python tests and 146 Node
+tests passed**. These are synthetic regressions, distinct from the actual provider
+test and host observations. A final consolidated run will follow remaining merges.
 
 ## Latest installed repeatable diagnostic and recording policy
 
