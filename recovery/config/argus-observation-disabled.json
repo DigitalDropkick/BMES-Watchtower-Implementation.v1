@@ -1,0 +1,18 @@
+{
+  "system": "argus-ser5",
+  "mode": "disabled",
+  "approval": false,
+  "policy_status": "PROPOSED",
+  "view_ids": [11, 12, 13, 14, 15, 16],
+  "device_view_groups": [[11], [12, 13], [14], [15], [16]],
+  "interval_seconds": 35,
+  "internal_seconds": 75,
+  "external_seconds": 90,
+  "media_age_seconds": 1200,
+  "disable_file": "/home/bmesecurity/bmes-argus-observation/OBSERVATION_DISABLED",
+  "expires_at": null,
+  "inventory_sha256": null,
+  "storage_sha256": null,
+  "operational_binding_sha256": null,
+  "instance": null
+}
