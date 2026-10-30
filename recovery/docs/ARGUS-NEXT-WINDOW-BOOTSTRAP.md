@@ -77,6 +77,54 @@ UUID that happens to share that prefix. The verifier rejects such a collision,
 but that cannot undo an earlier unsafe installer overwrite. Neither function
 installs, starts, stops or enables a unit.
 
+## Verified sidecar import boundary
+
+The additional administrative modules belong under
+`/opt/bmes-argus-window-tools/<40-hex-tools-commit>` on both hosts. They do not
+belong inside installed runtime73. The root-owned `TOOLS-INSTALLATION.json` has
+exactly `commit` and `source_sha256`, covering these six relative files:
+
+```text
+recovery/deploy/argus_bootstrap_loader.py
+recovery/deploy/argus_window_artifacts.py
+recovery/argus_report_provision.py
+recovery/argus_watchtower_provision.py
+recovery/argus_window_coordinator.py
+recovery/argus_private_provisioning.py
+```
+
+The caller pins both the sidecar manifest's raw SHA256 and the installed role
+manifest's raw SHA256. The installed Argus filename is `INSTALL-MANIFEST.json`;
+Watchtower's is `INSTALLATION.json`. The loader validates the existing archive
+identity, all 319 runtime source hashes, protected ancestors and the complete
+sidecar hash map before importing any recovery module. It rejects foreign
+already-imported packages and unexpected importable files. The original runtime
+and cleanup modules still come from candidate73; only the six explicitly reviewed
+administrative module names are injected from the sidecar directory. It does not
+add the sidecar directory as an unrestricted Python package search path.
+
+The read-only check command is:
+
+```sh
+/usr/bin/python3 -E -s -B /opt/bmes-argus-window-tools/<tools-commit>/recovery/deploy/argus_bootstrap_loader.py \
+  --role <argus-or-watchtower> --tools-commit <tools-commit> \
+  --tools-manifest-sha256 <expected-raw-hash> \
+  --installed-manifest-sha256 <expected-role-raw-hash> --check
+```
+
+The same flags with `--attest-local --plan-id <new-UUID>` invoke only the verified
+read-only coordinator. A later explicitly authorized provisioning controller may
+use `--private-endpoint --plan-id <new-UUID>`; that path delegates only to the
+verified bounded private protocol and prints no extra result or credential data.
+Missing modules, incompatible endpoint contracts or wrong manifests fail closed.
+The executable loader itself must be verified by the trusted root launcher before
+Python starts. In-process checking cannot sandbox already executing hostile code.
+
+Six fresh-process local loader tests use synthetic filesystem ownership boundaries
+but actual Python imports and temporary files. They cover both role manifests,
+changed/missing source, unmanifested Python files and a preloaded foreign package.
+They do not establish a host sidecar installation or private credential transfer.
+
 ## Ordered executable integration work still required
 
 The artifact generator is **not a credential provisioner or complete installer**.
