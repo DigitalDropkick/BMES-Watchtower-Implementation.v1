@@ -69,6 +69,16 @@ current `recording_now` flag does not establish continuous policy. A false or
 unavailable current recording flag remains unknown even when the preceding
 interval grew and an older sample decoded; the adapter cannot promote it.
 
+An optional strict boolean `source_observed` may carry a separately implemented
+collector witness of passive source TCP-byte progress plus a correctly bound
+per-view connected state during the measurement interval. This supports inventory
+presence independently of recorder buffering. An absent/false witness does not
+prove presence; connection/process existence, cached neighbors or an unverified
+boolean is not sufficient. The authenticated collector/source hash remains the
+trust boundary. Source presence never substitutes for file growth, playable video,
+current recording status or verified continuous policy. The source-witness
+collector integration is separate from this adapter contract.
+
 Reports contain only opaque identity digests, measurements and timing. Source
 addresses, media paths, credentials and footage are excluded by the intake's
 strict schema. Actual host collection must use the already-verified SSH host

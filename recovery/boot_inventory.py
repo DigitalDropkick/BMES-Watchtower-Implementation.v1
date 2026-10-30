@@ -177,6 +177,7 @@ def _observation(envelope, policy, now):
             playable = view.get('decode_verified') is True and type(view.get('decoded_frames')) is int and view['decoded_frames'] > 0
             media = view.get('media_observed_at')
             _require(media is None or _number(media) and 0 < media <= observed, 'future_or_invalid_media_time')
+            _require('source_observed' not in view or type(view['source_observed']) is bool, 'invalid_source_presence')
             fresh_media = _number(media) and boot <= media <= observed and now - media <= policy['media_fresh_seconds']
             recording_policy = view.get('recording_policy')
             _require(recording_policy in {'continuous', 'other', 'unknown'}, 'invalid_recording_policy')
@@ -197,6 +198,7 @@ def _observation(envelope, policy, now):
             samples[view['view_id']] = {'status': 'sampled_recording' if healthy else 'unknown',
                 'growth_measured': measured, 'playable_and_fresh': playable and fresh_media,
                 'recording_now': view.get('recording_now'),
+                'source_observed': view.get('source_observed'),
                 'continuous_policy_verified': recording_policy == 'continuous',
                 'growth_bytes': view.get('growth_bytes'), 'decoded_frames': view.get('decoded_frames'),
                 'media_observed_at': media if _number(media) else None, 'warning_counts': warnings,

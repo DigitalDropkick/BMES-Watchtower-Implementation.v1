@@ -28,7 +28,7 @@ def collector_fixture(end=1000):
                           'growth_started_at': stamp(BOOT + end - 35), 'growth_observed_at': stamp(BOOT + end - 1),
                           'recording_now': True, 'warnings': {'timestamp': 1, 'truncated_container': 0,
                                                             'corrupt_video': 0, 'missing_parameter_set': 0, 'other': 0},
-                          'sample': {'recording_started_at': stamp(BOOT + 10), 'sample_offset_seconds': 1,
+                          'sample': {'recording_started_at': stamp(BOOT + 1), 'sample_offset_seconds': 1,
                                      'checked_at': stamp(BOOT + end - 10), 'decoded_frames': 10,
                                      'zero_buffer': True, 'container': 'encoded_mp4' if slot == 16 else 'raw_mkv',
                                      'closed_fd_verified': slot == 16}})
@@ -68,7 +68,7 @@ class ArgusObservationAdapterTests(unittest.TestCase):
     def test_real_media_time_comes_from_recording_not_recent_inspection(self):
         p, report = collector_fixture()
         adapted = adapt_collector(report, p, 1)
-        self.assertTrue(all(v['media_observed_at'] == BOOT + 11 for d in adapted['devices'] for v in d['views']))
+        self.assertTrue(all(v['media_observed_at'] == BOOT + 2 for d in adapted['devices'] for v in d['views']))
         self.assertTrue(all(v['warning_counts']['timestamp'] == 1 for d in adapted['devices'] for v in d['views']))
 
     def test_constant_mode_requires_no_camera_or_global_schedule(self):
@@ -109,6 +109,37 @@ class ArgusObservationAdapterTests(unittest.TestCase):
         sample = result['current_view_measurements'][report['inventory']['view_digests']['11']]
         self.assertEqual(sample['status'], 'unknown')
         self.assertEqual(sample['diagnostic_categories']['sei_truncated'], 7)
+
+    def test_source_witness_forms_inventory_independently_of_buffered_recording(self):
+        p, report = collector_fixture(end=40)
+        def source_only(value):
+            for row in value['views']:
+                row.update(source_observed=True, growth_measured=True, growth_bytes=0,
+                           sample=None, recording_now=False)
+        source_only(report)
+        first = adapt_collector(report, p, 1)
+        self.assertTrue(first['inventory_complete'])
+        envelope = lambda r, received: {'report': r, 'receipt': {'authenticated': True, 'source': 'trusted_collector',
+            'collector_sha256': p['collector_sha256'], 'report_sha256': digest(r), 'received_at': received}}
+        captured = advance(p, None, envelope(first, BOOT + 41), BOOT + 41)
+        _, later = collector_fixture(end=345); source_only(later)
+        second = adapt_collector(later, p, 2)
+        qualified_inventory = advance(p, captured['state'], envelope(second, BOOT + 346), BOOT + 346)
+        self.assertTrue(qualified_inventory['baseline_established'])
+        self.assertEqual(qualified_inventory['status'], 'unknown')
+        self.assertTrue(all(v['status'] == 'unknown' for v in qualified_inventory['current_view_measurements'].values()))
+        self.assertTrue(all(v['source_observed'] for v in qualified_inventory['current_view_measurements'].values()))
+
+    def test_absent_false_or_nonboolean_witness_cannot_invent_source_presence(self):
+        p, report = collector_fixture()
+        report['views'][0].update(growth_bytes=0)
+        for witness in ('absent', False):
+            value = copy.deepcopy(report)
+            if witness != 'absent': value['views'][0]['source_observed'] = witness
+            self.assertFalse(adapt_collector(value, p, 1)['inventory_complete'])
+        for witness in ('true', 1, None):
+            value = copy.deepcopy(report); value['views'][0]['source_observed'] = witness
+            with self.assertRaisesRegex(ValueError, 'not_boolean'): adapt_collector(value, p, 1)
 
     def test_policy_storage_boot_operational_or_source_drift_rejected(self):
         p, report = collector_fixture()

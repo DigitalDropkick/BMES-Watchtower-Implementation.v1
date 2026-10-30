@@ -150,18 +150,26 @@ def adapt_collector(report, policy, sequence):
                 if not started <= checked <= observed or media > checked:
                     raise ValueError('collector_playback_time_invalid')
                 decoded = True
-            identity_present = measured and type(amount) is int and amount > 0
+            if 'source_observed' in row and type(row['source_observed']) is not bool:
+                raise ValueError('collector_source_presence_not_boolean')
+            # A separately verified source witness may establish device/view
+            # presence while recorder output is buffered or stopped. It cannot
+            # stand in for file growth, playback, or continuous recording policy.
+            identity_present = (measured and type(amount) is int and amount > 0) or row.get('source_observed') is True
             complete = complete and identity_present
             modes, schedules = inventory.get('recording_modes', {}), inventory.get('schedule_enabled', {})
             mode, scheduled = modes.get(str(slot), modes.get(slot)), schedules.get(str(slot), schedules.get(slot))
             continuous = mode == 6 and type(mode) is int and scheduled is False and inventory.get('global_schedule_entry_count') == 0
-            views.append({'view_id': view_hash, 'identity_observed': identity_present,
+            view = {'view_id': view_hash, 'identity_observed': identity_present,
                           'recording_now': row.get('recording_now') if type(row.get('recording_now')) is bool else None,
                           'recording_policy': 'continuous' if continuous else 'other' if type(mode) is int else 'unknown',
                           'growth_measured': measured, 'growth_bytes': amount,
                           'decode_verified': decoded, 'decoded_frames': frames, 'media_observed_at': media,
                           'warning_counts': row.get('warnings', {}),
-                          'diagnostic_categories': row.get('diagnostic_categories', {})})
+                          'diagnostic_categories': row.get('diagnostic_categories', {})}
+            if 'source_observed' in row:
+                view['source_observed'] = row['source_observed']
+            views.append(view)
         devices.append({'device_id': device, 'views': views})
     result = {key: policy[key] for key in BINDINGS}
     result.update(schema_version=1, evidence_kind='real-recording-measurement',
@@ -186,8 +194,10 @@ def _schema(report):
         if not isinstance(device['views'], list) or len(device['views']) > 2:
             raise ValueError('invalid_views')
         for view in device['views']:
-            if not isinstance(view, dict) or not VIEW_FIELDS <= set(view) <= VIEW_FIELDS | {'warning_counts', 'diagnostic_categories'}:
+            if not isinstance(view, dict) or not VIEW_FIELDS <= set(view) <= VIEW_FIELDS | {'warning_counts', 'diagnostic_categories', 'source_observed'}:
                 raise ValueError('unexpected_view_fields')
+            if 'source_observed' in view and type(view['source_observed']) is not bool:
+                raise ValueError('invalid_source_presence')
             for name in ('growth_measured', 'decode_verified', 'recording_now'):
                 if view[name] is not None and type(view[name]) is not bool:
                     raise ValueError('invalid_measurement_flag')
