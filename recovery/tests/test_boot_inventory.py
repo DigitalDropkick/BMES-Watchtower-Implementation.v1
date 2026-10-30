@@ -18,18 +18,21 @@ def opaque(name):
 
 def policy(min_devices=4):
     p = {**DEFAULT_POLICY, 'mode': 'observe', 'policy_status': 'APPROVED', 'approval': True,
-         'min_devices': min_devices, 'cycle_id': 'e87d14e8-a89d-40d8-b917-bc682495987e'}
+         'min_devices': min_devices, 'observation_deployment_id': 'e87d14e8-a89d-40d8-b917-bc682495987e',
+         'operational_state_changed_at': '2026-09-22T19:54:17.271969+00:00'}
     p.update({key: opaque(key) for key in ('collector_sha256', 'host_sha256', 'storage_sha256', 'inventory_sha256')})
     return p
 
 
 def envelope(p, end=40, sequence=1, count=4, double_view=False, boot=BOOT, boot_id=BOOT_ID):
-    r = {key: p[key] for key in ('system', 'collector_sha256', 'host_sha256', 'storage_sha256', 'inventory_sha256', 'cycle_id')}
+    r = {key: p[key] for key in ('system', 'collector_sha256', 'host_sha256', 'storage_sha256', 'inventory_sha256', 'observation_deployment_id', 'operational_state', 'operational_state_changed_at')}
     r.update(schema_version=1, evidence_kind='real-recording-measurement', boot_identity_verified=True,
-             device_mapping_verified=True, boot_id=boot_id, boot_started_at=boot,
+             device_mapping_verified=True, inventory_complete=True, boot_id=boot_id, boot_started_at=boot,
              measurement_started_at=boot + end - 35, observed_at=boot + end, sequence=sequence,
+             storage={'mount_verified': True, 'free_percent': 75, 'available_bytes': 750000, 'total_bytes': 1000000},
              devices=[{'device_id': opaque('physical-' + str(i)), 'views': [
-                 {'view_id': opaque('view-' + str(i) + '-' + str(j)), 'growth_measured': True,
+                 {'view_id': opaque('view-' + str(i) + '-' + str(j)), 'identity_observed': True,
+                  'recording_policy': 'continuous', 'growth_measured': True,
                   'growth_bytes': 123456, 'decode_verified': True, 'decoded_frames': 12,
                   'media_observed_at': boot + end - 1}
                  for j in range(2 if double_view and i == 0 else 1)]} for i in range(count)])
@@ -151,15 +154,93 @@ class BootInventoryTests(unittest.TestCase):
         p = policy()
         bad = signed_change(envelope(p), lambda r: r['devices'][0]['views'][0].update(decode_verified=False))
         first = advance(p, None, bad, BOOT + 42)
-        self.assertIsNone(first['state']['boot_inventory'])
+        self.assertIsNotNone(first['state']['boot_inventory'])
         good = advance(p, first['state'], envelope(p, end=100, sequence=2), BOOT + 102)
         self.assertIsNotNone(good['state']['boot_inventory'])
         self.assertEqual(good['state']['qualification_due_at'], BOOT + 341)
 
+    def test_boot_inventory_forms_without_waiting_for_mp4_completion(self):
+        p = policy()
+        def no_completed_video(report):
+            for device in report['devices']:
+                for view in device['views']:
+                    view.update(decode_verified=None, decoded_frames=None, media_observed_at=None)
+        first = advance(p, None, signed_change(envelope(p), no_completed_video), BOOT + 42)
+        after_gate = advance(p, first['state'], signed_change(envelope(p, end=345, sequence=2), no_completed_video), BOOT + 347)
+        self.assertTrue(after_gate['baseline_established'])
+        self.assertEqual(after_gate['inventory_status'], 'frozen')
+        self.assertEqual(after_gate['status'], 'unknown')
+        self.assertEqual(after_gate['reason'], 'incomplete_recording_evidence')
+        playable = advance(p, after_gate['state'], envelope(p, end=940, sequence=3), BOOT + 942)
+        self.assertEqual(playable['status'], 'qualified_sampled')
+        self.assertEqual(playable['state']['baseline'], after_gate['state']['baseline'])
+
+    def test_completed_mp4_sample_may_precede_growth_but_is_never_recovery_proof(self):
+        p, _, ready = qualify()
+        report = signed_change(envelope(p, end=940, sequence=3),
+                               lambda r: r['devices'][0]['views'][0].update(media_observed_at=BOOT + 890))
+        current = advance(p, ready['state'], report, BOOT + 942)
+        self.assertEqual(current['status'], 'qualified_sampled')
+        self.assertIn('no continuity, recovery', current['claim'])
+        stale_media = signed_change(envelope(p, end=1500, sequence=4),
+                                   lambda r: r['devices'][0]['views'][0].update(media_observed_at=BOOT + 250))
+        self.assertEqual(advance(p, current['state'], stale_media, BOOT + 1502)['status'], 'unknown')
+
+    def test_detection_mode_or_unobserved_identity_does_not_assert_continuous_baseline(self):
+        p, _, ready = qualify()
+        mode = signed_change(envelope(p, end=400, sequence=3),
+                             lambda r: r['devices'][0]['views'][0].update(recording_policy='other'))
+        result = advance(p, ready['state'], mode, BOOT + 402)
+        self.assertEqual(result['status'], 'unknown')
+        self.assertTrue(result['baseline_established'])
+        missing = signed_change(envelope(p),
+                                lambda r: r['devices'][0]['views'][0].update(identity_observed=False))
+        self.assertIsNone(advance(p, None, missing, BOOT + 42)['state']['boot_inventory'])
+
+    def test_actual_operational_timestamp_and_observation_identity_are_not_human_cycle(self):
+        p = policy()
+        self.assertNotIn('cycle_id', p)
+        synthetic_cycle = {**p, 'cycle_id': str(uuid.uuid4())}
+        self.assertEqual(advance(synthetic_cycle, None, envelope(p), BOOT + 42)['reason'],
+                         'human_cycle_must_not_be_synthesized')
+        wrong = signed_change(envelope(p), lambda r: r.update(operational_state='SETUP'))
+        self.assertEqual(advance(p, None, wrong, BOOT + 42)['reason'], 'report_binding_mismatch')
+
+    def test_warning_counts_are_preserved_and_media_age_expires_independently(self):
+        p, _, ready = qualify()
+        report = signed_change(envelope(p, end=1500, sequence=3),
+                               lambda r: r['devices'][0]['views'][0].update(
+                                   media_observed_at=BOOT + 302, warning_counts={'timestamp': 2, 'corrupt_video': 0}))
+        current = advance(p, ready['state'], report, BOOT + 1501)
+        self.assertEqual(current['status'], 'qualified_sampled')
+        sample = current['current_view_measurements'][opaque('view-0-0')]
+        self.assertEqual(sample['warning_counts']['timestamp'], 2)
+        self.assertEqual(evaluate(p, current['state'], BOOT + 1503)['reason'], 'playable_media_expired')
+
+    def test_unknown_or_low_storage_and_decode_warnings_do_not_prove_recording_health(self):
+        p, _, ready = qualify()
+        changes = [lambda r: r.update(storage={'mount_verified': False, 'free_percent': None,
+                                              'available_bytes': None, 'total_bytes': None}),
+                   lambda r: r.update(storage={'mount_verified': True, 'free_percent': 1,
+                                              'available_bytes': 10000, 'total_bytes': 1000000}),
+                   lambda r: r['devices'][0]['views'][0].update(warning_counts={'corrupt_video': 1})]
+        for change in changes:
+            result = advance(p, ready['state'], signed_change(envelope(p, end=400, sequence=3), change), BOOT + 402)
+            self.assertEqual(result['status'], 'unknown')
+            self.assertTrue(result['baseline_established'])
+
+    def test_future_sample_and_corrupted_durable_samples_fail_closed(self):
+        p, _, ready = qualify()
+        future = signed_change(envelope(p, end=400, sequence=3),
+                               lambda r: r['devices'][0]['views'][0].update(media_observed_at=BOOT + 401))
+        self.assertEqual(advance(p, ready['state'], future, BOOT + 402)['reason'], 'future_or_invalid_media_time')
+        corrupt = copy.deepcopy(ready['state']); corrupt['last_samples'] = ['not-a-map']
+        self.assertEqual(evaluate(p, corrupt, BOOT + 347)['reason'], 'invalid_durable_samples')
+
     def test_old_playable_media_zero_growth_and_missing_measurements_do_not_qualify(self):
         p, _, ready = qualify()
         for change in [{'growth_bytes': 0}, {'growth_measured': False}, {'decoded_frames': 0},
-                       {'decode_verified': None}, {'media_observed_at': BOOT + 100}]:
+                       {'decode_verified': None}, {'media_observed_at': BOOT - 1}]:
             e = signed_change(envelope(p, end=400, sequence=3), lambda r: r['devices'][0]['views'][0].update(change))
             result = advance(p, ready['state'], e, BOOT + 402)
             self.assertEqual(result['status'], 'unknown')
@@ -185,7 +266,7 @@ class BootInventoryTests(unittest.TestCase):
         p, _, ready = qualify()
         for key, value in [('system', 'sentry-ser5'), ('collector_sha256', opaque('wrong')),
                            ('host_sha256', opaque('wrong')), ('storage_sha256', opaque('wrong')),
-                           ('inventory_sha256', opaque('wrong')), ('cycle_id', str(uuid.uuid4())),
+                           ('inventory_sha256', opaque('wrong')), ('observation_deployment_id', str(uuid.uuid4())),
                            ('boot_started_at', BOOT - 1)]:
             e = signed_change(envelope(p, end=400, sequence=3), lambda r: r.update({key: value}))
             self.assertEqual(advance(p, ready['state'], e, BOOT + 402)['status'], 'unknown')

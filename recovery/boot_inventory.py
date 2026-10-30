@@ -3,10 +3,12 @@
 The caller must authenticate collector reports and protect durable state. Receipt
 flags are an explicit trusted-ingress boundary, not authentication performed here.
 No host access, clocks, timers, writes, approval records, or live collector wiring.
-Qualified means sampled recording evidence for the frozen device/view inventory;
-it does not establish physical scene suitability or a fault-free video timeline.
+Inventory formation is independent of playable recording confidence. MP4 may not
+have a completed playable segment during the five-minute inventory gate. Neither
+result establishes physical scene suitability or a fault-free video timeline.
 """
 import copy
+import datetime as dt
 import hashlib
 import json
 import math
@@ -17,12 +19,15 @@ import uuid
 DEFAULT_POLICY = {
     'mode': 'disabled', 'policy_status': 'PROPOSED', 'approval': False,
     'system': 'argus-ser5', 'qualification_delay_seconds': 300,
-    'startup_capture_window_seconds': 120, 'report_fresh_seconds': 180,
+    'startup_capture_window_seconds': 120, 'report_fresh_seconds': 180, 'media_fresh_seconds': 1200,
     'min_devices': 4, 'max_devices': 5, 'max_views_per_device': 2,
     'max_total_views': 6, 'max_dual_view_devices': 1,
+    'minimum_free_percent': 10,
     'collector_sha256': None, 'host_sha256': None, 'storage_sha256': None,
-    'inventory_sha256': None, 'cycle_id': None,
+    'inventory_sha256': None, 'observation_deployment_id': None,
+    'operational_state': 'DEPLOYED', 'operational_state_changed_at': None,
 }
+WARNING_CATEGORIES = {'timestamp', 'truncated_container', 'corrupt_video', 'missing_parameter_set', 'other'}
 
 
 def digest(value):
@@ -44,7 +49,18 @@ def _hash(value):
 
 
 def _uuid(value):
-    return isinstance(value, str) and str(uuid.UUID(value)) == value
+    try:
+        return isinstance(value, str) and str(uuid.UUID(value)) == value
+    except (ValueError, AttributeError):
+        return False
+
+
+def _state_timestamp(value):
+    try:
+        parsed = dt.datetime.fromisoformat(value)
+        return parsed.tzinfo is not None and parsed.utcoffset().total_seconds() == 0
+    except (ValueError, TypeError, AttributeError):
+        return False
 
 
 def _policy(policy):
@@ -58,17 +74,22 @@ def _policy(policy):
              'unresolved_device_policy')
     _require(policy.get('max_total_views') == 6 and policy.get('max_dual_view_devices') == 1,
              'unresolved_view_policy')
-    for name, maximum in [('startup_capture_window_seconds', 300), ('report_fresh_seconds', 180)]:
+    _require(_number(policy.get('minimum_free_percent')) and 0 <= policy['minimum_free_percent'] <= 100,
+             'unresolved_storage_policy')
+    for name, maximum in [('startup_capture_window_seconds', 300), ('report_fresh_seconds', 180), ('media_fresh_seconds', 1200)]:
         _require(_number(policy.get(name)) and 0 < policy[name] <= maximum, 'invalid_time_policy')
     for name in ('collector_sha256', 'host_sha256', 'storage_sha256', 'inventory_sha256'):
         _require(_hash(policy.get(name)), 'missing_identity_binding')
-    _require(_uuid(policy.get('cycle_id')), 'missing_cycle_binding')
+    _require(_uuid(policy.get('observation_deployment_id')), 'missing_observation_binding')
+    _require(policy.get('operational_state') == 'DEPLOYED'
+             and _state_timestamp(policy.get('operational_state_changed_at')), 'missing_actual_operational_binding')
+    _require('cycle_id' not in policy, 'human_cycle_must_not_be_synthesized')
 
 
 def _state(state, policy):
     if state is None:
         return
-    _require(isinstance(state, dict) and type(state.get('schema_version')) is int and state['schema_version'] == 1
+    _require(isinstance(state, dict) and type(state.get('schema_version')) is int and state['schema_version'] == 2
              and state.get('policy_sha256') == digest(policy), 'state_or_policy_drift')
     _require(_uuid(state.get('boot_id')) and _number(state.get('boot_started_at'))
              and _number(state.get('first_checkin_at'))
@@ -82,6 +103,10 @@ def _state(state, policy):
              and state['boot_started_at'] < state['last_observed_at'] <= state['last_received_at']
              and state['first_checkin_at'] <= state['last_received_at']
              and _hash(state.get('last_report_sha256')), 'invalid_durable_observation')
+    _require(isinstance(state.get('last_samples'), dict) and len(state['last_samples']) <= 6
+             and all(_hash(key) and isinstance(sample, dict)
+                     and sample.get('status') in {'sampled_recording', 'unknown'}
+                     for key, sample in state['last_samples'].items()), 'invalid_durable_samples')
     captured = state.get('boot_inventory')
     if captured is not None:
         _require(isinstance(captured, dict) and policy['min_devices'] <= len(captured) <= 5
@@ -113,7 +138,8 @@ def _observation(envelope, policy, now):
              and report.get('evidence_kind') == 'real-recording-measurement'
              and report.get('boot_identity_verified') is True
              and report.get('device_mapping_verified') is True, 'unverified_report_identity')
-    for key in ('collector_sha256', 'host_sha256', 'storage_sha256', 'inventory_sha256', 'cycle_id'):
+    for key in ('collector_sha256', 'host_sha256', 'storage_sha256', 'inventory_sha256',
+                'observation_deployment_id', 'operational_state', 'operational_state_changed_at'):
         _require(report.get(key) == policy[key], 'report_binding_mismatch')
     _require(_uuid(report.get('boot_id')) and type(report.get('sequence')) is int
              and report['sequence'] > 0, 'invalid_boot_or_sequence')
@@ -125,7 +151,18 @@ def _observation(envelope, policy, now):
              'stale_future_or_incomplete_time')
     devices = report.get('devices')
     _require(isinstance(devices, list) and len(devices) <= 5, 'unsupported_device_count')
-    mapping, view_ids, complete = {}, set(), True
+    storage = report.get('storage')
+    _require(isinstance(storage, dict) and set(storage) == {'mount_verified', 'free_percent', 'available_bytes', 'total_bytes'}
+             and type(storage['mount_verified']) is bool, 'invalid_storage_measurement')
+    values = [storage[k] for k in ('free_percent', 'available_bytes', 'total_bytes')]
+    _require(all(value is None for value in values) or all(_number(value) for value in values), 'incomplete_storage_measurement')
+    if all(_number(value) for value in values):
+        free, available, total = values
+        _require(total > 0 and 0 <= available <= total and abs(free - 100 * available / total) <= .01,
+                 'inconsistent_storage_measurement')
+    storage_complete = (storage['mount_verified'] and all(_number(value) for value in values)
+                        and storage['free_percent'] >= policy['minimum_free_percent'])
+    mapping, view_ids, complete, present, samples = {}, set(), True, True, {}
     for device in devices:
         _require(isinstance(device, dict) and _hash(device.get('device_id'))
                  and device['device_id'] not in mapping, 'ambiguous_device_identity')
@@ -139,13 +176,30 @@ def _observation(envelope, policy, now):
             measured = view.get('growth_measured') is True and type(view.get('growth_bytes')) is int and view['growth_bytes'] > 0
             playable = view.get('decode_verified') is True and type(view.get('decoded_frames')) is int and view['decoded_frames'] > 0
             media = view.get('media_observed_at')
-            complete = complete and measured and playable and _number(media) and start <= media <= observed
+            _require(media is None or _number(media) and 0 < media <= observed, 'future_or_invalid_media_time')
+            fresh_media = _number(media) and boot <= media <= observed and now - media <= policy['media_fresh_seconds']
+            recording_policy = view.get('recording_policy')
+            _require(recording_policy in {'continuous', 'other', 'unknown'}, 'invalid_recording_policy')
+            present = present and view.get('identity_observed') is True
+            warnings = view.get('warning_counts', {})
+            _require(isinstance(warnings, dict) and set(warnings) <= WARNING_CATEGORIES
+                     and all(type(n) is int and 0 <= n <= 1000000 for n in warnings.values()), 'invalid_warning_counts')
+            healthy = (measured and playable and fresh_media and view.get('identity_observed') is True
+                       and not any(value for category, value in warnings.items() if category != 'timestamp'))
+            complete = complete and healthy and recording_policy == 'continuous'
+            samples[view['view_id']] = {'status': 'sampled_recording' if healthy else 'unknown',
+                'growth_measured': measured, 'playable_and_fresh': playable and fresh_media,
+                'continuous_policy_verified': recording_policy == 'continuous',
+                'growth_bytes': view.get('growth_bytes'), 'decoded_frames': view.get('decoded_frames'),
+                'media_observed_at': media if _number(media) else None, 'warning_counts': warnings}
         mapping[device['device_id']] = sorted(current)
     _require(len(view_ids) <= policy['max_total_views']
              and sum(len(v) == 2 for v in mapping.values()) <= policy['max_dual_view_devices'],
              'unsupported_multi_view_inventory')
-    complete = bool(complete and policy['min_devices'] <= len(mapping) <= policy['max_devices'])
-    return report, receipt, dict(sorted(mapping.items())), complete
+    complete = bool(complete and storage_complete and policy['min_devices'] <= len(mapping) <= policy['max_devices'])
+    inventory_complete = bool(present and report.get('inventory_complete') is True
+                              and policy['min_devices'] <= len(mapping) <= policy['max_devices'])
+    return report, receipt, dict(sorted(mapping.items())), complete, inventory_complete, samples
 
 
 def _difference(expected, current):
@@ -161,7 +215,18 @@ def _difference(expected, current):
 def _result(state, status, reason, **extra):
     return {'state': state, 'status': status, 'reason': reason,
             'baseline_established': bool(isinstance(state, dict) and state.get('baseline') is not None),
-            'claim': 'sampled recording inventory only', **extra}
+            'inventory_status': 'frozen' if isinstance(state, dict) and state.get('baseline') is not None else 'unknown',
+            'current_view_measurements': state.get('last_samples', {}) if isinstance(state, dict) else {},
+            'storage_measurement': state.get('last_storage') if isinstance(state, dict) else None,
+            'claim': 'sampled recording only; no continuity, recovery, scene, or human approval proof', **extra}
+
+
+def invalidate_samples(state):
+    """Keep prior measurements as audit data, but never show cached confidence."""
+    samples = state.get('last_samples') if isinstance(state, dict) else None
+    if isinstance(samples, dict):
+        state['last_samples'] = {key: dict(value, status='unknown') for key, value in samples.items()
+                                 if isinstance(value, dict)}
 
 
 def evaluate(policy, state, now):
@@ -175,11 +240,20 @@ def evaluate(policy, state, now):
         observed = state.get('last_observed_at')
         _require(_number(observed) and observed <= now
                  and now - observed <= policy['report_fresh_seconds'], 'evidence_expired_or_future')
+        if any(not _number(sample.get('media_observed_at'))
+               or now - sample['media_observed_at'] > policy['media_fresh_seconds']
+               for sample in state.get('last_samples', {}).values()):
+            for sample in state.get('last_samples', {}).values():
+                if (not _number(sample.get('media_observed_at'))
+                        or now - sample['media_observed_at'] > policy['media_fresh_seconds']):
+                    sample['status'] = 'unknown'
+            return _result(state, 'unknown', 'playable_media_expired')
         if state.get('last_status') != 'qualified_sampled' or state.get('baseline') is None:
             return _result(state, 'unknown', state.get('last_reason', 'not_qualified'))
         return _result(state, 'qualified_sampled', 'fresh_exact_boot_inventory')
     except (ValueError, KeyError, TypeError, OverflowError) as error:
         reason = str(error) if isinstance(error, ValueError) else 'invalid_policy_or_state'
+        invalidate_samples(state)
         return _result(state, 'unknown', reason)
 
 
@@ -194,13 +268,13 @@ def advance(policy, state, envelope, now):
     current = copy.deepcopy(state)
     try:
         _policy(policy); _state(current, policy)
-        report, receipt, mapping, complete = _observation(envelope, policy, now)
+        report, receipt, mapping, complete, inventory_complete, samples = _observation(envelope, policy, now)
         prior = None
         if current and report['boot_id'] != current['boot_id']:
             _require(report['boot_started_at'] > current['boot_started_at'], 'old_boot_replayed')
             prior, current = current, None
         if current is None:
-            current = {'schema_version': 1, 'policy_sha256': digest(policy), 'boot_id': report['boot_id'],
+            current = {'schema_version': 2, 'policy_sha256': digest(policy), 'boot_id': report['boot_id'],
                        'boot_started_at': report['boot_started_at'], 'first_checkin_at': receipt['received_at'],
                        'qualification_due_at': receipt['received_at'] + 300, 'boot_inventory': None,
                        'baseline': None, 'last_sequence': 0, 'last_observed_at': report['boot_started_at'],
@@ -210,8 +284,9 @@ def advance(policy, state, envelope, now):
                  and report['observed_at'] > current['last_observed_at']
                  and receipt['received_at'] > current['last_received_at'], 'replayed_or_out_of_order_report')
         current.update(last_sequence=report['sequence'], last_observed_at=report['observed_at'],
-                       last_received_at=receipt['received_at'], last_report_sha256=receipt['report_sha256'])
-        if current['boot_inventory'] is None and complete and (
+                       last_received_at=receipt['received_at'], last_report_sha256=receipt['report_sha256'],
+                       last_samples=samples, last_storage=report['storage'])
+        if current['boot_inventory'] is None and inventory_complete and (
                 report['observed_at'] <= current['boot_started_at'] + policy['startup_capture_window_seconds']):
             current['boot_inventory'] = mapping
             current['boot_inventory_sha256'] = digest(mapping)
@@ -223,15 +298,16 @@ def advance(policy, state, envelope, now):
             status, reason = 'unknown', 'no_authenticated_boot_capture'
         elif mapping != expected:
             status, reason = 'unknown', 'device_or_view_set_changed'
-        elif not complete:
-            status, reason = 'unknown', 'incomplete_recording_evidence'
+        elif not inventory_complete:
+            status, reason = 'unknown', 'incomplete_inventory_evidence'
         elif report['observed_at'] < current['qualification_due_at']:
             status, reason = 'unknown', 'five_minute_checkin_gate'
         else:
             if current['baseline'] is None:
                 current['baseline'] = copy.deepcopy(current['boot_inventory'])
                 current['baseline_established_at'] = receipt['received_at']
-            status, reason = 'qualified_sampled', 'fresh_exact_boot_inventory'
+            status, reason = (('qualified_sampled', 'fresh_exact_boot_inventory') if complete
+                              else ('unknown', 'incomplete_recording_evidence'))
         current.update(last_status=status, last_reason=reason)
         return _result(current, status, reason, differences=differences, previous_boot_state=prior)
     except (ValueError, KeyError, TypeError, OverflowError) as error:
@@ -241,4 +317,5 @@ def advance(policy, state, envelope, now):
         # restore confidence, but a duplicate cannot qualify or renew the gate.
         if isinstance(current, dict) and isinstance(policy, dict) and policy.get('mode') != 'disabled':
             current.update(last_status='unknown', last_reason=reason)
+            invalidate_samples(current)
         return _result(current, 'unknown', reason)
