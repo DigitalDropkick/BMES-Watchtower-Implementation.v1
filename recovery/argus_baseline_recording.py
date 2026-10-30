@@ -33,7 +33,7 @@ DEFAULT_POLICY = {'mode': 'disabled', 'policy_status': 'PROPOSED', 'approval': F
     'interval_seconds': 35, 'internal_seconds': 75, 'external_seconds': 90}
 SOURCE_MODULES = ('argus_baseline_recording', 'argus_recording', 'active_video', 'recording_evidence',
                   'boot_source_witness', 'boot_inventory', 'boot_inventory_capture', 'isolated_observation')
-OPTIONAL_SHARED_MODULES = ('argus_normal_transport', 'argus_startup_supervisor', 'staged/argus_normal_guard')
+OPTIONAL_SHARED_MODULES = ('argus_normal_transport', 'argus_startup_supervisor', 'argus_startup_runtime', 'staged/argus_normal_guard')
 ENCODING_FORMATS = {'Raw Live': 'raw_mkv', 'Raw Record': 'raw_mkv', 'Encode': 'encoded_mp4'}
 SAFE_SAMPLE_REASONS = {'unsupported_encoding', 'unsupported_prebuffer_or_segment', 'collection_budget_exhausted',
     'playable_candidate_unavailable', 'playable_candidate_stale', 'sample_unverified',
