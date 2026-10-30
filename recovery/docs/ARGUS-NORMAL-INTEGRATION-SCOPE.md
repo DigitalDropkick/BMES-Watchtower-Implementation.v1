@@ -42,6 +42,24 @@ The receiver patch was prepared against SHA256 `b5cd42931391f53c82e93ee019893214
 
 ## Minimal next installation scope — not yet authorized
 
+Read-only preparation at approximately 20:16 UTC confirmed the actual receiver,
+scheduled monitor and bridge all use `ddk-watchtower`. The receiver and monitor's
+current declared PYTHONPATH is
+`/opt/ddk-watchtower/repair-candidates/4559a13fb59a05196a85a51da77db4a2acb99cc1`;
+the bridge adds `/opt/ddk-watchtower/app` and works from
+`/opt/bmes-controls-bridge/current`. Running receiver/bridge environments matched
+their declared paths. The scheduled monitor was idle and was not started.
+
+Under the actual `ddk-watchtower` account, all eight present shared-path files
+compared byte-for-byte with the candidate: `recovery/__init__.py`,
+`staged/sentry_normal_guard.py`, `normal_evidence.py`, `maintenance.py`,
+`observation_window.py`, `evidence_ingest.py`, `recording_evidence.py`, and
+`bridge/vendor/blue_field_evidence.py`. The three namespace-package `__init__.py`
+files absent in the repository were also absent remotely; they were not invented.
+This is a read-only source/wiring comparison, not a new-package import check or
+permission to change the service environments. The exact installed hashes remain
+in the private comparison evidence and must be rechecked before replacement.
+
 1. Re-read actual Argus identity, recording configuration, host boot/recorder instance, storage, passive mapping, Watchtower operational state/time and app/policy/service hashes. Preserve every old pilot, Sentry root and allowance. Do not invent a setup cycle or current-boot startup evidence.
 2. Build one immutable candidate archive from the reviewed commit's tracked `recovery/` and `bridge/` source. Retain its SHA256 and source manifest. Stage under new Argus `/home/bmesecurity/argus-normal-observation/` and Watchtower `/opt/ddk-watchtower/argus-normal-observation/` roots, with root-owned code, disabled policies and `OBSERVATION_DISABLED` markers. Do not copy private `.local` evidence or credentials.
 3. Discover the actual current `PYTHONPATH` and installed recovery package. An isolated candidate can supply the combined package only after the modules used by existing Sentry receiver/guard paths compare byte-for-byte with their live counterparts and actual-account import/fixture checks pass. Do not modify the old candidate directories or silently replace a different Sentry implementation. If those checks fail, stop that wiring portion and prepare an explicit loader/package correction. The production bridge is not changed by this proposal; no dynamic roster is projected into its old four-slot human checklist.
