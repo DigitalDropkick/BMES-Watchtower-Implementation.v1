@@ -1,11 +1,61 @@
 # Argus Anthropic integration — October 30, 2026
 
-IN PROGRESS. No camera, repair, model or notification operation has occurred.
+IN PROGRESS. One approved synthetic model test and the approved six-view
+continuous-mode setting change have completed. No camera stop, repair or new
+notification occurred.
 
-**Superseding live status, 18:55 UTC:** one separately approved synthetic
-Anthropic diagnostic completed successfully. No camera/repair/notification
-operation occurred. Both diagnostic candidates are disabled. See the latest
-milestone below; earlier paragraphs retain their chronological proof boundary.
+**Superseding live status, 19:27 UTC:** one separately approved synthetic
+Anthropic diagnostic completed successfully. All three diagnostic candidates are
+disabled. Six Argus views now have persisted Constant mode. See the latest
+milestones below; earlier observations retain their original proof boundary.
+
+## Latest installed repeatable diagnostic and recording policy
+
+Diagnostic candidate `75663ab13b0e057cf9459f556546c22e53cf13ad` is installed
+disabled with all 29 source hashes verified. Archive SHA256:
+`b78d2e10de55c2d901e55fd0525901023cf62628acf51bd9a48330eb42a3727d`.
+It adds the actual CLI catalog gate before a future pin claim. Installed schema
+rehearsals and an actual-account, read-only catalog check passed; no refresh,
+session mutation, model call or allowance occurred in this candidate. Its
+diagnostic state contains only DISABLED/PAUSE_REPAIRS; catalog-state is empty.
+The original successful model test and consumed ledger remain in 3692b99.
+
+The approved continuous-mode transaction completed in 7.545 seconds using
+`/opt/bmes-argus-policy/1b993abaaaf6af04b93c1b6144ffdd98f1b3751f/argus_continuous_policy.py`.
+Source SHA256: `ec8518656a8f026e61d53c93a8de3826ce13ec54d9964a2778896eb8e1b99d37`.
+Audit: `/var/lib/bmes-argus-policy/803041f547924db7882460dbb6ff9222`.
+Plan SHA256: `861d1c86fc98732f37a82b55529f4ea69c61606f4b09b92ffedc5f6163cc57a6`.
+Exactly detector.recordmode changed 0→6 for 11–16; live and disk values matched,
+all other object fields compared unchanged, recorder config hash stayed
+`c339c0aaebe59e50a1729913a8625291ae8aa268e61edff10d045ed39793f22b`, and PID 12409
+was preserved. New objects.json hash:
+`3c50d6231fb5fc076c8dcf2cc60a647ea4b2ca4ab3b67d5d1014fbedbdfc5be8`.
+Only six recordConstant calls and one guarded already-active switchOn11 were
+permitted. No recording stop/start command or recorder restart was used. This
+proves the setting transaction, not subsequent recording continuity.
+
+The earlier 1041ff6 prepare stopped before any camera request because an oversized
+procfs boot-ID read returned ENOMEM. That source/root and empty failed audit
+`/var/lib/bmes-argus-policy/8c8039b6945d4bee9200689f3b2d011e` are retained.
+The correction uses a 64-byte canonical UUID read and passed 30 focused tests,
+real procfs coverage, a read-only Argus rehearsal and actual preparation.
+
+A fresh three-sample/host read-only Argus/Watchtower clock rehearsal passed the
+unchanged two-second bound: conservative relative bound 0.342141638 seconds.
+Raw samples retained in `.local/argus-20261030/argus-watchtower-clock-rehearsal.json`;
+its historical `sentry` measurement role is explicitly labeled Argus. It is not
+a future maintenance activation check.
+
+One bounded TCP/22 connection from Argus's bmesecurity account to Watchtower
+timed out after 3.004 seconds. Both remain reachable from this operator host.
+The actual failing network layer is still being investigated; no policy, grant,
+firewall or service change was made. The existing Sentry grant is preserved.
+
+Next: finish the finite live-observation walkthrough, use the final collector
+after the policy change, immediately ingest real captures into the private local
+ledger, demonstrate natural rollover/expiry/resumption and close the bounded
+lease. Boot discovery remains a separate disabled source preparation; do not
+claim automatic coverage from the fixed six-view finite collector.
 
 ## Latest completed milestone — real Anthropic diagnostic
 
@@ -68,12 +118,14 @@ MP4 decoded 21 frames with zero warnings, and slot 14 decoded a sample but emitt
 H.264 SEI-truncation diagnostics. These later checks do not retroactively make the
 first collection complete. Warning counts and unknowns remain retained.
 
-All six views still use Detect mode; **no continuous-mode change has been made**.
+At the initial observations all six views used Detect mode; no mode change had
+yet occurred. The later approved transaction above supersedes this setting state.
 Installed build 7190's narrow `recordConstant` command changes in-memory mode but
 does not persist. The supported persistence path using an already-active
-`switchOn` also clears a pending restart flag, so hold that affected step while
-the no-growth dual views 12/13 are investigated. Do not silently reduce inventory
-or label Detect-mode no-growth as proven camera failure.
+`switchOn` also clears a pending restart flag, so it was held until actual
+connected/not-connecting state and new writes were verified. A later independent
+30.071-second check measured 524,288/262,144 bytes for views 12/13. Earlier zeros
+remain retained; inventory was not reduced and no camera failure was invented.
 
 Watchtower remained actually DEPLOYED at `2026-09-22T19:54:17.271969+00:00`, scope
 `blue_moon:argus-ser5`, re-read 18:44:32 UTC. No normal receiver/database, checklist,
