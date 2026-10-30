@@ -61,6 +61,22 @@ policy directory for atomic replacement, the exact authorized-key directory, and
 the existing observation marker file. The reviewed adapter still narrows every
 mutation to its hash-bound plan and fixed file allowlist.
 
+`observe_watchdog(role, plan, issued, expires, access_sha256)` is the shared
+bounded read-only arm verifier. `access_sha256` means the canonical digest of the
+parsed ACCESS manifest, matching the cleanup adapter, not the differently
+formatted file's raw hash. It checks protected unit files against the exact
+generated text, rejects drop-ins and pending daemon reload, and requires one
+active unused timer with the original absolute deadline and its exact unused
+service. The returned arm receipt binds the role, full UUID, candidate, manifest
+digest, fixed dates and actual unit-file hashes. The pure `verify_watchdog`
+function tests the same contract using synthetic manager observations.
+
+Installers must create unit files exclusively and refuse any existing file or
+loaded unit at the 12-hex shortened name. They must not overwrite another full
+UUID that happens to share that prefix. The verifier rejects such a collision,
+but that cannot undo an earlier unsafe installer overwrite. Neither function
+installs, starts, stops or enables a unit.
+
 ## Ordered executable integration work still required
 
 The artifact generator is **not a credential provisioner or complete installer**.

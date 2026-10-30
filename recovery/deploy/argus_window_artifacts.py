@@ -6,8 +6,13 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
+import re
+import stat
+import subprocess
+import time
 import uuid
 
 CANDIDATE='73d0c5351480875b44b8f9ebbb908c8da29a9cdd'
@@ -31,7 +36,7 @@ exec /usr/sbin/runuser -u ddk-watchtower -- /usr/bin/env -i PATH=/usr/bin:/bin L
 def artifacts(plan, issued, expires):
     if str(uuid.UUID(plan))!=plan or type(issued) not in (int,float) or type(expires) not in (int,float) or expires-issued!=900:
         raise ValueError('one_exact_900_second_window_required')
-    if not 0<issued<expires or any(not __import__('math').isfinite(v) for v in (issued,expires)):
+    if not 0<issued<expires or any(not math.isfinite(v) for v in (issued,expires)):
         raise ValueError('finite_absolute_window_required')
     short=uuid.UUID(plan).hex[:12]
     when=dt.datetime.fromtimestamp(expires-30,dt.timezone.utc).strftime('%Y-%m-%d %H:%M:%S.%f UTC')
@@ -86,6 +91,73 @@ WantedBy=timers.target
         'mode':'disabled','policy_status':'PROPOSED','approval':False,
         'credentials_created':False,'services_installed':False,'armed':False},sort_keys=True,indent=2)+'\n'
     return result
+
+
+TIMER_FIELDS=('Id','LoadState','ActiveState','SubState','Result','Unit','Triggers','FragmentPath',
+    'DropInPaths','NeedDaemonReload','Transient','UnitFileState','Persistent','AccuracyUSec',
+    'RandomizedDelayUSec','TimersCalendar','LastTriggerUSecMonotonic')
+SERVICE_FIELDS=('Id','LoadState','ActiveState','SubState','Result','FragmentPath','DropInPaths',
+    'NeedDaemonReload','Transient','User','MainPID','InvocationID','ExecMainStartTimestampMonotonic')
+
+
+def verify_watchdog(role, plan, issued, expires, access_sha256, files, timer, service, now):
+    """Pure check of exact source and actual manager observations, not an arm command."""
+    def require(ok,reason):
+        if not ok:raise ValueError(reason)
+    require(role in {'argus','watchtower'} and re.fullmatch('[0-9a-f]{64}',str(access_sha256)),
+            'watchdog_scope_invalid')
+    source=artifacts(plan,issued,expires)
+    unit='bmes-argus-access-cleanup-'+uuid.UUID(plan).hex[:12]
+    expected={suffix:source[role+'/'+unit+suffix] for suffix in ('.timer','.service')}
+    require(files==expected,'watchdog_source_drift')
+    require(type(now) in (int,float) and math.isfinite(now) and issued<=now<expires-35,'watchdog_window_unavailable')
+    require(isinstance(timer,dict) and isinstance(service,dict),'watchdog_manager_observation_missing')
+    for suffix,props in (('.timer',timer),('.service',service)):
+        require(all(props.get(key)==value for key,value in {
+            'Id':unit+suffix,'LoadState':'loaded','FragmentPath':'/etc/systemd/system/'+unit+suffix,
+            'DropInPaths':'','NeedDaemonReload':'no','Transient':'no'}.items()),'watchdog_loaded_source_unverified')
+    require(all(timer.get(key)==value for key,value in {
+        'ActiveState':'active','SubState':'waiting','Result':'success','Unit':unit+'.service',
+        'Triggers':unit+'.service','UnitFileState':'enabled','Persistent':'yes','AccuracyUSec':'1s',
+        'LastTriggerUSecMonotonic':'0'}.items()) and timer.get('RandomizedDelayUSec') in {'0','0s','0us'},
+        'watchdog_timer_not_armed')
+    calendar=timer.get('TimersCalendar','')
+    found=re.findall(r'next_elapse=@([0-9]+(?:\.[0-9]+)?)',calendar)
+    require(len(found)==1 and calendar.count('OnCalendar=')==1
+            and abs(float(found[0])-(expires-30))<=0.000001,'watchdog_absolute_deadline_unverified')
+    require(all(service.get(key)==value for key,value in {
+        'ActiveState':'inactive','SubState':'dead','Result':'success','User':'root','MainPID':'0',
+        'InvocationID':'','ExecMainStartTimestampMonotonic':'0'}.items()),'watchdog_service_already_used')
+    return {'schema_version':1,'role':role,'plan_id':plan,'candidate_commit':CANDIDATE,
+        'access_sha256':access_sha256,'issued_at':issued,'expires_at':expires,'cleanup_due_at':expires-30,
+        'observed_at':now,'timer_unit':unit+'.timer','service_unit':unit+'.service','armed':True,
+        'unit_source_sha256':{k:hashlib.sha256(v.encode()).hexdigest() for k,v in files.items()}}
+
+
+def observe_watchdog(role,plan,issued,expires,access_sha256,*,clock=time.time):
+    """Read only, bounded: exact root-owned unit files and systemd properties."""
+    if os.geteuid()!=0:raise ValueError('watchdog_actual_root_required')
+    unit='bmes-argus-access-cleanup-'+uuid.UUID(plan).hex[:12]
+    files={};observations={}
+    for suffix,fields in (('.timer',TIMER_FIELDS),('.service',SERVICE_FIELDS)):
+        path=Path('/etc/systemd/system')/(unit+suffix)
+        for parent in path.parents:
+            metadata=parent.lstat()
+            if parent.is_symlink() or not stat.S_ISDIR(metadata.st_mode) or metadata.st_uid!=0 or metadata.st_mode&0o022:
+                raise ValueError('watchdog_unit_parent_unprotected')
+        metadata=path.lstat()
+        if path.is_symlink() or not stat.S_ISREG(metadata.st_mode) or metadata.st_uid!=0 or metadata.st_mode&0o022 or metadata.st_nlink!=1 or metadata.st_size>32768:
+            raise ValueError('watchdog_unit_file_unprotected')
+        raw=path.read_bytes();files[suffix]=raw.decode()
+        argv=['/usr/bin/systemctl','show','--timestamp=unix',unit+suffix]
+        for field in fields:argv.extend(['-p',field])
+        result=subprocess.run(argv,capture_output=True,text=True,timeout=3,
+            env={'PATH':'/usr/bin:/bin','LANG':'C','LC_ALL':'C','TZ':'UTC'})
+        if result.returncode or len(result.stdout)>16384:raise ValueError('watchdog_manager_read_failed')
+        observations[suffix]=dict(line.split('=',1) for line in result.stdout.splitlines() if '=' in line)
+        if path.read_bytes()!=raw:raise ValueError('watchdog_file_changed_during_read')
+    return verify_watchdog(role,plan,issued,expires,access_sha256,files,
+                           observations['.timer'],observations['.service'],clock())
 
 
 def main():

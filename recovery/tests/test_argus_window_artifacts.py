@@ -11,6 +11,52 @@ PLAN='11111111-2222-4333-8444-555555555555'
 
 
 class ArtifactTests(unittest.TestCase):
+    def watchdog(self):
+        source=prepared.artifacts(PLAN,1800000000,1800000900)
+        name='bmes-argus-access-cleanup-111111112222'
+        files={suffix:source['argus/'+name+suffix] for suffix in ('.timer','.service')}
+        def props(suffix):
+            return {'Id':name+suffix,'LoadState':'loaded','FragmentPath':'/etc/systemd/system/'+name+suffix,
+                'DropInPaths':'','NeedDaemonReload':'no','Transient':'no'}
+        timer={**props('.timer'),'ActiveState':'active','SubState':'waiting','Result':'success',
+            'Unit':name+'.service','Triggers':name+'.service','UnitFileState':'enabled','Persistent':'yes',
+            'AccuracyUSec':'1s','RandomizedDelayUSec':'0','LastTriggerUSecMonotonic':'0',
+            'TimersCalendar':'{ OnCalendar=2027-01-15 08:14:30 UTC ; next_elapse=@1800000870 }'}
+        service={**props('.service'),'ActiveState':'inactive','SubState':'dead','Result':'success',
+            'User':'root','MainPID':'0','InvocationID':'','ExecMainStartTimestampMonotonic':'0'}
+        return files,timer,service
+
+    def verify(self,files,timer,service,now=1800000010):
+        return prepared.verify_watchdog('argus',PLAN,1800000000,1800000900,'c'*64,files,timer,service,now)
+
+    def test_watchdog_receipt_binds_actual_source_scope_and_fixed_deadline(self):
+        result=self.verify(*self.watchdog())
+        self.assertTrue(result['armed']);self.assertEqual(result['role'],'argus')
+        self.assertEqual(result['access_sha256'],'c'*64)
+        self.assertEqual(result['cleanup_due_at'],1800000870)
+        self.assertEqual(result['expires_at'],1800000900)
+
+    def test_watchdog_rejects_inactive_overridden_used_or_changed_deadline(self):
+        for target,key,value in [('timer','ActiveState','inactive'),('timer','DropInPaths','/unreviewed.conf'),
+                ('timer','NeedDaemonReload','yes'),('timer','Unit','other.service'),
+                ('timer','Transient','yes'),('timer','LastTriggerUSecMonotonic','123'),
+                ('timer','TimersCalendar','{ OnCalendar=* ; next_elapse=@1800000900 }'),
+                ('timer','TimersCalendar','{ OnCalendar=* ; next_elapse=@1800000870 } { OnCalendar=* ; next_elapse=@1800000900 }'),
+                ('service','ActiveState','active'),('service','InvocationID','a'*32),
+                ('service','FragmentPath','/run/systemd/transient/other.service')]:
+            files,timer,service=self.watchdog()
+            (timer if target=='timer' else service)[key]=value
+            with self.subTest(key=key),self.assertRaises(ValueError):self.verify(files,timer,service)
+        files,timer,service=self.watchdog();files['.service']+='\n# changed\n'
+        with self.assertRaisesRegex(ValueError,'source_drift'):self.verify(files,timer,service)
+        with self.assertRaisesRegex(ValueError,'window_unavailable'):self.verify(*self.watchdog(),now=1800000865)
+
+    def test_same_short_prefix_different_full_plan_cannot_pass_source_attestation(self):
+        files,timer,service=self.watchdog()
+        other='11111111-2222-4333-8444-999999999999'
+        with self.assertRaisesRegex(ValueError,'source_drift'):
+            prepared.verify_watchdog('argus',other,1800000000,1800000900,'c'*64,files,timer,service,1800000010)
+
     def test_exact_window_and_absolute_independent_cleanup(self):
         files=prepared.artifacts(PLAN,1800000000,1800000900)
         self.assertEqual(len(files),7)
