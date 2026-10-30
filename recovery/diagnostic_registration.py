@@ -6,9 +6,12 @@ the new diagnostic heartbeat. Both additions require future installation approva
 """
 from copy import deepcopy
 from .diagnostic_binding import AGENT, HOME, require
+from .diagnostic_hosts import host_profile
 
 
-def proposed_config(current):
+def proposed_config(current, system='sentry-ser5'):
+    from pathlib import Path
+    home = Path(host_profile(system)['openclaw_home'])
     entries = current.get('agents', {}).get('entries', {})
     require(set(entries) == {'main'} and 'list' not in current['agents'], 'roster_scope_drift')
     require(current['agents'].get('defaults', {}).get('heartbeat', {}).get('every') == '6h', 'heartbeat_scope_drift')
@@ -16,8 +19,8 @@ def proposed_config(current):
     result = deepcopy(current)
     result['agents']['entries']['main']['heartbeat'] = {}  # Preserve the entire inherited heartbeat, including prompt/route.
     result['agents']['entries'][AGENT] = {
-        'agentDir': str(HOME/f'agents/{AGENT}/agent'),
-        'workspace': str(HOME/'workspace-bmes-diagnostic'),
+        'agentDir': str(home/f'agents/{AGENT}/agent'),
+        'workspace': str(home/'workspace-bmes-diagnostic'),
         'model': {'primary': 'anthropic/claude-sonnet-5-5', 'fallbacks': []},
         'tools': {'deny': ['*']}, 'heartbeat': {'every': '0m'},
     }

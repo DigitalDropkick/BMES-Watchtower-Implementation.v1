@@ -34,7 +34,8 @@ def validate_job(job, config, now):
     if session_key not in {"agent:" + config["agent_id"] + suffix for suffix in
                            (":bmes-recovery-diagnostics", ":subagent:bmes-recovery-diagnostics")}:
         raise ValueError("unapproved session key")
-    if (job["system"] != "sentry-ser5" or job["deployment"] != config["deployment"]
+    if (config.get('system') not in {'sentry-ser5', 'argus-ser5'}
+            or job["system"] != config['system'] or job["deployment"] != config["deployment"]
             or job["policy"] != config["controller_policy"] or not config["controller_policy"]
             or job["session_key"] != session_key):
         raise ValueError("scope mismatch")
@@ -102,7 +103,11 @@ def validate_result(job, result):
                        {"recording_fault", "evidence_gap", "no_fault_observed", "inconclusive"})
     if result["classification"] not in classifications:
         raise ValueError("invalid classification")
-    permitted = {None, "start_camera1_recording"} if job.get('fault') == 'manual_recording_stopped' else {None, "restart_recorder", "start_camera1_recording"}
+    # Argus currently has a diagnostic-only scope. Sentry's fixed repair names
+    # do not describe its recorder inventory or confer repair authority there.
+    permitted = ({None} if job.get('system') == 'argus-ser5' else
+                 {None, "start_camera1_recording"} if job.get('fault') == 'manual_recording_stopped' else
+                 {None, "restart_recorder", "start_camera1_recording"})
     if result["proposed_action"] not in permitted:
         raise ValueError("invalid proposed action")
     if job.get("kind") == "connection_test" and result["proposed_action"] is not None:
@@ -124,9 +129,12 @@ def prompt(job):
                 "send messages, propose repairs, or assert recording health or recovery. "
                 "Return exactly this JSON object, preserving every identifier and evidence "
                 "reference. No prose or extra fields.\n" + canonical(example))
-    advice = ("You may propose start_camera1_recording or null only. " if job.get('fault') == 'manual_recording_stopped'
+    advice = ("This Argus scope permits diagnosis only. proposed_action must be null; no repair action is approved. "
+              if job['system'] == 'argus-ser5' else
+              "You may propose start_camera1_recording or null only. " if job.get('fault') == 'manual_recording_stopped'
               else "You may propose restart_recorder or start_camera1_recording only as advice for deterministic policy review. ")
-    return ("Investigate this Sentry recording incident using only the supplied receiver summary. "
+    label = {'sentry-ser5': 'Sentry', 'argus-ser5': 'Argus'}[job['system']]
+    return (f"Investigate this {label} recording incident using only the supplied receiver summary. "
             "Do not modify anything, send messages, request more permissions, or run staff commands. "
             "The caller enforces a snapshot-only turn. Missing evidence is not a recording failure. "
             + advice +

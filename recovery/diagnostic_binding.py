@@ -12,6 +12,7 @@ import sqlite3
 import sys
 import uuid
 from pathlib import Path
+from .diagnostic_hosts import host_profile, require_actual_account
 
 VERSION = '2026.10.1'
 CONTRACT = 'openclaw-2026.10.1-bmes-v1'
@@ -44,6 +45,7 @@ def decode(raw):
 
 def validate(binding):
     require(isinstance(binding, dict), 'invalid_binding_object')
+    host = host_profile(binding.get('system', 'sentry-ser5'))
     require(binding.get('contract') == CONTRACT and binding.get('runtime_version') == VERSION,
             'unsupported_runtime_contract')
     require(binding.get('approval') is True and binding.get('policy_status') == 'APPROVED', 'binding_not_approved')
@@ -52,7 +54,11 @@ def validate(binding):
         require(str(uuid.UUID(binding[key])) == binding[key], 'invalid_session_identity')
     for key in ('provider', 'model', 'profile_id'):
         require(isinstance(binding.get(key), str) and re.fullmatch(r'[A-Za-z0-9_.:/-]{1,160}', binding[key]), 'unresolved_binding')
-    require(binding['profile_id'] == binding['provider'] + ':bmes-sentry-diagnostic', 'wrong_dedicated_profile')
+    suffix = ':bmes-argus-diagnostic' if host['system'] == 'argus-ser5' else ':bmes-sentry-diagnostic'
+    require(binding['profile_id'] == binding['provider'] + suffix, 'wrong_dedicated_profile')
+    if host['system'] == 'argus-ser5':
+        require(binding['provider'] == 'anthropic' and binding['model'] == 'claude-sonnet-5-5',
+                'unapproved_argus_provider_model')
     require(binding.get('auth_type') == 'api_key' and binding.get('agent_runtime') == 'openclaw'
             and binding.get('model_fallbacks') == [] and binding.get('profile_fallbacks') == [], 'fallback_not_forbidden')
     for key in ('credential_sha256', 'gateway_config_sha256', 'owner_selection_sha256'):
@@ -77,6 +83,8 @@ def verify_snapshot(binding, entry, stores, gateway):
     no shared duplicate or direct provider route. Never change main's auth order.
     """
     b = validate(binding)
+    host = host_profile(b.get('system', 'sentry-ser5'))
+    home = Path(host['openclaw_home'])
     require(isinstance(entry, dict) and isinstance(stores, list) and len(stores) == 2
             and all(isinstance(s, dict) and isinstance(s.get('profiles'), dict) for s in stores), 'invalid_runtime_snapshot')
     expected = dict(sessionId=b['session_id'], lifecycleRevision=b['lifecycle_revision'],
@@ -105,8 +113,8 @@ def verify_snapshot(binding, entry, stores, gateway):
     require('list' not in agents and agent.get('model') == {'primary': b['provider']+'/'+b['model'], 'fallbacks': []}
             and agent.get('tools', {}).get('deny') == ['*']
             and agent.get('heartbeat') == {'every': '0m'}
-            and agent.get('agentDir') == str(HOME/f'agents/{AGENT}/agent')
-            and agent.get('workspace') == str(HOME/'workspace-bmes-diagnostic'), 'dedicated_agent_contract_drift')
+            and agent.get('agentDir') == str(home/f'agents/{AGENT}/agent')
+            and agent.get('workspace') == str(home/'workspace-bmes-diagnostic'), 'dedicated_agent_contract_drift')
     require(isinstance(stores[0].get('order'), dict) and stores[0]['order'].get(b['provider']) == [b['profile_id']], 'missing_local_single_profile_order')
     require(b['profile_id'] not in stores[1].get('profiles', {}), 'ambiguous_shared_profile')
     candidates = []
@@ -128,8 +136,9 @@ def verify_snapshot(binding, entry, stores, gateway):
     metadata = cfg.get('auth', {}).get('profiles', {}).get(b['profile_id'])
     require(metadata is None or (metadata.get('provider') == b['provider'] and metadata.get('mode') == 'api_key'),
             'configured_profile_conflict')
-    return {k: b[k] for k in ('contract', 'runtime_version', 'agent_id', 'session_key', 'session_id',
-                             'lifecycle_revision', 'provider', 'model', 'profile_id', 'agent_runtime')}
+    return {**{k: b[k] for k in ('contract', 'runtime_version', 'agent_id', 'session_key', 'session_id',
+                                'lifecycle_revision', 'provider', 'model', 'profile_id', 'agent_runtime')},
+            **{k: host[k] for k in ('system', 'user', 'home')}}
 
 
 @contextlib.contextmanager
@@ -140,9 +149,12 @@ def readonly(path):
         yield db
 
 
-def inspect(binding, home=HOME, package=PACKAGE, contract=None):
-    runtime = verify_contract(package, contract)
+def inspect(binding, home=None, package=None, contract=None):
     validate(binding)
+    host = host_profile(binding.get('system', 'sentry-ser5'))
+    home = Path(home) if home is not None else Path(host['openclaw_home'])
+    package = Path(package) if package is not None else Path(host['package_root'])
+    runtime = verify_contract(package, contract)
     with readonly(home/f'agents/{AGENT}/agent/openclaw-agent.sqlite') as db:
         row = db.execute('SELECT current_session_id,entry_valid,entry_json FROM session_nodes WHERE session_key=?', (SESSION,)).fetchone()
         require(row is not None and row[0] == binding['session_id'] and row[1] == 1, 'missing_session')
@@ -168,6 +180,7 @@ def check_file(path, expected_digest=None):
     st = path.stat()
     require(st.st_uid == 0 and not st.st_mode & 0o022, 'binding_not_root_owned')
     binding = decode(path.read_bytes())
+    require_actual_account(binding.get('system', 'sentry-ser5'))
     if expected_digest is not None:
         require(digest(binding) == expected_digest, 'binding_file_drift')
     return inspect(binding)
@@ -179,10 +192,14 @@ def main():
     group.add_argument('--binding')
     group.add_argument('--runtime-only', action='store_true')
     p.add_argument('--expected-digest')
+    p.add_argument('--system', choices=['sentry-ser5', 'argus-ser5'], default='sentry-ser5',
+                   help='Reviewed host for a read-only runtime-only check; bindings select their own host.')
     args = p.parse_args()
     try:
         if args.runtime_only:
-            print(json.dumps({**verify_contract(), 'runtime_verified': True, 'binding_verified': False}, sort_keys=True))
+            host = require_actual_account(args.system)
+            print(json.dumps({**verify_contract(Path(host['package_root'])), 'system': args.system,
+                              'runtime_verified': True, 'binding_verified': False}, sort_keys=True))
             return 0
         print(json.dumps(check_file(args.binding, args.expected_digest), sort_keys=True))
         return 0

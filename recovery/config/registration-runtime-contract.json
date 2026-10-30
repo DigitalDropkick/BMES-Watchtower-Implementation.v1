@@ -1,0 +1,26 @@
+{
+  "contract": "openclaw-2026.10.1-registration-v1",
+  "version": "2026.10.1",
+  "source": "Argus installed runtime read-only 2026-10-30; no registration performed",
+  "files": {
+    "dist/shared-B2lw4v_T.mjs": "5ca1ce3e92ce7adce94b95fc9120c7f5e29f6564b380f8ef18227d226b2476a6",
+    "dist/mutate-ZMxBD-_Y.mjs": "c07cb043689f7df5f253fda56db8a3d9da927c9a7597d9a85c0f0bb2d7a6bfb9",
+    "dist/io.runtime-BW6Cx2l1.mjs": "836b2d6cd874f480d7ca9f53ae8560e7e3e2348c2ef4160514882be8b73db51a",
+    "dist/runtime-snapshot-CKJJu6y2.mjs": "259b9a895c75d9d20364b62265c0690702c7dd0b5b1159acd89f982832b0672d",
+    "dist/config-reload-plan-DY7HTW4r.mjs": "cb648d459cf155ab2cf021c9261dc6d52e8d1972eeb3df6b6cd264b30fb5c7c8",
+    "dist/config-reload-settings-McXSFzXR.mjs": "f3e0f99ede328b50f41ee54bcd60448b5f32e0797a12a236556b48fc1cdbc79e",
+    "dist/io.write-prepare-Bok1ksB6.mjs": "211536b356db58fdc418631a84f7050d339a4826aa7c5c127f8a920a787672f9",
+    "dist/io.warnings-CLWsWoMQ.mjs": "cc3efd12c7a915a4e303b4ecc13e411fccf69b3db508f3b1afb7d04fcd0d82e4",
+    "dist/server-reload-managed-D3NxmEKC.mjs": "cc73479fee56e4794b87a6084eb2fa6bbc75188465de3af58a897dac954df81b",
+    "dist/io.factory-B5ATayq2.mjs": "99ec48ef359edd0e6d35d8f7906d5b816e0ac4d2cc7f33bf0e2c70c96d97f8cd",
+    "dist/io.write-E33Q8QIn.mjs": "121e450a1a81f21a9dbf0b021b5acb04e657a11e51889e8572e4326abf365fe8",
+    "dist/io.write-DTEl2SPL.mjs": "25294691334161fbbc0ab76b12d50f165f25a56417f5b097bae2abb788e4547c",
+    "dist/io.write-topology-BzE5xVlH.mjs": "0e059b917e6810d3d156c88c8c39756a2e7a2c6701ba98b0595bd520eed848a8",
+    "dist/validation-mM9XC0dW.mjs": "2671dc393e4460eeac10f954af33c245476e05e76ed0c655eb4995d12499c985",
+    "dist/validation-core-ss2C1OyR.mjs": "a1386ee718a728f2a49796e9267be790dc2988b63931bde3c098f07118764814",
+    "dist/agent-scope-config-CDYpzA0r.mjs": "38cf20cbee67849bd7a95af997ccb33ec57242cffa93801c9d5b7c82c24fa2ac",
+    "dist/implicit-agent-roster-D39ONJLa.mjs": "bf1862e325518267b2cbd165b28a7aedb1307997bc58ced44d8b51e662b25008",
+    "dist/legacy-BNyMll2O.mjs": "32461a35f350ba957fc67c19b93393ea1c5f3bfbc6e90b4c15e3c70f62fc3140",
+    "dist/io.cron-owner-refusal-qWoRAOx1.mjs": "480e5646a8e55dde869c405dc633b783a95b3c82b992c87fa5cb826eab553a46"
+  }
+}

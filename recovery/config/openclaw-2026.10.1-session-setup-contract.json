@@ -1,0 +1,13 @@
+{
+  "contract": "openclaw-2026.10.1-bmes-session-setup-v1",
+  "version": "2026.10.1",
+  "source": "Argus installed package read-only 2026-10-30; no model invocation",
+  "files": {
+    "dist/sessions-create-n54CFb1m.mjs": "06992724f6d9fe79ff9e54fc2e00412d8f5950de603e3c6d170e85f0a06e0295",
+    "dist/session-create-service-BdGfL3Iw.mjs": "8987db10b0680e915bc99e766bfe0dfbbc21b037a636800dee645dbe55f69303",
+    "dist/session-create-key-PyagwtIc.mjs": "712388af36cc6117cef4759ba7da80666b28bb9655f75222c2c4a03f8c8d4bd5",
+    "dist/sessions-mutations-BF4vG8JS.mjs": "1569247c43d6443f6a5f6fe3351c044db9a07dcb0df099c1d6f6b3e945b03185",
+    "dist/session-utils-model-9KdTRJ-w.mjs": "013a0468055eedc4b8e18f5d5ce2a3ef3f072c037126c503c9e1512ffce9b16b",
+    "dist/chat-send-handler-ClWLHDII.mjs": "1b3dd2047bf321147e73fab41f1ff0c3e89dd3ff420c62552828b86ba71d954d"
+  }
+}

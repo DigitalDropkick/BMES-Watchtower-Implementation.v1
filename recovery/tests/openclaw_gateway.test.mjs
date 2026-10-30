@@ -106,3 +106,17 @@ test('new pinned candidate uses its own diagnostic stops and refuses a guessed p
   assert.equal(runtimeDisabled(root, p => p.includes('bmes-phase31')), false);
   assert.throws(() => runtimeDisabled('/home/bmess-ii/repair-candidates/arbitrary', () => false));
 });
+
+test('Argus diagnostic candidate has independent stop markers without accepting repair roots',()=>{
+  const root='/home/bmesecurity/diagnostic-candidates/'+'a'.repeat(40);
+  const old='/home/bmess-ii/diagnostic-candidates/'+'a'.repeat(40);
+  const markers=new Set([old+'/DISABLED',old+'/diagnostic-state/DISABLED']);
+  assert.equal(runtimeDisabled(root,p=>markers.has(p)),false);
+  for(const marker of [root+'/DISABLED',root+'/diagnostic-state/DISABLED']) {
+    markers.add(marker);assert.equal(runtimeDisabled(root,p=>markers.has(p)),true);markers.delete(marker);
+  }
+  for(const bad of ['/home/bmesecurity/repair-candidates/'+'a'.repeat(40),
+    '/home/bmesecurity/bmes-phase31','/home/bmesecurity/diagnostic-candidates/../'+'a'.repeat(40),
+    '/home/bmesecurity/diagnostic-candidates/arbitrary']) assert.throws(()=>runtimeDisabled(bad,()=>false));
+  assert.equal(runtimeDisabled(old,p=>markers.has(p)),true);
+});

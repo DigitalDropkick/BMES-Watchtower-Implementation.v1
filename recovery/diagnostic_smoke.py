@@ -1,9 +1,10 @@
 """Separately approved, single-use synthetic provider smoke; no operational input.
 
 Preparation ships disabled. This does not run an old connection/pilot helper.
-Only its pure synthetic job constructor and closed wire schema are reused.
+It constructs a new host-bound synthetic job using the closed wire schema.
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -11,10 +12,26 @@ from pathlib import Path
 import sys
 import time
 import uuid
-from .connection_test import job_for
 from .diagnostic_binding import AGENT, SESSION
-from .diagnostic_contract import canonical
+from .diagnostic_contract import canonical, validate_job
+from .diagnostic_hosts import host_profile
 from .diagnostic_worker import execute, RELEASE_DISABLED
+
+
+def job_for(config, now):
+    """New synthetic identity only; never reopen an old connection-test helper."""
+    host = host_profile(config['system'])
+    ident = str(uuid.uuid4())
+    job = dict(id=ident, incident=str(uuid.uuid4()), token=str(uuid.uuid4()), run_id=ident,
+               kind='connection_test', action='connection_test', system=host['system'],
+               deployment=config['deployment'], policy=config['controller_policy'],
+               session_key=config['session_key'], started=now, expires=now+60, deadline=now+60,
+               component='connection_test', fault='synthetic_evidence',
+               snapshot={'ref': 'connection_test',
+                         'digest': hashlib.sha256(b'BMES CONNECTION TEST synthetic only v1').hexdigest(),
+                         'observed_at': now, 'health': 'unknown', 'camera_count': 0})
+    validate_job(job, config, now)
+    return job
 
 
 def run(config, state, *, worker=execute, clock=time.time):

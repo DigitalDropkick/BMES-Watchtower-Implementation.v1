@@ -52,6 +52,13 @@ def main():
                  "recovery/bounded_process.py", "recovery/openclaw_gateway.mjs",
                  "recovery/openclaw_bound_gateway.mjs", "recovery/diagnostic_binding.py", "recovery/diagnostic_smoke.py", "recovery/diagnostic_runtime_probe.mjs",
                  "recovery/diagnostic_registration.py",
+                 "recovery/diagnostic_hosts.py", "recovery/config/argus-diagnostic-disabled.json",
+                 "recovery/config/argus-diagnostic-binding-proposed.json", "recovery/config/argus-diagnostic-smoke-disabled.json",
+                 "recovery/deploy/stage_diagnostic.py",
+                 "recovery/diagnostic_register.mjs", "recovery/config/registration-runtime-contract.json",
+                 "recovery/diagnostic_profile_setup.py", "recovery/diagnostic_profile_setup.mjs",
+                 "recovery/config/openclaw-2026.10.1-profile-setup-contract.json",
+                 "recovery/diagnostic_session_setup.mjs", "recovery/config/openclaw-2026.10.1-session-setup-contract.json",
                  "recovery/connection_test.py", "recovery/config/diagnostic-binding-proposed.json",
                  "recovery/config/diagnostic-smoke-disabled.json", "recovery/config/openclaw-2026.10.1-contract.json",
                  "recovery/config/diagnostic-disabled.json", "recovery/deploy/verify_release.py")]

@@ -301,7 +301,7 @@ class BootstrapTests(unittest.TestCase):
 class NarrowDiagnosticTests(unittest.TestCase):
     def test_camera1_diagnostic_cannot_recommend_whole_recorder_restart(self):
         from recovery.diagnostic_contract import validate_result,prompt,identity
-        j=dict(id=str(uuid.uuid4()),incident=str(uuid.uuid4()),run_id=str(uuid.uuid4()),session_key='synthetic',fault='manual_recording_stopped',component='camera1',deadline=2000,snapshot=dict(ref='receiver',digest='a'*64,observed_at=1000))
+        j=dict(system='sentry-ser5',id=str(uuid.uuid4()),incident=str(uuid.uuid4()),run_id=str(uuid.uuid4()),session_key='synthetic',fault='manual_recording_stopped',component='camera1',deadline=2000,snapshot=dict(ref='receiver',digest='a'*64,observed_at=1000))
         r=dict(schema=1,**identity(j),classification='recording_fault',proposed_action='start_camera1_recording',evidence=[j['snapshot']])
         validate_result(j,r)
         with self.assertRaises(ValueError):validate_result(j,{**r,'proposed_action':'restart_recorder'})

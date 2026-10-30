@@ -1,0 +1,17 @@
+{
+  "mode": "disabled",
+  "policy_status": "PROPOSED",
+  "approval": false,
+  "tool_free_session_approved": false,
+  "system": "argus-ser5",
+  "deployment": "UNCONFIRMED",
+  "controller_policy": null,
+  "agent_id": null,
+  "session_id": null,
+  "package_version": "2026.10.1",
+  "adapter_contract": "openclaw-2026.10.1-bmes-v1",
+  "binding_file": null,
+  "binding_sha256": null,
+  "package_root": "/home/bmesecurity/.npm-global/lib/node_modules/openclaw",
+  "gateway_config": "/home/bmesecurity/.openclaw/openclaw.json"
+}

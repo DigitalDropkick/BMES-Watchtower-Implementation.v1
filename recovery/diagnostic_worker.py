@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sentry-local durable diagnostic relay. No repairs or notification transports."""
+"""Host-bound durable diagnostic relay. No repairs or notification transports."""
 import argparse
 import hashlib
 import json
@@ -21,13 +21,21 @@ RELEASE_DISABLED = Path(__file__).resolve().parents[1] / "DISABLED"
 
 def checked_binding(config, checker=None):
     from recovery.diagnostic_binding import check_file, SESSION, AGENT
+    from recovery.diagnostic_hosts import host_profile
+    host = host_profile(config['system'])
     if (config.get('adapter_contract') != 'openclaw-2026.10.1-bmes-v1'
             or config.get('agent_id') != AGENT or config.get('session_key') != SESSION
             or config.get('one_shot') is not True):
         raise ValueError('unbound diagnostic')
+    if config['system'] == 'argus-ser5' and (
+            config.get('package_root') != host['package_root']
+            or config.get('gateway_config') != host['gateway_config']
+            or config.get('controlled_pilot') or config.get('owner_maintenance')):
+        raise ValueError('wrong diagnostic host or maintenance scope')
     verified = (checker or check_file)(config['binding_file'], config['binding_sha256'])
     if (verified.get('valid') is not True or verified['session_id'] != config['session_id']
-            or verified['binding_sha256'] != config['binding_sha256']):
+            or verified['binding_sha256'] != config['binding_sha256']
+            or verified.get('system', 'sentry-ser5') != config['system']):
         raise ValueError('diagnostic binding differs')
     return verified
 
@@ -37,10 +45,12 @@ def execute(job, config, state, emit, transport=lines, clock=time.time, binding_
     disabled = lambda: config.get("mode") != "pilot" or RELEASE_DISABLED.exists() or (state / "DISABLED").exists()
     if disabled():
         return "disabled"
-    if (config.get("approval") is not True or config.get("system") != "sentry-ser5" or config.get("tool_free_session_approved") is not True
+    if (config.get("approval") is not True or config.get("system") not in {"sentry-ser5", "argus-ser5"} or config.get("tool_free_session_approved") is not True
             or config.get("package_version") not in {"2026.9.3", "2026.10.1"}):
         return "blocked"
     bound = config.get('package_version') == '2026.10.1'
+    if config['system'] == 'argus-ser5' and not bound:
+        return 'blocked'  # The historical Sentry adapter never gains another host.
     if bound:
         try:
             checked_binding(config, binding_check)
@@ -111,7 +121,7 @@ def execute(job, config, state, emit, transport=lines, clock=time.time, binding_
                 return "unknown"
             envelope = {"job": job, "config": {key: config[key] for key in
                         ("mode", "approval", "tool_free_session_approved", "package_root", "package_version",
-                         "agent_id", "gateway_config", "session_id")}, "prompt": prompt(job)}
+                         "agent_id", "gateway_config", "session_id", "system")}, "prompt": prompt(job)}
             if bound:
                 envelope['config'].update(binding_file=config['binding_file'], binding_sha256=config['binding_sha256'])
             if config.get('controlled_pilot') and not action_allowed(config, job, clock()):
@@ -144,6 +154,8 @@ def main():
             return 1
         job = json.loads(raw)
         if job == {"type": "handshake", "protocol": "bmes-diagnostic-v1"}:
+            if config.get('system') == 'argus-ser5' and config.get('package_version') != '2026.10.1':
+                raise ValueError('unsupported diagnostic host runtime')
             if config.get('package_version') == '2026.10.1':
                 checked_binding(config)
             print(canonical({"type": "handshake", "protocol": "bmes-diagnostic-v1", "disabled": False}), flush=True)

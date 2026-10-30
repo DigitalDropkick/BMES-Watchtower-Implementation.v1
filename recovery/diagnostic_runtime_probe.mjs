@@ -1,9 +1,19 @@
 // Finite read-only installed-code rehearsal. Synthetic objects, zero RPCs/keys.
 import fs from 'node:fs';
+import os from 'node:os';
 const print = s => process.stdout.write(JSON.stringify(s)+'\n');
 console.log = console.warn = console.error = console.info = console.debug = () => {};
-const packageRoot = '/home/bmess-ii/.npm-global/lib/node_modules/openclaw';
 try {
+  const args = process.argv.slice(2);
+  const system = args.length === 0 ? 'sentry-ser5' : args.length === 2 && args[0] === '--system' ? args[1] : null;
+  const hosts = {
+    'sentry-ser5': {user:'bmess-ii', hostname:'bmess2', profile:'anthropic:bmes-sentry-diagnostic'},
+    'argus-ser5': {user:'bmesecurity', hostname:'bmesecurity-SER', profile:'anthropic:bmes-argus-diagnostic'},
+  };
+  const host = hosts[system];
+  if (!host || os.userInfo().username !== host.user || process.getuid() !== 1000
+      || os.hostname() !== host.hostname) throw new Error('wrong account');
+  const packageRoot = '/home/'+host.user+'/.npm-global/lib/node_modules/openclaw';
   if (JSON.parse(fs.readFileSync(packageRoot+'/package.json','utf8')).version !== '2026.10.1') throw new Error('unsupported');
   const root = 'file://'+packageRoot+'/dist/';
   const schema = await import(root+'src-l2dWvEsN.mjs');
@@ -25,7 +35,7 @@ try {
     expectedExistingSessionLifecycleRevision:'00000000-0000-4000-8000-000000000002',
     idempotencyKey:'00000000-0000-4000-8000-000000000003',timeout:59,
     deliver:false,disableMessageTool:true,sessionEffects:'internal',modelRun:true,promptMode:'none'};
-  const profile = {kind:'profile',profileId:'anthropic:bmes-sentry-diagnostic',provider:'anthropic',
+  const profile = {kind:'profile',profileId:host.profile,provider:'anthropic',
     mode:'api_key',readiness:'ready',cooldown:'clear'};
   const source = auth.c({profiles:[profile],explicitOrder:true,preferredProfileId:profile.profileId,
     declaredProfileCount:2,fallback:{kind:'direct',mode:'api-key',readiness:'ready',evidence:'environment',authorization:'ambient'}});
@@ -43,7 +53,7 @@ try {
     heartbeat_preservation:JSON.stringify(activeCadences(before)) === JSON.stringify(activeCadences(after))
       && activeCadences(after).main === 21600000 && !('bmes-diagnostic' in activeCadences(after)),
   };
-  print({label:'ACTUAL INSTALLED MODULES; SYNTHETIC INPUT ONLY',uid:process.getuid(),checks,
+  print({label:'ACTUAL INSTALLED MODULES; SYNTHETIC INPUT ONLY',system,user:host.user,uid:process.getuid(),checks,
     pass:Object.values(checks).every(Boolean),model_calls:0,gateway_requests:0});
   if (!Object.values(checks).every(Boolean)) process.exitCode=1;
 } catch {

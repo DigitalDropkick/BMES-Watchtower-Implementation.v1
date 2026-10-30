@@ -1,7 +1,7 @@
 // Synthetic SDK replies through the actual new adapter; zero network/model calls.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {investigate} from '../openclaw_bound_gateway.mjs';
+import {investigate, checkBinding, installationProfile} from '../openclaw_bound_gateway.mjs';
 
 const binding = {valid: true, contract: 'openclaw-2026.10.1-bmes-v1', runtime_version: '2026.10.1',
   agent_runtime: 'openclaw', agent_id: 'bmes-diagnostic',
@@ -31,7 +31,7 @@ function setup(overrides={}) {
     if (overrides.duplicate) options.onAccepted(receipt);
     return overrides.result ?? completion();
   }};
-  return {calls,records,run: () => investigate(client, envelope, x => records.push(x),
+  return {calls,records,run: () => investigate(client, overrides.envelope ?? envelope, x => records.push(x),
     overrides.check ?? (() => structuredClone(binding)), overrides.clock ?? (()=>1000))};
 }
 test('10.1 correlated no-tool no-delivery request and runtime attestation',async()=>{
@@ -87,4 +87,65 @@ test('drift between inventory and dispatch blocks, no late result accepted',asyn
   let count=0;const s=setup({check:()=>({...binding,valid:++count<2})});await assert.rejects(s.run());assert.equal(s.calls.length,1);
   count=0;const late=setup({check:()=>{count++;return {...binding};},clock:()=>count>=3?1061:1000});
   await assert.rejects(late.run());assert.equal(late.records.some(r=>r.type==='result'),false);
+});
+
+const argusBinding = {...binding, system: 'argus-ser5', user: 'bmesecurity', home: '/home/bmesecurity',
+  profile_id: 'anthropic:bmes-argus-diagnostic'};
+const argusRoot = '/home/bmesecurity/diagnostic-candidates/' + 'a'.repeat(40);
+const argusEnvelope = {config: {...envelope.config, system: 'argus-ser5', package_version: '2026.10.1',
+    package_root: '/home/bmesecurity/.npm-global/lib/node_modules/openclaw',
+    gateway_config: '/home/bmesecurity/.openclaw/openclaw.json',
+    binding_file: argusRoot + '/maintenance/diagnostic-binding.json'},
+  job: {...envelope.job, system: 'argus-ser5'}, prompt: envelope.prompt};
+
+test('Argus uses its own Anthropic identity with unchanged no-tool no-delivery protocol', async()=>{
+  const s=setup({envelope:argusEnvelope,check:()=>structuredClone(argusBinding)});
+  await s.run();assert.equal(s.calls.length,2);
+  assert.deepEqual(s.records.map(r=>r.type),['accepted','result']);
+  assert.equal(s.calls[1].params.deliver,false);assert.equal(s.calls[1].params.modelRun,true);
+});
+
+test('Argus checker runs under its fixed account home and rejects cross-host checker output',()=>{
+  let call;
+  const run=(...args)=>{call=args;return {status:0,stdout:JSON.stringify(argusBinding)};};
+  assert.deepEqual(checkBinding(argusEnvelope.config,argusRoot,run),argusBinding);
+  assert.equal(call[0],'/usr/bin/python3');assert.equal(call[2].cwd,argusRoot);
+  assert.deepEqual(call[2].env,{PATH:'/usr/bin:/bin',HOME:'/home/bmesecurity',LANG:'C.UTF-8'});
+  assert.equal(call[2].timeout,10000);
+  assert.throws(()=>checkBinding(argusEnvelope.config,argusRoot,
+    ()=>({status:0,stdout:JSON.stringify(binding)})));
+});
+
+for(const mutate of [
+  x=>{x.system='sentry-ser5';}, x=>{delete x.system;},
+  x=>{x.profile_id='anthropic:bmes-sentry-diagnostic';}, x=>{x.profile_id='anthropic:manual';},
+  x=>{x.user='bmess-ii';},x=>{x.home='/home/bmess-ii';},x=>{delete x.user;},x=>{delete x.home;},
+  x=>{x.provider='xai';x.profile_id='xai:bmes-argus-diagnostic';},
+]) test('Argus rejects a missing or cross-host binding '+mutate.toString(),async()=>{
+  const b=structuredClone(argusBinding);mutate(b);
+  const s=setup({envelope:argusEnvelope,check:()=>b});
+  await assert.rejects(s.run());assert.equal(s.calls.length,0);
+});
+
+for(const [configSystem,jobSystem,b] of [
+  ['argus-ser5','sentry-ser5',argusBinding], ['argus-ser5',undefined,argusBinding],
+  ['sentry-ser5','argus-ser5',binding], [undefined,'argus-ser5',binding],
+  ['ranger-ser5','ranger-ser5',argusBinding],
+]) test('diagnostic system agreement precedes Gateway '+configSystem+'/'+jobSystem,async()=>{
+  const e={...envelope,config:{...envelope.config,system:configSystem},job:{...envelope.job,system:jobSystem}};
+  const s=setup({envelope:e,check:()=>b});await assert.rejects(s.run());assert.equal(s.calls.length,0);
+});
+
+test('Argus installation selection rejects arbitrary paths, versions, repair roots and cross-host roots',()=>{
+  const c=argusEnvelope.config;
+  assert.equal(installationProfile(c,argusRoot).package_root,c.package_root);
+  for(const [field,value] of [['package_root','/home/bmess-ii/.npm-global/lib/node_modules/openclaw'],
+    ['gateway_config','/home/bmess-ii/.openclaw/openclaw.json'],['package_root','/tmp/openclaw'],
+    ['package_version','2026.9.3'],['system','ranger-ser5'],['system',null]]) {
+    assert.throws(()=>installationProfile({...c,[field]:value},argusRoot));
+  }
+  for(const root of ['/home/bmess-ii/diagnostic-candidates/'+'a'.repeat(40),
+    '/home/bmesecurity/repair-candidates/'+'a'.repeat(40),'/tmp/diagnostic','/home/bmesecurity/diagnostic-candidates/arbitrary']) {
+    assert.throws(()=>installationProfile(c,root));
+  }
 });
