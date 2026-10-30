@@ -101,6 +101,20 @@ class BootSourceWitnessTests(unittest.TestCase):
         self.assertNotEqual(witness.configuration(modified)['sha256'], expected['sha256'])
         self.assertEqual(witness.configuration(modified)['views'][12]['recording_policy'], 'other')
 
+    def test_verified_7190_empty_schedule_is_inert_for_either_boolean_flag(self):
+        for enabled in (False, True):
+            data = objects()
+            data['cameras'][0]['settings']['schedule'] = enabled
+            self.assertEqual(witness.configuration(data)['views'][12]['recording_policy'], 'continuous')
+        for schedule in (None, {}, {'entries': None}, {'entries': 'empty'}):
+            data = objects(); data['schedule'] = schedule
+            self.assertEqual(witness.configuration(data)['views'][12]['recording_policy'], 'unknown')
+        for enabled in (None, 0, 'false'):
+            data = objects(); data['cameras'][0]['settings']['schedule'] = enabled
+            self.assertEqual(witness.configuration(data)['views'][12]['recording_policy'], 'unknown')
+        data = objects(); data['schedule']['entries'] = [{'enabled': False}]
+        self.assertEqual(witness.configuration(data)['views'][12]['recording_policy'], 'other')
+
     def test_unresolved_sources_stay_configured_but_unknown(self):
         data = objects()
         data['cameras'][0]['settings']['videosourcestring'] = 'rtsp://192.168.8.3/main'

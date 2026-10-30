@@ -174,10 +174,47 @@ The sanitized retained metadata fixture confirms 14 configured slots/11 enabled
 at the earlier inspection, including enabled legacy slots; source URLs and all
 credentials were omitted. It is structural test evidence, not current presence.
 All retained `settings.schedule` flags were true with zero global schedule entries;
-the helper keeps continuous-policy confidence conservative pending verification
-of actual installed empty-schedule semantics. Existing reports are unchanged.
+the new witness uses the installed-build evidence in
+`ARGUS-SCHEDULE-SEMANTICS-7190.md`: integer Constant6 with a verified empty entry
+list permits either actual boolean flag. Missing/malformed flags or entry lists
+stay unknown, and nonempty schedules remain outside this classification. The
+actual boundary verifies the exact inspected Agent binary SHA256 before relying
+on these semantics. Existing reports are unchanged.
 
 The helper exports actual recorder-start time separately from boot time. A later
 recorder start must not be called evidence of presence at boot. Before installing
 a future startup hook, measure the real startup sequence and approve a feasible
 capture rule; 120 seconds remains a proposal. Today's late capture stays unknown.
+
+## Exact one-shot off-path rehearsal
+
+The separately tracked `recovery.deploy.rehearse_boot_witness` driver performs
+one SSH call to the pinned Argus host/user, using existing access and strict host
+keys. It verifies the two reviewed Python source hashes locally, loads the exact
+bytes into sealed Linux memory files on Argus, and executes them with `__file__`
+pointing at the sealed memory descriptor. It installs nothing and writes no remote
+file. Source-file hash verification therefore remains effective in memory.
+
+The driver first takes a read-only current snapshot, pins its process/boot and
+static configuration for this rehearsal, and runs exactly one ten-second source
+comparison. This is a current observation binding, not an approved production
+inventory or a claim about presence at boot. The immutable issue/expiry interval
+is 90 seconds including preflight, with an external 90-second timeout plus two
+seconds kill grace. Process limits are 256MiB address space, 20 CPU seconds,
+nice 10 and the helper's 75-second monotonic budget. A local create-only claim and
+result retain an unknown result on timeout; the directory cannot be rerun.
+
+After the recording trial has closed and this exact rehearsal is approved:
+
+```sh
+cd /home/astro/Projects/bmes-argus-anthropic-20261030
+# Use an existing private 0700 parent and a NEW child; never a consumed directory.
+python3 -B -m recovery.deploy.rehearse_boot_witness --execute-approved-passive-rehearsal --directory "$PWD/.local/argus-20261030/passive-witness-once"
+```
+
+Only allowlisted measurements, hashes, timing/resource values and fixed failure
+reasons enter `result.json`. Transport output is retained as hashes/lengths, not
+arbitrary stderr text. The result has `installed=false`, `boot_qualification=false`
+and `report_sent=false` even when current source witnesses are observed. No normal
+Watchtower data, prior trial, allowance or approval is modified. No cleanup beyond
+normal process exit is needed; no daemon or hook remains running.

@@ -26,6 +26,7 @@ from .boot_inventory import digest
 SYSTEM = 'argus-ser5'
 ROOT = Path('/opt/AgentDVR')
 UNIT = 'AgentDVR.service'
+AGENT_SHA256 = '408209c1287cbb555ac9bd662e9198306ca4f7fe8197b3b896e5b7fe3b0749b5'
 DEFAULT_POLICY = {'mode': 'disabled', 'policy_status': 'PROPOSED', 'approval': False,
                   'system': SYSTEM, 'window_seconds': 10, 'maximum_seconds': 75,
                   'configuration_sha256': None, 'machine_sha256': None,
@@ -76,7 +77,8 @@ def configuration(objects):
     require(isinstance(cameras, list) and 0 < len(cameras) <= 64, 'invalid_configured_views')
     views = {}
     schedule = objects.get('schedule')
-    global_empty = isinstance(schedule, dict) and schedule.get('entries') == []
+    schedule_verified = isinstance(schedule, dict) and isinstance(schedule.get('entries'), list)
+    global_empty = schedule_verified and schedule['entries'] == []
     for camera in cameras:
         slot = camera.get('id')
         require(type(slot) is int and 1 <= slot <= 256 and slot not in views,
@@ -91,8 +93,8 @@ def configuration(objects):
         view_id = digest({'camera': normalized, 'global_schedule': schedule})
         address = source_address(camera)
         mode, scheduled = camera.get('detector', {}).get('recordmode'), settings.get('schedule')
-        recording_policy = ('continuous' if mode == 6 and type(mode) is int and scheduled is False and global_empty
-                            else 'other' if type(mode) is int and type(scheduled) is bool else 'unknown')
+        recording_policy = ('continuous' if mode == 6 and type(mode) is int and type(scheduled) is bool and global_empty
+                            else 'other' if type(mode) is int and type(scheduled) is bool and schedule_verified else 'unknown')
         views[slot] = {'slot': slot, 'enabled': settings['active'], 'view_id': view_id,
             'device_id': None, 'source_address_id': digest({'system': SYSTEM, 'source_address': address}) if address else None,
             'stream_id': digest({'system': SYSTEM, 'source_selection': {
@@ -206,6 +208,21 @@ class ActualReader:
         require(hashlib.sha256(bounded_read('/etc/machine-id', 128)).hexdigest() == policy['machine_sha256'],
                 'machine_identity_drift')
         self.end = time.monotonic() + policy['maximum_seconds']
+        # Empty enabled-schedule semantics were verified against this exact
+        # installed build7190 assembly, not just its serialized version number.
+        binary = ROOT / 'Agent'
+        require(binary.is_file() and not binary.is_symlink(), 'recorder_binary_unverified')
+        metadata = binary.stat()
+        require(metadata.st_size <= 268435456, 'recorder_binary_size_limit')
+        checksum = hashlib.sha256()
+        with binary.open('rb') as stream:
+            for chunk in iter(lambda: stream.read(1048576), b''):
+                require(time.monotonic() < self.end, 'presence_budget_exhausted')
+                checksum.update(chunk)
+        after = binary.stat()
+        require(all(getattr(after, key) == getattr(metadata, key)
+                    for key in ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_ctime_ns'))
+                and checksum.hexdigest() == AGENT_SHA256, 'recorder_binary_drift')
         class NoRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, *args):
                 return None
