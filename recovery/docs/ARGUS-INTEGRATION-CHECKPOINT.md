@@ -4,24 +4,42 @@ IN PROGRESS. One approved synthetic model test and the approved six-view
 continuous-mode setting change have completed. No camera stop, repair or new
 notification occurred.
 
-**Superseding live status, 19:40 UTC:** one separately approved synthetic
+**Superseding live status, 19:58 UTC:** one separately approved synthetic
 Anthropic diagnostic completed successfully. All three diagnostic candidates are
 disabled. Six Argus views now have persisted Constant mode. See the latest
 milestones below; earlier observations retain their original proof boundary.
 
-## Finite observation underway — resume safely
+## Finite observation completed — do not rerun
 
 One new isolated read-only lease started at **19:36:29.653510 UTC** and expires
-at **20:06:29.653510 UTC**, without extension. Private run:
+at **20:06:29.653510 UTC**, without extension. It closed early at approximately
+**19:54:52 UTC** with an isolated-integration PASS. Private run:
 `.local/argus-20261030/final-observation/62a3d64e-d422-465c-85fc-99474180d233`.
-The tracked driver is `recovery.argus_live_walkthrough`, source commit `fad034c`.
-It is waiting for the estimated natural rollover near 19:50:39 UTC, then performs
-at most two 35-second collections with an actual 185-second reporting pause.
-Live command session was 46043; confirm the real process before resuming a UI.
-**Do not start a second walkthrough or reuse this lease.** On interruption, use
-the documented `argus_observation_trial close --directory <absolute-run-path>`.
+The tracked driver was `recovery.argus_live_walkthrough`, source commit `fad034c`.
+Both collection attempts are consumed; process session 46043 exited successfully.
+**Do not start a second walkthrough or reuse this lease.** The local intake and
+remote collection root are disabled, and exact temporary units are unloaded.
 The export is `/home/astro/Desktop/BMES-Argus-Integration-20261030/Observation-20261030`.
-It is not complete until the final execution receipt and disable checks exist.
+`EXECUTION-RESULT.json` retains both accepted receipts, natural rollover, actual
+187.847977-second evidence expiry and fresh/stale/fresh sampled confidence for
+views 11 and 13. Current boot inventory remains unknown. View 14's SEI diagnostics,
+view 15's resumed corrupt-video warnings, view 12's first-window association loss
+and view 16's first missing bounded MP4 sample are retained, not relabeled healthy.
+All six views grew in the resumed window; only 11/12/13/16 passed its sample check.
+The two collections used 2.100/2.486 CPU seconds and 65,314,816/66,883,584 peak bytes,
+with actual resource caps and durable accounting verified.
+
+Post-run audits on Argus and Watchtower passed: six Constant modes, unrelated
+configuration, recorder/Gateway PIDs, all diagnostic disabled/pause markers,
+normal Argus report count zero, real operational state and normal policy preserved.
+No Argus scoped units remained loaded or installed. Audit outputs are private under
+`.local/argus-20261030/final-preservation/`. Historical old Sentry ledger equality
+remains unproven where no comprehensive same-day before-snapshot existed.
+
+After trial closure, source-only corrections recognize the installed recorder's
+inert empty schedule (`32fc393`, proof `adb4e5c`) and preserve missing-boot versus
+missing/expired-media explanations (`8ba19f4`). Existing receipts are unchanged.
+No second model call, reporting trial, camera action or live installation resulted.
 
 The network investigation is now conclusive: delivered Tailscale policy excludes
 Argus `100.69.40.117` → Watchtower `100.96.25.43` TCP/22. Correct overlay route,
@@ -34,7 +52,8 @@ establish direct Argus-to-Watchtower reporting.
 
 Boot-cohort projection is committed at `f721bf9`, disabled source only. It keeps
 the exact observed device/view set, five-minute qualification, and unadmitted
-legacy slots separate. Passive capture and protected raw-roster intake remain
+legacy slots separate. Passive capture is prepared at `2591c41`; its bounded
+in-memory actual-host rehearsal and protected raw-roster/normal transport are still
 under preparation. No early-boot evidence exists for today's boot.
 
 Integrated validation before boot-capture merge: **549 Python tests and 146 Node
