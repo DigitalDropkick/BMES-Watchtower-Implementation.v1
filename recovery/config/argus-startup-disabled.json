@@ -1,0 +1,23 @@
+{
+  "approval": false,
+  "cleanup_reserve_seconds": 30,
+  "clock_bound_seconds": 2,
+  "disable_file": "/var/lib/bmes-argus-observation/control/OBSERVATION_DISABLED",
+  "expires_at": null,
+  "issued_at": null,
+  "machine_sha256": null,
+  "maximum_reports": 5,
+  "mode": "disabled",
+  "normal_policy": null,
+  "pause_seconds": 185,
+  "plan_id": null,
+  "policy_status": "PROPOSED",
+  "receiver_source_sha256": null,
+  "recorder_config_sha256": null,
+  "recording_volume_path": null,
+  "roster_window_seconds": 10,
+  "source_sha256": null,
+  "state_root": "/var/lib/bmes-argus-observation/startup-state",
+  "system": "argus-ser5",
+  "unit_name": null
+}

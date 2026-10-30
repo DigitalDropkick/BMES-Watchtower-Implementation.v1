@@ -40,7 +40,8 @@ def active(policy, role):
     if role not in ROOTS or policy.get('role') != role:
         raise ValueError('transport_role_mismatch')
     marker = ROOTS[role] / 'OBSERVATION_DISABLED'
-    control = ROOTS[role] / 'control/OBSERVATION_DISABLED'
+    control = (Path('/var/lib/bmes-argus-observation/control/OBSERVATION_DISABLED')
+               if role == 'send' else ROOTS[role] / 'control/OBSERVATION_DISABLED')
     return not marker.exists() and not marker.is_symlink() and not control.exists() and not control.is_symlink()
 
 
