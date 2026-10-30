@@ -1,6 +1,6 @@
 # Argus integration checkpoint — October 30, 2026
 
-Current status at 20:35 UTC: completed authorized host work is closed and disabled.
+Current status at 20:53 UTC: completed authorized host work is closed and disabled.
 The final source-only startup/normal-reporting candidate, repeatable local demo
 and redacted handoff are being finished. No further live collection, model call,
 credential provisioning or normal-route activation is underway.
@@ -10,9 +10,10 @@ credential provisioning or normal-route activation is underway.
 - Worktree: `/home/astro/Projects/bmes-argus-anthropic-20261030`.
 - Branch: `prepare/argus-anthropic-20261030`.
 - Parent: `3135acdee1d23c37581a739e3c40f50ce3520658`; this Argus branch has not been pushed.
-- Current source includes `4c7ce29` and its parent `f1a7a89`: exact frozen-cohort
-  collector and measured-stop versus missing-evidence correction. Normal receiver,
-  guard, transport and authenticated state acknowledgment are already merged.
+- Current source includes `f87542c` finite startup engine, `5a97850` actual runtime
+  hooks, `a617086` finite receiver lifecycle and `9b501ab` local normal-path demo.
+  Exact frozen-cohort collection and measured-stop classification are merged.
+  Per-role temporary reporting access cleanup is receiving final source review.
 - Read `ARGUS-INTEGRATION-RESULT-20261030.md` for the execution report,
   `ARGUS-NORMAL-INTEGRATION-SCOPE.md` for the uninstalled normal route,
   and `ARGUS-BASELINE-RECORDING-PREPARATION.md` for the new dynamic collector.
@@ -125,20 +126,31 @@ independent identity and continuous-policy proof. No camera is silently dropped.
 
 ## In-progress final source integration / verification
 
-The reviewed dynamic collector is merged. A finite durable startup/sender engine,
-its exact actual-runtime hooks, and a repeatable actual-handler local synthetic
-demo are being completed in separate agent worktrees. These create no host
+The dynamic collector, finite durable startup/sender engine, protected runtime
+hooks and actual-handler local synthetic demo are merged. The demo ran successfully
+on the parent checkout at `Desktop/BMES-Argus-Integration-20261030/Normal-Demo-Reviewed`.
+Final per-role reporting-access cleanup source review is underway. These create no host
 installation, timer, credential, recording window, model call or notification.
 The final export must state the remaining actual-account/next-boot boundaries.
 
-Validation already inspected:146 diagnostic Node tests,15 bridge Python tests,
-41 focused dynamic-collector/normal-guard tests PASS. The first app test attempt
+Validation already inspected: 676 recovery Python tests before the final hooks;
+146 diagnostic Node tests; 27 app tests; 15 bridge Python tests plus real local
+JS-to-Python HTTP integration; build dry-run; and 46 combined engine/runtime/demo
+cases PASS. Final recovery-suite validation will include the cleanup adapter. The first app test attempt
 failed because this isolated tree lacked dependencies; `npm ci --offline` restored
 only locked local dependencies, with no production/runtime/lockfile upgrade.
-Final app/build/bridge-HTTP/full-recovery checks are being completed.
+No tracked dependency file changed. Final full recovery validation and source export
+remain to finish after cleanup review.
 
 Private evidence: `.local/argus-20261030/`, ignored; never export wholesale.
 Redacted Desktop root: `/home/astro/Desktop/BMES-Argus-Integration-20261030/`.
 Include `CLOCK-PROVIDER-REVIEW-20261012.md` in the final export. Finish with a
 repeatable synthetic-only launcher, execution report, exact source/manifest,
 MORNING-HANDOFF and current disabled state. Do not push unless requested.
+
+Final read-only handoff audits at 20:48:20Z (Argus) and 20:48:21Z (Watchtower)
+passed. All six Constant modes, recorder/Gateway PIDs/configuration, zero normal
+Argus reports, DEPLOYED timestamp and disabled normal policy remain unchanged.
+All three diagnostic roots have root/state disable and repair-pause markers; no
+Argus scoped unit is loaded or installed. Existing Watchtower units remain intact.
+Private retained evidence: `.local/argus-20261030/handoff-preservation/`.
