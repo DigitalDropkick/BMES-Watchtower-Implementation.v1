@@ -127,7 +127,11 @@ def inventory_snapshot(root=ROOT):
     selected = [c for c in obj['cameras'] if c['id'] in VIEW_IDS]
     require(all(c['recorder']['buffer'] == 0 for c in selected), 'prebuffer_not_approved')
     require(all(c['recorder']['maxrecordtime'] == 900 for c in selected), 'segment_duration_changed')
-    require(all(c['detector']['recordmode'] == 0 for c in selected), 'recording_mode_changed')
+    # Both names were verified in installed build7190. Inventory hashes still
+    # pin each actual setting, so accepting the supported contract does not grant
+    # permission to change a camera or silently accept configuration drift.
+    require(all(type(c['detector']['recordmode']) is int and c['detector']['recordmode'] in (0, 6)
+                for c in selected), 'recording_mode_not_supported')
     require(all(c['settings']['active'] is True for c in selected), 'selected_view_disabled')
     expected_encoders = {11: 'Raw Live', 12: 'Raw Record', 13: 'Raw Live', 14: 'Raw Live',
                          15: 'Raw Live', 16: 'Encode'}
@@ -277,18 +281,24 @@ def sample_mp4(clip, pid, runner, writers=recorder_writers):
     require(math.isfinite(duration) and math.isfinite(origin) and 1 <= duration <= 3600
             and abs(duration - clip['duration']) <= 10 and 0 <= origin < 10,
             'encoded_time_origin_unverified')
+    # A finalized encoded segment can be 15 minutes long. Inspect its last few
+    # seconds rather than presenting old opening frames as current evidence.
+    # Closed-file/index/FD proof remains mandatory; never seek an active MP4.
+    target = max(0, duration - 5)
     packets = runner(['/usr/bin/ffprobe', '-v', 'error', '-protocol_whitelist', 'file,pipe',
-                      '-select_streams', 'v:0', '-read_intervals', '%+10', '-show_packets',
+                      '-select_streams', 'v:0', '-read_intervals', f'{origin + target}%+5', '-show_packets',
                       '-show_entries', 'packet=pts_time,flags', '-of', 'json', str(path)],
                      capture_output=True, text=True, timeout=8)
     require(packets.returncode == 0 and len(packets.stdout) <= 131072, 'encoded_keyframe_unavailable')
     frames = json.loads(packets.stdout).get('packets', [])
-    first = next((float(row['pts_time']) - origin for row in frames if 'K' in row.get('flags', '')), None)
-    require(number(first) and 0 <= first < min(10, duration), 'encoded_keyframe_unavailable')
+    keys = [float(row['pts_time']) - origin for row in frames if 'K' in row.get('flags', '')]
+    eligible = [value for value in keys if number(value) and max(0, duration - 10) <= value <= duration - 2]
+    first = max(eligible) if eligible else None
+    require(number(first), 'encoded_keyframe_unavailable')
     began = time.time()
     decoded = runner(['/usr/bin/nice', '-n', '10', '/usr/bin/ffmpeg', '-nostdin', '-hide_banner',
                       '-v', 'error', '-xerror', '-protocol_whitelist', 'file,pipe', '-threads', '1',
-                      '-i', str(path), '-ss', str(first), '-t', '2', '-map', '0:v:0', '-an', '-sn', '-dn',
+                      '-ss', str(first), '-i', str(path), '-t', '2', '-map', '0:v:0', '-an', '-sn', '-dn',
                       '-threads', '1', '-filter_threads', '1', '-progress', 'pipe:1', '-nostats', '-f', 'null', '-'],
                      capture_output=True, text=True, timeout=12)
     count = max([int(n) for n in re.findall(r'^frame=(\d+)$', decoded.stdout, re.M)] or [0])
@@ -303,7 +313,7 @@ def sample_mp4(clip, pid, runner, writers=recorder_writers):
             'recording_started_at': stamp(clip['created']), 'check_started_at': stamp(began),
             'checked_at': stamp(), 'sample_offset_seconds': first, 'sample_seconds': 2,
             'decoded_frames': count, 'warnings': warnings, 'container': 'encoded_mp4',
-            'zero_buffer': True, 'closed_fd_verified': True}
+            'zero_buffer': True, 'closed_fd_verified': True, 'duration_seconds': duration}
 
 
 def validate_policy(policy, now):
@@ -370,7 +380,10 @@ def collect(policy, *, clock=time.time, monotonic=time.monotonic, sleep=time.sle
                 candidates = [clip for clip in candidates if clip['indexed_bytes'] == clip['size'] > 0]
             require(candidates, 'playable_candidate_unavailable')
             clip = max(candidates, key=lambda c: c['created'])
-            require(0 <= clock() - clip['created'] <= policy['media_age_seconds'], 'playable_candidate_stale')
+            estimated_media_at = clip['created']
+            if camera['id'] == 16 and number(clip.get('duration')):
+                estimated_media_at += max(0, clip['duration'] - 2)
+            require(0 <= clock() - estimated_media_at <= policy['media_age_seconds'], 'playable_candidate_stale')
             runner = decoder_runner(budget, row['warnings'], diagnostics=row['diagnostic_categories'])
             value = sample_mp4(clip, original_instance['recorder_pid'], runner) if camera['id'] == 16 else raw_sample(clip, runner=runner, clock=clock)
             require(value is not None, 'sample_unverified')
@@ -407,7 +420,8 @@ def collect(policy, *, clock=time.time, monotonic=time.monotonic, sleep=time.sle
             row.update(growth_bytes=amount, rollovers=rollover, growth_reason=error,
                        growth_measured=amount is not None, growth_observed_at=stamp(end))
             sample_fresh = (row['sample'] is not None and 0 <= end - dt.datetime.fromisoformat(
-                row['sample']['recording_started_at']).timestamp() <= policy['media_age_seconds'])
+                row['sample']['recording_started_at']).timestamp() - row['sample'].get('sample_offset_seconds', 0)
+                            <= policy['media_age_seconds'])
             if amount is not None and amount > 0 and sample_fresh and row['recording_now'] is True:
                 row['confidence'] = 'sampled_recording'
             elif amount == 0:

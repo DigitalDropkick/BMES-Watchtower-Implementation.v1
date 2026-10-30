@@ -89,6 +89,15 @@ class ArgusBindingTests(unittest.TestCase):
                  patch.object(a, 'run_metadata', return_value=SimpleNamespace(stdout=json.dumps(neighbors))), \
                  patch.object(a, 'disk', return_value=storage):
                 first = a.inventory_snapshot(root)
+                objects['cameras'][0]['detector']['recordmode'] = 6
+                (folder / 'objects.json').write_text(json.dumps(objects))
+                constant = a.inventory_snapshot(root)
+                self.assertNotEqual(first['inventory_sha256'], constant['inventory_sha256'])
+                objects['cameras'][0]['detector']['recordmode'] = 2
+                (folder / 'objects.json').write_text(json.dumps(objects))
+                with self.assertRaisesRegex(ValueError, 'recording_mode_not_supported'):
+                    a.inventory_snapshot(root)
+                objects['cameras'][0]['detector']['recordmode'] = 0
                 objects['schedule']['entries'].append({'command': 'synthetic-schedule-change'})
                 (folder / 'objects.json').write_text(json.dumps(objects))
                 second = a.inventory_snapshot(root)
@@ -142,11 +151,15 @@ class ArgusPlaybackTests(unittest.TestCase):
             value = clip(Path(temporary) / 'clip.mp4', indexed=True, created=900)
             runner = Mock(side_effect=[
                 SimpleNamespace(returncode=0, stdout=json.dumps({'format': {'duration': '100', 'start_time': '0'}}), stderr=''),
-                SimpleNamespace(returncode=0, stdout=json.dumps({'packets': [{'pts_time': '0', 'flags': 'K_'}]}), stderr=''),
+                SimpleNamespace(returncode=0, stdout=json.dumps({'packets': [{'pts_time': '95', 'flags': 'K_'}]}), stderr=''),
                 SimpleNamespace(returncode=0, stdout='frame=25\n', stderr='')])
             sample = a.sample_mp4(value, 123, runner, writers=lambda _: set())
             self.assertEqual(sample['recording_started_at'], a.stamp(900))
             self.assertEqual(sample['container'], 'encoded_mp4')
+            self.assertEqual(sample['sample_offset_seconds'], 95)
+            self.assertEqual(sample['duration_seconds'], 100)
+            # Inspection of tail frames preserves the original segment boundary.
+            self.assertEqual(a.dt.datetime.fromisoformat(sample['recording_started_at']).timestamp(), 900)
             self.assertTrue(sample['closed_fd_verified'])
             self.assertEqual(sample['decoded_frames'], 25)
 
@@ -154,13 +167,23 @@ class ArgusPlaybackTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             value = clip(Path(temporary) / 'clip.mp4', indexed=True)
             result = [SimpleNamespace(returncode=0, stdout=json.dumps({'format': {'duration': '100', 'start_time': '0'}}), stderr=''),
-                      SimpleNamespace(returncode=0, stdout=json.dumps({'packets': [{'pts_time': '0', 'flags': 'K_'}]}), stderr=''),
+                      SimpleNamespace(returncode=0, stdout=json.dumps({'packets': [{'pts_time': '95', 'flags': 'K_'}]}), stderr=''),
                       SimpleNamespace(returncode=0, stdout='frame=25\n', stderr='corrupt video')]
             with self.assertRaisesRegex(ValueError, 'encoded_video_decode_failed'):
                 a.sample_mp4(value, 123, Mock(side_effect=result), writers=lambda _: set())
             result[-1] = SimpleNamespace(returncode=0, stdout='frame=25\n', stderr='')
             with self.assertRaisesRegex(ValueError, 'encoded_recording_changed'):
                 a.sample_mp4(value, 123, Mock(side_effect=result), writers=Mock(side_effect=[set(), {value['inode']}]))
+
+    def test_encoded_tail_requires_a_real_keyframe_near_the_end(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            value = clip(Path(temporary) / 'clip.mp4', indexed=True)
+            runner = Mock(side_effect=[
+                SimpleNamespace(returncode=0, stdout=json.dumps({'format': {'duration': '100', 'start_time': '0'}}), stderr=''),
+                SimpleNamespace(returncode=0, stdout=json.dumps({'packets': [{'pts_time': '0', 'flags': 'K_'}]}), stderr='')])
+            with self.assertRaisesRegex(ValueError, 'encoded_keyframe_unavailable'):
+                a.sample_mp4(value, 123, runner, writers=lambda _: set())
+            self.assertEqual(runner.call_count, 2)
 
 
 class ArgusCollectionTests(unittest.TestCase):
