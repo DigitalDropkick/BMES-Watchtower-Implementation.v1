@@ -227,7 +227,8 @@ def prepare(request,*,handoff=None,arm_cleanup=None,host=None,crypto=None,clock=
             require(clock()<request['expires_at']-60,'provision_lease_expired')
             cleanup.current_binding(manifest)
             host.assert_disabled(request)
-            require(arm.get('armed') is True and arm.get('access_sha256')==core.digest(manifest)
+            require(arm.get('armed') is True and arm.get('actual_access_verified') is True
+                and arm.get('current_binding_verified') is True and arm.get('access_sha256')==core.digest(manifest)
                 and arm.get('plan_id')==request['plan_id'] and arm.get('expires_at')==request['expires_at'],
                 'provision_watchdog_receipt_invalid')
             cleanup.create(folder/'CLEANUP-ARM.json',arm)

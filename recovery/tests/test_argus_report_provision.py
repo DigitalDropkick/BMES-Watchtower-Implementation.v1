@@ -38,7 +38,7 @@ class Host(provision.Host):
         provision.require((self.base/'control/OBSERVATION_DISABLED').is_file(),'missing_stop')
     def arm_cleanup(self,manifest,callback,clock):
         callback(manifest)
-        return {'armed':True,'access_sha256':provision.core.digest(manifest),'plan_id':manifest['plan_id'],
+        return {'armed':True,'actual_access_verified':True,'current_binding_verified':True,'access_sha256':provision.core.digest(manifest),'plan_id':manifest['plan_id'],
                 'expires_at':manifest['expires_at'],'role':'argus','cleanup_due_at':manifest['expires_at']-30}
     def write_credential(self,path,value,public=False):
         self.writes+=1
