@@ -212,14 +212,24 @@ def collect_baseline(policy, frozen_state, sequence, *, host=None, clock=time.ti
     captures, rows, audit = {}, {}, {}
     for item in plan:
         view = item['view_id']
-        rows[view] = {'view_id': view, 'identity_observed': False, 'recording_policy': item['recording_policy'],
+        # Presence was independently measured by the fresh authenticated passive
+        # roster. Zero/missing file growth cannot erase that truth or substitute
+        # for recording proof. A missing/disabled definition is still unknown.
+        present = item['unavailable_reason'] not in {
+            'expected_view_definition_or_storage_mapping_missing', 'expected_view_disabled'}
+        # Do not repeat source_observed=true in a recording report: only the
+        # passive projection may carry that marker into the next worker's gate.
+        rows[view] = {'view_id': view, 'identity_observed': present,
+            'recording_policy': item['recording_policy'],
             'recording_now': None, 'growth_measured': False, 'growth_bytes': None,
             'decode_verified': None, 'decoded_frames': None, 'media_observed_at': None,
             'warning_counts': recording.warning_categories(''),
             'diagnostic_categories': {'sei_truncated': 0, 'repeated_diagnostic_lines': 0}}
         audit[view] = {'slot': item['slot'], 'format': item['format'], 'growth_reason': item['unavailable_reason'],
                        'sample_reason': item['unavailable_reason'], 'growth_started_at': None,
-                       'growth_observed_at': None, 'rollovers': None}
+                       'growth_observed_at': None, 'rollovers': None,
+                       'passive_observed_at': frozen_state['last_observed_at'],
+                       'passive_report_sha256': frozen_state['last_report_sha256']}
         if item['unavailable_reason']:
             continue
         try:
@@ -276,8 +286,7 @@ def collect_baseline(policy, frozen_state, sequence, *, host=None, clock=time.ti
             ended = clock(); started = audit[view]['growth_started_at']
             require(core._number(started) and 30 <= ended - started <= 90, 'growth_interval_incomplete')
             amount, rollover, reason = recording.measured_growth(captures[view], later, started, ended)
-            row.update(growth_measured=amount is not None, growth_bytes=amount,
-                       identity_observed=type(amount) is int and amount > 0)
+            row.update(growth_measured=amount is not None, growth_bytes=amount)
             audit[view].update(growth_observed_at=ended, rollovers=rollover,
                                growth_reason='no_growth_observed' if amount == 0 else reason)
         except (OSError, ValueError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError):

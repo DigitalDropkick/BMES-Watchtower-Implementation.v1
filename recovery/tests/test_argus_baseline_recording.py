@@ -2,17 +2,21 @@
 import copy
 import json
 from pathlib import Path
+import sqlite3
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
 from recovery import argus_baseline_recording as collector
 from recovery import boot_inventory as core
+from recovery.staged import argus_normal_guard as normal
 from recovery.tests.test_boot_inventory import BOOT, opaque, policy as core_policy, envelope, signed_change
+from recovery.tests.test_boot_inventory_capture import roster
 
 
-def setup(count=4, dual=False):
-    p = core_policy()
+def setup(count=4, dual=False, normal_receiver=False):
+    p = ({**normal.DEFAULT_POLICY, **core_policy(), 'disable_file': '/synthetic-argus-not-present/OBSERVATION_DISABLED'}
+         if normal_receiver else core_policy())
     manifest = collector.sources()
     p['collector_sha256'] = core.digest(manifest)
     def passive(r):
@@ -145,7 +149,8 @@ class BaselineRecordingTests(unittest.TestCase):
         missing = rows[meta['views'][32]['view_id']]
         self.assertEqual(len(rows), 4)
         self.assertIsNone(missing['growth_bytes']); self.assertIsNone(missing['decoded_frames'])
-        self.assertFalse(missing['identity_observed']); self.assertFalse(result['evidence']['inventory_complete'])
+        self.assertTrue(missing['identity_observed']); self.assertTrue(result['evidence']['inventory_complete'])
+        self.assertNotIn('source_observed', missing)
         self.assertEqual(result['baseline_sha256'], core.digest(state['baseline']))
         self.assertNotIn('private-path-must-not-leak', str(result))
 
@@ -155,7 +160,7 @@ class BaselineRecordingTests(unittest.TestCase):
         result = collect(cp, state, host)
         rows = {v['view_id']: v for d in result['evidence']['devices'] for v in d['views']}
         self.assertEqual(rows[meta['views'][32]['view_id']]['growth_bytes'], 0)
-        self.assertFalse(rows[meta['views'][32]['view_id']]['identity_observed'])
+        self.assertTrue(rows[meta['views'][32]['view_id']]['identity_observed'])
         self.assertFalse(rows[meta['views'][33]['view_id']]['recording_now'])
         warning = rows[meta['views'][34]['view_id']]
         self.assertIsNone(warning['decode_verified'])
@@ -175,6 +180,54 @@ class BaselineRecordingTests(unittest.TestCase):
             rows = [v for d in result['evidence']['devices'] for v in d['views']]
             self.assertEqual(len(rows), 4)
             self.assertEqual(sum(v['growth_bytes'] is None for v in rows), 1)
+            self.assertEqual(sum(v['identity_observed'] is False for v in rows), change == 'missing')
+
+    def test_real_producer_to_normal_guard_distinguishes_confirmed_stop_from_missing_measurement(self):
+        for failure, expected_field in [('confirmed-stop', 'field_degraded'), ('missing-growth', 'unknown'),
+                                         ('all-missing-growth', 'unknown'), ('missing-definition', 'unknown')]:
+            with self.subTest(failure=failure), sqlite3.connect(':memory:') as db:
+                cp, _, meta = setup(normal_receiver=True)
+                p = cp['evaluator_policy']; wrapper_policy = {normal.SECTION: p}
+                db.execute('CREATE TABLE operational_state(scope TEXT,state TEXT,changed_at TEXT)')
+                db.execute('INSERT INTO operational_state VALUES (?,?,?)',
+                           ('blue_moon:argus-ser5', 'DEPLOYED', p['operational_state_changed_at']))
+                normal.initialize(db); db.commit()
+                def send(kind, evidence, now):
+                    payload = {'system_id': normal.SYSTEM, 'contract': normal.CONTRACT, 'kind': kind,
+                        'observed_at': normal.stamp(evidence['observed_at']),
+                        'recorder_instance_sha256': cp['recorder_instance_sha256'], 'evidence': evidence}
+                    db.execute('BEGIN IMMEDIATE')
+                    result = normal.ingest_authenticated(db, payload, wrapper_policy, normal.stamp(now),
+                        raw_body=json.dumps(payload, sort_keys=True).encode())
+                    db.commit(); self.assertTrue(result['accepted']); return result
+                for end, sequence in [(40, 1), (345, 2)]:
+                    evidence = roster(p, end=end, sequence=sequence)['report']
+                    evidence['recorder_instance_sha256'] = cp['recorder_instance_sha256']
+                    for witness in evidence['witnesses']:
+                        witness['recorder_instance_sha256'] = cp['recorder_instance_sha256']
+                    send('boot_roster', evidence, BOOT + end + 1)
+                state = json.loads(normal._row(db)['state_json'])
+                before = copy.deepcopy(state['baseline'])
+                if failure == 'missing-definition':
+                    meta['views'].pop(31)
+                host = Host(meta); host.stopped.add(31)
+                if failure == 'confirmed-stop':
+                    host.zero_growth.add(31)
+                elif failure == 'missing-growth':
+                    host.missing.add(31)
+                elif failure == 'all-missing-growth':
+                    host.missing.update([31, 32, 33, 34])
+                produced = collect(cp, state, host)
+                accepted = send('recording', produced['evidence'], host.clock() + 1)
+                self.assertEqual(normal.guard(db, normal.SYSTEM, wrapper_policy, host.clock() + 1)[0], expected_field)
+                self.assertEqual(json.loads(normal._row(db)['state_json'])['baseline'], before)
+                self.assertEqual(sum(len(d['views']) for d in produced['evidence']['devices']), 4)
+                if failure == 'confirmed-stop':
+                    self.assertEqual(accepted['reason'], 'incomplete_recording_evidence')
+                self.assertEqual(db.execute('SELECT count(*) FROM argus_normal_reports').fetchone()[0], 3)
+                after = json.loads(normal._row(db)['state_json'])
+                with self.assertRaisesRegex(ValueError, 'fresh_exact_passive_roster_required'):
+                    collector.validate_policy(cp, after, 4, host.clock() + 1)
 
     def test_recording_state_cannot_replace_fresh_passive_roster(self):
         cp, state, meta = setup()
@@ -272,6 +325,12 @@ class BaselineRecordingTests(unittest.TestCase):
         host.sleep = lambda _: setattr(host, 'time', host.time + 80)
         with self.assertRaisesRegex(ValueError, 'baseline_window_or_roster_expired'):
             collect(cp, state, host)
+
+    def test_carried_passive_identity_cannot_outlive_180_second_age_during_collection(self):
+        cp, state, meta = setup()
+        host = Host(meta); host.time = BOOT + 500  #155s after accepted passive observation.
+        with self.assertRaisesRegex(ValueError, 'baseline_window_or_roster_expired'):
+            collect(cp, state, host)  #Ends at190s; no ready report is returned.
 
     def test_actual_sample_dispatches_by_metadata_format_not_camera_slot(self):
         actual = object.__new__(collector.ActualHost)

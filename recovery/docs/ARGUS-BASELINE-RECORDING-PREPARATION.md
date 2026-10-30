@@ -81,6 +81,15 @@ old/stale playable clip cannot create fresh playback proof. The warning categori
 and SEI diagnostics are retained. A running process, API flag or source socket
 witness alone never creates recording confidence.
 
+Fresh authenticated passive presence is retained independently of recording
+growth. A confirmed measured zero-growth view with `recording_now=false` can
+therefore reach the normal guard as a known recording fault, while missing growth
+or unavailable decoding remains unknown. Missing/disabled current definitions
+remain unidentified. The producer audit retains the original passive observation
+time and report digest, and rechecks its 180-second age limit at completion. It
+does not emit a new `source_observed=true` marker on recording reports, so a
+recording result cannot be reused as the next required passive roster.
+
 This remains sampled recording evidence. A recent completed sample may precede
 the growth interval within the existing media-age bound; the result is not proof
 of a fault-free timeline, a post-action boundary, continuous recording, recovery,
