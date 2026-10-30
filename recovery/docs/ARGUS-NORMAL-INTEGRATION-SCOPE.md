@@ -94,6 +94,7 @@ On the corresponding host, the exact observation stop marker is:
 
 ```bash
 # Argus
+sudo touch /var/lib/bmes-argus-observation/control/OBSERVATION_DISABLED
 sudo touch /home/bmesecurity/argus-normal-observation/OBSERVATION_DISABLED
 # Watchtower
 sudo touch /opt/ddk-watchtower/argus-normal-observation/OBSERVATION_DISABLED
@@ -105,9 +106,9 @@ Revoke only the newly provisioned forced-command grant/private key and reporting
 
 For code rollback, first disable both roles and verify the strict Argus guard has written/returned unknown through a normal scheduled sweep. Restore saved receiver/guard/policy/drop-ins only if their current hashes equal the installed package hashes, then refresh only the approved receiver unit and daemon-reload as needed. **After accepted normal history, do not remove the strict guard while a legacy current row could be treated as healthy.** Prefer retaining the small disabled guard hook and historical state. Full guard removal needs a separately reviewed fail-closed tombstone adapter; no deletion of accepted data or rewriting of human work is proposed here. If no normal report was ever accepted, hash-guarded restoration of the original files and original policy section is sufficient. Never restore a whole older policy over intervening work.
 
-All tests here are isolated synthetic evidence and fake transport, except finite child-process timeout/output tests. No real Argus normal HTTP receipt, startup boot qualification, production alert/recovery delivery, service refresh or recurring collector has been demonstrated by this package.
+Validation uses synthetic camera evidence and clocks. Local HTTP, SQLite, subprocess bounds and scoped temporary-file cleanup also execute for real; remote SSH/provider boundaries remain mocked in these new source tests. No real Argus normal HTTP receipt, startup boot qualification, production alert/recovery delivery, service refresh or recurring collector has been demonstrated by this package.
 
-Source validation: 33 focused normal guard/transport cases pass. Independent review additionally ran 80 new/existing Sentry receiver and boot cases successfully; it found no remaining blocking source issue. Full recovery-suite results are recorded in the commit handoff. These tests do not establish actual production arrival or notification delivery.
+Initial validation passed 33 normal guard/transport cases and 80 new/existing receiver/boot cases. The final merged recovery suite passed 745 cases; independent runtime, supervisor and credential-cleanup review found no remaining source blocker. Exact final revisions and test boundaries are recorded in the handoff. These tests do not establish actual production arrival or notification delivery.
 
 ## Startup protocol preparation
 

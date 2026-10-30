@@ -1,7 +1,8 @@
 # Argus integration result — October 30, 2026
 
-IN PROGRESS — the finite recording observation and final preservation audit are
-still underway. Do not treat this draft as a completed integration handoff.
+AUTHORIZED PREPARATION COMPLETE. New production observation and autonomous repair
+remain disabled. The completed live diagnostic/setting work, closed observations,
+tested local implementation and remaining installation checks are separated below.
 
 Worktree: `/home/astro/Projects/bmes-argus-anthropic-20261030`.
 Branch: `prepare/argus-anthropic-20261030`.
@@ -18,7 +19,7 @@ The supplied `100.111.222.8` rejected the initial login and was not changed.
 | Repeatable diagnostic package | Candidate `75663ab13b0e057cf9459f556546c22e53cf13ad` installed disabled; 29 source hashes and actual-account catalog check passed. | Successful model call belongs to older `3692b99` root; no new allowance created. |
 | Continuous-recording policy | Views 11–16 persisted Detect (0) → Constant (6), exactly six fields. All other saved object fields and recorder config matched. | A mode setting is not proof of uninterrupted recording. |
 | Clock rehearsal | Fixed three samples per host; conservative relative bound 0.342141638s, below the unchanged 2s limit. | No clock/time-service change; future maintenance needs a fresh check. |
-| Direct reporting network | Delivered Tailscale policy excludes Argus → Watchtower TCP/22; correlated SYN capture confirmed the drop boundary. | Operator SSH to each host works. No grant was changed. |
+| Direct reporting network | Initial delivered-policy exclusion was proved. Addam saved the exact grant; one connection as bmesecurity succeeded in 0.199s and Watchtower’s inbound rules permit Argus and retain Sentry. | No SSH authentication or normal report was tested; no grant was edited by the assistant. |
 
 The actual successful model job was `62135f74-05b2-4897-ac7c-5c0a76c18b43`, in
 synthetic test `659679fe-36bd-42aa-b58e-f83be3ad2354`. Its allowance is consumed.
@@ -39,7 +40,7 @@ entrypoint now checks the catalog before taking its durable claim.
 The finite run has one immutable lease, at most two 35-second collections,
 resource-capped local decoding, an actual 185-second reporting pause and exact-unit
 cleanup. It writes a private operator-host intake authenticated by a local HMAC.
-It sends no normal production report and is not proof of the blocked direct route.
+It sends no normal production report and is not proof of authenticated direct reporting. The network path was separately verified after Addam saved its grant.
 
 The six views map to five physical cameras: views 12 and 13 share a device.
 Current view measurements remain separate from physical coverage approval and a
@@ -99,6 +100,30 @@ The actual Chrome viewer was opened and inspected. A second browser check verifi
 the expired banner and all six cells becoming unknown. The export contains the
 original fresh snapshot image, stage HTML/JSON, exact receipts and execution result.
 
+## Passive boot-presence rehearsal
+
+A separate read-only, single-use rehearsal completed at approximately 20:00 UTC:
+14 configured slots, 11 enabled slots and six witnessed views (11–16), representing
+five physical devices. Slots 4–7/18–20 had unresolved source addresses; slot 17
+was not connected at both bounds. These remain configured/unadmitted, not healthy.
+Each admitted source had positive recorder-owned TCP receive-counter progress and
+matching per-view connected flags. Views 12/13 share device-level byte evidence;
+this is not independent per-stream traffic or recording proof.
+
+Elapsed 10.286755s, total CPU 0.327375s, peak RSS 24,864KiB; actual limits were
+256MiB address space, 20 CPU seconds and a 90-second external timeout. Exact
+reviewed sources ran from sealed memory, with no remote file installation, report,
+credential, startup hook or timer. The original claim/result remain under
+`.local/argus-20261030/passive-witness-once/`; do not rerun that identity.
+
+The boot was 16:51:52 UTC; this current recorder process began about 43 minutes later.
+A subsequent bounded PID1 history read showed the first successful recorder start
+7.835 seconds after boot, followed by three earlier clean lifecycle transitions.
+The current process time is not a delayed first startup. Neither today's late
+rehearsal nor its successful source detection qualifies a
+boot inventory. The proposed startup capture condition must account for the real
+recorder startup sequence, without backdating or resetting a frozen cohort.
+
 ## Installed revisions and preservation
 
 Diagnostic roots under `/home/bmesecurity/diagnostic-candidates/`:
@@ -117,13 +142,16 @@ An earlier failed preparation stopped before a camera request on a procfs read
 error; its evidence is retained. The corrected bounded read was tested locally
 and on the actual host before the setting transaction.
 
-No recorder/Gateway/service restart, camera stop, repair, new notification, timer
-installation, normal Watchtower database/policy change, human approval change or
-Sentry mutation occurred. Existing Sentry trials, allowances and the user-owned
+No recorder/Gateway/service restart, camera stop, repair, new pilot notification,
+recurring timer installation, normal Watchtower database/policy change, human
+approval change or Sentry mutation occurred. Temporary collection/cleanup units
+were bounded and stopped. Existing Sentry trials, allowances and the user-owned
 network grant were not reused. A complete same-day old Sentry ledger snapshot was
 not retained, so historical byte-for-byte equality is not independently proven.
 
 Post-run read-only audits passed on both hosts at approximately 19:55 UTC.
+A final read-only handoff audit passed at 20:48:20 UTC on Argus and 20:48:21 UTC
+on Watchtower, confirming the same preservation checks and disabled state.
 All six saved modes remained Constant; recorder PID 12409, Gateway PID 1644,
 recorder configuration, all other saved object fields and the approved post-registration
 Gateway configuration matched. Both finite collections also checked recorder boot/PID/
@@ -133,6 +161,74 @@ Watchtower retained zero normal Argus reports, its original DEPLOYED timestamp,
 the unchanged disabled normal policy and the existing receiver/bridge/monitor units.
 Human/cycle row hashes were read without exporting identities; no historical equality
 claim is made where a before-snapshot was not retained.
+
+## Tested local implementation and repeatable demo
+
+The normal path is now executable source: passive source witness and exact boot
+cohort, frozen-cohort recording producer, authenticated receiver/guard, bounded
+report-only transport, fixed-expiry receiver closure, durable five-report startup
+supervisor and protected actual-runtime hooks. The finite sequence uses the first
+accepted check-in plus 300 seconds, fresh measurements, a 185-second reporting
+pause, actual receiver expiry evaluation and fresh resumption. No model is needed
+for inventory qualification, deterministic health or expiry.
+
+Independent review corrected root source/control trust, missing runtime source
+hashing, a confirmed recording stop being mislabeled as missing inventory,
+transactional preflight snapshots, and completion without required loaded-unit
+resource counters. Cancelled disabled transport never bypasses its stop marker to
+send a close request; that closure stays unknown and fixed receiver expiry remains
+the fallback. Remote closure and temporary credential revocation are separate facts.
+The new `argus_access_cleanup.py` uses exact per-role file/grant allowlists,
+absence-before checks, hashes and current-plan binding. It refuses newer scopes,
+changed files and ambiguous grants. Independent per-role watchdogs and actual
+credential provisioning/revocation still require installation and host tests.
+
+The local normal-path demo actually executed the source-derived installed HMAC
+receiver with the exact staged patches, real loopback HTTP, SQLite and deterministic
+guard. Its cameras, boot and evaluation times are explicitly synthetic. It accepted
+six correlated reports, retained original numeric timestamps, enforced the
+five-minute gate, showed fresh → stale → fresh, retained a missing measurement as
+unknown, rejected wrong authentication/storage binding and finished disabled with
+the temporary fake key removed and listener closed. Human/operational fixture rows
+were unchanged. This does not establish real Watchtower arrival or recording health.
+
+The Desktop launcher `Run-Argus-Demo.sh` runs the retained source without a Git
+checkout or third-party Python packages. It creates a separate new demo folder on
+each invocation; the static viewer makes no production request. Test/build results,
+source revision and archive SHA256 are in `TEST-RESULTS.json` and
+`EXPORT-MANIFEST.json`. The export includes the October 12 clock/provider review as
+historical context, not a claim that its old runtime checks are current.
+
+Actual new-candidate service-account imports/sandbox, scoped reporting access,
+normal production arrival, true next-boot capture and normal notification delivery
+are still unperformed. No startup or recurring observation unit is installed.
+The initial encoded MP4 may not be complete during a proposed 900-second boot
+trial; genuine unknown outcomes remain acceptable evidence of incomplete testing.
+A full repair controller/action is not activated or proved by this observation work.
+
+## Final validation
+
+The source at `fe24ed95f421ad367510ab90973a0f6a322de071` passed **745 recovery
+Python tests** in 27.627 seconds. The following handoff commit changes documents
+only; the export manifest records its exact source revision and hashes.
+
+| Check actually run | Result | Boundary |
+| --- | --- | --- |
+| Recovery Python suite | 745 passed | Synthetic external boundaries; includes real local HTTP/process/filesystem checks. |
+| Diagnostic Node tests | 146 passed | Fake SDK/runtime cases; separate from the single real Anthropic call. |
+| Staff application tests | 27 passed | Existing application regression checks. |
+| Bridge Python suite | 15 passed | Disposable synthetic users/databases. |
+| JS → Python HTTP bridge integration | PASS | Actual local HTTP with synthetic state. |
+| Application build | PASS | Wrangler dry-run; no publication. |
+| Normal demo browser review | PASS | Desktop/mobile, six transition states, no page errors/external requests/overflow. |
+| Independent source review | No remaining source blocker | Runtime, finite lifecycle, exact cleanup and incomplete outcomes reviewed separately. |
+
+The first app-test invocation failed because the new isolated worktree lacked
+its dependencies. `npm ci --offline` installed only the existing locked packages
+locally; the full app suite and build then passed. No dependency/lockfile or
+production runtime upgrade occurred. Private logs retain the initial failure.
+The final archive launcher is run and its outcome recorded separately in
+`EXPORT-VERIFICATION.json`; no claim of host installation follows from those checks.
 
 ## Stop and rollback
 
@@ -154,12 +250,15 @@ trials, candidate roots or existing audit history.
 
 ## Remaining activation boundaries
 
-1. Owner saves the exact Argus → Watchtower TCP/22 grant and acceptance test in
-   the existing authoritative Tailscale workflow. Preserve the Sentry grant. The
-   finding document contains the complete change, one bounded verification and
-   narrow rollback. No broader firewall or network change is indicated.
-2. Finish and review the disabled normal-reporting/boot-capture candidate and its
-   explicit deployment/delivery scope. Argus is already DEPLOYED; enabling normal
+1. **Network prerequisite completed:** Addam saved the exact Argus TCP/22 grant.
+   The one connection from bmesecurity succeeded in 0.199154641s at 20:12:08 UTC;
+   the corrected Watchtower inbound-filter audit confirms both Argus and Sentry.
+   Preserve this owner-added grant. The first post-grant parser's unsupported
+   wildcard result was retained and corrected with seven local regressions; it
+   was never treated as proof of denial. No second TCP probe was needed.
+   Scoped reporting credentials and authenticated normal arrival remain untested.
+2. Install and verify the reviewed disabled normal-reporting/boot-capture
+   candidate under its separately approved deployment/delivery scope. Argus is already DEPLOYED; enabling normal
    evidence may trigger existing production alerts. Sentry's SETUP no-alert
    argument cannot be reused here.
 3. Approve concrete startup timing/minimum-camera parameters. The requested exact

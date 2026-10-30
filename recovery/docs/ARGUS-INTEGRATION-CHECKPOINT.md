@@ -1,9 +1,11 @@
 # Argus integration checkpoint — October 30, 2026
 
-Current status at 20:53 UTC: completed authorized host work is closed and disabled.
-The final source-only startup/normal-reporting candidate, repeatable local demo
-and redacted handoff are being finished. No further live collection, model call,
-credential provisioning or normal-route activation is underway.
+AUTHORIZED PREPARATION COMPLETE. All live work is closed and new execution remains
+disabled. Final source, tests and redacted export are documented in
+`ARGUS-INTEGRATION-RESULT-20261030.md`. The source candidate was tested at
+`fe24ed95f421ad367510ab90973a0f6a322de071`; the following handoff commit changes
+documentation only. Resolve the exported revision from `EXPORT-MANIFEST.json`.
+Do not activate the normal route or reuse a consumed trial to resume this work.
 
 ## Resume exactly here
 
@@ -13,12 +15,12 @@ credential provisioning or normal-route activation is underway.
 - Current source includes `f87542c` finite startup engine, `5a97850` actual runtime
   hooks, `a617086` finite receiver lifecycle and `9b501ab` local normal-path demo.
   Exact frozen-cohort collection and measured-stop classification are merged.
-  Per-role temporary reporting access cleanup is receiving final source review.
+  `fe24ed9` adds the reviewed per-role temporary reporting access cleanup.
 - Read `ARGUS-INTEGRATION-RESULT-20261030.md` for the execution report,
   `ARGUS-NORMAL-INTEGRATION-SCOPE.md` for the uninstalled normal route,
   and `ARGUS-BASELINE-RECORDING-PREPARATION.md` for the new dynamic collector.
-- Preserve the existing dirty report draft. Agent-owned source work is in separate
-  worktrees; use only reviewed commits, never reset or overwrite another tree.
+- Final source and report are committed. Agent-owned worktrees remain preserved;
+  use reviewed commits and never reset or overwrite another tree.
 - Preserve original `/home/astro/Projects/bmes-controls` at
   `91035608d1997da5ddd9909f5ebe38b00966ebd7`, old Sentry worktrees, installed roots,
   identities, consumed allowances, human records and both owner network grants.
@@ -124,33 +126,37 @@ healthy samples cannot backfill boot evidence. Missing evidence stays unknown;
 confirmed zero growth/current stopped may be a recording fault only with fresh
 independent identity and continuous-policy proof. No camera is silently dropped.
 
-## In-progress final source integration / verification
+## Completed source integration and validation
 
-The dynamic collector, finite durable startup/sender engine, protected runtime
-hooks and actual-handler local synthetic demo are merged. The demo ran successfully
-on the parent checkout at `Desktop/BMES-Argus-Integration-20261030/Normal-Demo-Reviewed`.
-Final per-role reporting-access cleanup source review is underway. These create no host
-installation, timer, credential, recording window, model call or notification.
-The final export must state the remaining actual-account/next-boot boundaries.
+The dynamic collector, finite startup engine, protected runtime hooks and exact
+reporting-access cleanup adapter are committed. Defaults remain disabled/PROPOSED.
+The actual-handler local synthetic demo passed and has a retained source launcher.
+Source-only changes installed no host unit, credential, camera action or model job.
 
-Validation already inspected: 676 recovery Python tests before the final hooks;
-146 diagnostic Node tests; 27 app tests; 15 bridge Python tests plus real local
-JS-to-Python HTTP integration; build dry-run; and 46 combined engine/runtime/demo
-cases PASS. Final recovery-suite validation will include the cleanup adapter. The first app test attempt
-failed because this isolated tree lacked dependencies; `npm ci --offline` restored
-only locked local dependencies, with no production/runtime/lockfile upgrade.
-No tracked dependency file changed. Final full recovery validation and source export
-remain to finish after cleanup review.
+Final merged recovery validation: **745 Python tests PASS** at `fe24ed9`.
+Also passed:146 diagnostic Node tests,27 app tests,15 bridge Python tests,
+actual local JS-to-Python HTTP integration and build dry-run. Browser checks passed
+for desktop/mobile demo states. The initial app tests lacked local dependencies;
+locked offline installation resolved that environment-only failure. No tracked
+lockfile, dependency version or production runtime changed.
 
-Private evidence: `.local/argus-20261030/`, ignored; never export wholesale.
-Redacted Desktop root: `/home/astro/Desktop/BMES-Argus-Integration-20261030/`.
-Include `CLOCK-PROVIDER-REVIEW-20261012.md` in the final export. Finish with a
-repeatable synthetic-only launcher, execution report, exact source/manifest,
-MORNING-HANDOFF and current disabled state. Do not push unless requested.
+Final read-only audits at20:48:20Z(Argus) and20:48:21Z(Watchtower) passed.
+All six Constant modes, recorder/Gateway PIDs/configuration, zero normal Argus
+reports, DEPLOYED timestamp and disabled normal policy remained unchanged.
+All three diagnostic roots have root/state disable and repair-pause markers;
+no Argus scoped unit was loaded or installed. Existing Watchtower units stayed
+intact. Private evidence: `.local/argus-20261030/handoff-preservation/`.
 
-Final read-only handoff audits at 20:48:20Z (Argus) and 20:48:21Z (Watchtower)
-passed. All six Constant modes, recorder/Gateway PIDs/configuration, zero normal
-Argus reports, DEPLOYED timestamp and disabled normal policy remain unchanged.
-All three diagnostic roots have root/state disable and repair-pause markers; no
-Argus scoped unit is loaded or installed. Existing Watchtower units remain intact.
-Private retained evidence: `.local/argus-20261030/handoff-preservation/`.
+Redacted export: `/home/astro/Desktop/BMES-Argus-Integration-20261030/`.
+Start with `MORNING-HANDOFF.md`; `Run-Argus-Demo.sh` runs synthetic local data only.
+The export includes the required historical `CLOCK-PROVIDER-REVIEW-20261012.md`,
+installed source manifests, exact new source archive, execution evidence and tests.
+Never export `.local/` wholesale; it retains private audit and host-local details.
+
+Next exact task: review `NEXT-ARGUS-ACTIVATION-SCOPE.md`, then approve the disabled
+normal installation/receiver refresh and actual-account rehearsal. Before any
+finite real boot observation, resolve the proposed boot/minimum/window policy and
+existing deployed-system owner/staff delivery impact; provision and independently
+arm exact per-role cleanup. Actual new-unit sandbox, next-boot capture, normal
+arrival and credential watchdog operation are unperformed. No repair/model/camera
+stop/notification test or recurring operation is included in this handoff.
