@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "mode": "disabled",
+  "policy_status": "PROPOSED",
+  "approval": false,
+  "system": "argus-ser5",
+  "plan_id": null,
+  "candidate_commit": "73d0c5351480875b44b8f9ebbb908c8da29a9cdd",
+  "machine_sha256": null,
+  "expected_before": null
+}
