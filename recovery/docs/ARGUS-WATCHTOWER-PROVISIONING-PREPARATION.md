@@ -72,10 +72,12 @@ or modify candidate source. Drift or a conflicting destination stops that step.
 ## Remaining integration and activation checks
 
 The reviewed preparation functions and bounded peer collector are implemented.
-The two-host private transport and a full shared-loader rehearsal must be tested
-with both actual preparation functions before this administrative package is
-called ready. Actual host installation/imports, provisioning, cleanup arm,
-new-key route, HMAC and revocation tests remain unperformed.
+The two-host private transport and full shared-loader rehearsal now pass locally
+with both actual preparation functions. Actual Watchtower preflight found its
+service-owned runtime ancestor and blocked installation before mutation. Read
+`ARGUS-ADMINISTRATIVE-RESULT-20261030.md`; a corrected root-source/control layout
+is required. Actual Watchtower sidecar imports, provisioning, cleanup arm, new-key
+route, HMAC and revocation tests remain unperformed.
 
 After both role cleanup arms are verified, a later activation driver may enable
 only the scoped reporting transport while normal intake remains disabled. A

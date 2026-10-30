@@ -6,6 +6,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import stat
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from recovery.deploy import argus_bootstrap_loader as loader
 
@@ -109,6 +112,18 @@ except Exception as error:
     def test_existing_foreign_package_is_not_silently_replaced(self):
         prelude="import types\nsys.modules['recovery']=types.SimpleNamespace(__file__='/tmp/foreign/recovery/__init__.py')"
         self.assertEqual(self.invoke(prelude)['reason'],'bootstrap_foreign_runtime_already_imported')
+
+    def test_root_owned_leaf_does_not_authorize_service_owned_watchtower_ancestor(self):
+        # Reproduce the actual-host boundary without changing local ownership.
+        leaf=Path('/opt/ddk-watchtower/argus-normal-observation/recovery/argus_access_cleanup.py')
+        def metadata(path):
+            directory=path!=leaf
+            return SimpleNamespace(st_uid=999 if path==Path('/opt/ddk-watchtower') else 0,
+                st_mode=(stat.S_IFDIR|0o750) if directory else (stat.S_IFREG|0o644),
+                st_nlink=1,st_size=100)
+        with patch.object(Path,'lstat',metadata),patch.object(Path,'is_symlink',return_value=False):
+            with self.assertRaisesRegex(ValueError,'bootstrap_parent_unprotected'):
+                loader.protected(leaf)
 
 
 if __name__=='__main__':unittest.main()

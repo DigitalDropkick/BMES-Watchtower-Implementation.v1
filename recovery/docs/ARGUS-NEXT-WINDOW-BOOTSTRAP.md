@@ -1,5 +1,9 @@
 # Prepared Argus next-window artifacts and remaining bootstrap
 
+Current execution status: Argus helpers are installed disabled; Watchtower privileged
+installation is blocked by its service-owned source ancestor. Read
+`ARGUS-ADMINISTRATIVE-RESULT-20261030.md` before using this design.
+
 These additive administrative files are separate from installed runtime candidate
 `73d0c5351480875b44b8f9ebbb908c8da29a9cdd`. They do not replace that candidate,
 create a reporting credential, claim an observation, install a service or enable
@@ -157,9 +161,10 @@ they are not routine work being handed to the owner.
    Verify both endpoint file hashes privately. Keep root-owned credential
    directories, the report private key readable only by `bmesecurity`, and the
    Watchtower secret readable only by the existing receiver account/group.
-   This coordinated transfer/provisioning script still needs implementation and
-   review; existing Sentry provisioning entrypoints have the wrong identity,
-   SETUP gate and paths and must not be invoked wholesale.
+   The coordinated private handoff is now implemented and locally rehearsed in
+   `argus_private_provisioning.py`; actual provisioning remains unperformed.
+   Existing Sentry provisioning entrypoints have the wrong identity, SETUP gate
+   and paths and must not be invoked wholesale.
 6. Install and arm both independent exact-plan cleanup service/timer pairs while
    observation remains disabled, then inspect their actual `Unit`, `OnCalendar`,
    next deadline, active state, service command, source hashes and sandbox. Test

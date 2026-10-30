@@ -1,7 +1,9 @@
 # Private two-host report provisioning — prepared only
 
-`argus_private_provisioning.py` closes the private credential handoff seam. It has
-not been installed or invoked on either host. The current site boot missed the
+`argus_private_provisioning.py` closes the private credential handoff seam. Its package is
+installed and import-checked on Argus only; the private endpoint has never been
+invoked live. Watchtower installation is blocked by its service-owned source
+ancestor. Read `ARGUS-ADMINISTRATIVE-RESULT-20261030.md`. The current site boot missed the
 approved120-second capture gate; this work does not reopen that gate, extend a
 lease, create credentials or activate normal observation.
 

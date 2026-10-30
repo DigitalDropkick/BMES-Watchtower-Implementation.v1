@@ -1,6 +1,10 @@
 # Argus finite reporting provisioning — prepared, not installed
 
-This source-only helper prepares the reporting credentials for one separately
+Status: Argus administrative source is installed disabled and import-checked;
+Watchtower is blocked by its privileged source ancestry. See
+`ARGUS-ADMINISTRATIVE-RESULT-20261030.md`. No reporting credentials were created.
+
+This helper prepares the reporting credentials for one separately
 approved900-second normal observation. It does not activate transport, collect
 recordings, invoke a model, alter cameras, send notifications or install a timer.
 The installed73d0c535 runtime and all closed trials remain unchanged.
@@ -59,7 +63,8 @@ Remaining executable integration: the root-owned sidecar loader and bounded
 private two-host coordinator must be installed/rehearsed separately. The sidecar
 must explicitly load this helper and the reviewed watchdog observer while importing
 runtime modules from the immutable73 candidate; copying new code into73 is not
-permitted. The source-only loader is being prepared independently. Pinned
+permitted. The loader and private coordinator now pass local rehearsals; the actual
+Argus loader passed, while the Watchtower root-source check blocked installation. Pinned
 known_hosts is a required nonsecret precursor and is not manufactured by this
 helper. Both-role attestation, disabled authenticated preflight, actual ready
 preflight, final enable and one-time launch remain separate gates. This helper

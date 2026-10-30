@@ -2,7 +2,10 @@
 
 SECTION A COMPLETE. ARGUS IS NOW BACK ONLINE AT THE SITE.
 New observation and diagnostic execution remain disabled. Read
-`ARGUS-DISABLED-INSTALLATION-RESULT-20261030.md` first for actual installation,
+`ARGUS-ADMINISTRATIVE-RESULT-20261030.md` first: Argus administrative installation
+passed, but Watchtower installation stopped before mutation because its service
+home is owned by UID999 and cannot be a root-execution source ancestor. Then read
+`ARGUS-DISABLED-INSTALLATION-RESULT-20261030.md` for the earlier normal installation,
 account/sandbox verification, hashes, preservation and exact rollback.
 Read `ARGUS-SITE-STATUS-20261030.md` for the subsequent 22:37Z read-only return
 check. Recorder and Gateway were active, but uptime was already 27 minutes:
@@ -22,8 +25,14 @@ this boot cannot satisfy the approved 120-second witness gate. No window began.
   provisioning now has tested actual ACCESS binding, callback bounds, independent
   cleanup-lock access and truthful partial/unknown results. Latest affected
   provisioning/observer suite: 28 tests PASS at `1b1bafb`. Watchtower provisioning,
-  peer attestation, trusted sidecar loader and private handoff integration remain
-  source preparation; do not mistake partial source for installed tooling.
+  peer attestation, trusted sidecar loader and private handoff now pass local
+  rehearsals. Frozen tools commit `20649319cebd7424375674080eab493f8cc6b236`: full
+  merged suite823 PASS. A later test-only ancestor regression passed in the
+  seven-test loader suite. All six packaged source files remain unchanged.
+- Tools2064931 are installed only on Argus under `/opt/bmes-argus-window-tools/`
+  with actual root loader/crypto import and disabled sender PASS. Watchtower has
+  no tools installation, new wrapper, staging relocation, credential or plan.
+  Do not call the package executable there or weaken the ancestor check.
 
 ```sh
 cd /home/astro/Projects/bmes-argus-anthropic-20261030
@@ -71,8 +80,10 @@ boot has occurred; by restored access the 120-second capture gate was missed.
 No new live identity has been selected and no window is running. Preserve that
 outcome; later source work cannot manufacture this boot's missing witness.
 
-Finish and review source-only scoped provisioning and independent cleanup wiring.
-Then, with the actual power-on opportunity, stage only reviewed helpers, verify
+Next engineering task: correct Watchtower root-executed source and control paths
+without changing its service-home ownership. Rehearse a new candidate before any
+further Watchtower installation. The current candidate cannot run privileged
+Watchtower preparation. Then, with a qualifying boot opportunity, verify
 current source/state and arm one new fixed 900-second lease with independent
 per-role cleanup before transport activation. Read
 `ARGUS-NEXT-WINDOW-BOOTSTRAP.md` for exact ordering and unresolved actual checks.
