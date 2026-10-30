@@ -14,8 +14,10 @@ ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 argus '
 ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 astro@100.96.25.43 'sudo -n timeout 25s python3 -B - --role watchtower' < recovery/deploy/argus_preservation_audit.py > .local/argus-20261030/final-preservation/watchtower.json
 ```
 
-Retain each output and inspect it even if SSH returns zero: `audit_incomplete`
-means the audit failed to finish and must not be reported as preservation PASS.
+Retain and inspect each output. Exit 1 with `audit_incomplete` means the audit
+failed to finish; exit 2 means at least one comparison failed, with its actual
+result preserved. Exit 0 means the listed comparisons passed, subject to the
+proof limits below; it is not a comprehensive historical preservation claim.
 Each host has a 20-second internal bound and 25-second external bound. Commands
 have a three-second bound; metadata files and database row sets are bounded.
 Errors emit only their type. No configuration values, credential stores, camera

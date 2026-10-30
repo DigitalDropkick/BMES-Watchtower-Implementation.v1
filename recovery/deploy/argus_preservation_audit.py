@@ -70,7 +70,7 @@ def unit(name, user=False):
 
 def units():
     # Names only; neither descriptions nor service command/environment values.
-    pattern = re.compile(r'^(?:bmes-argus|bmes-diagnostic|ddk-watchtower|bmes-controls|sentry-)')
+    pattern = re.compile(r'^(?:bmes-argus|bmes-diagnostic|bmes-rp-|ddk-watchtower|bmes-controls|sentry-)')
     result = {}
     for operation, key in [('list-units', 'loaded'), ('list-unit-files', 'installed')]:
         lines = run(['/usr/bin/systemctl', operation, '--all', '--plain', '--no-legend', '--no-pager']).splitlines()
@@ -191,7 +191,10 @@ def main():
         result = {'role': args.role, 'read_only': True, 'error_type': type(exc).__name__,
                   'outcome': 'audit_incomplete'}
     print(json.dumps(result, sort_keys=True, allow_nan=False))
+    if result.get('outcome') == 'audit_incomplete':
+        return 1
+    return 0 if all(value is True for value in result['result']['checks'].values()) else 2
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

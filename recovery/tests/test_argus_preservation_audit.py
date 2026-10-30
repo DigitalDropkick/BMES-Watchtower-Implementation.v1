@@ -65,9 +65,34 @@ class PreservationAuditTests(unittest.TestCase):
         with patch('sys.argv', ['audit', '--role', 'argus']), patch.object(audit.os, 'geteuid', return_value=0), \
              patch.object(audit.signal, 'alarm'), patch.object(audit.signal, 'signal'), \
              patch.object(audit, 'argus', side_effect=ValueError('synthetic-secret')), contextlib.redirect_stdout(output):
-            audit.main()
+            exit_code = audit.main()
         self.assertNotIn('synthetic-secret', output.getvalue())
         self.assertEqual(json.loads(output.getvalue())['outcome'], 'audit_incomplete')
+        self.assertEqual(exit_code, 1)
+
+    def test_failed_comparison_returns_nonzero_with_evidence(self):
+        output = io.StringIO()
+        value = {'checks': {'preserved': False}, 'observation': 'retained'}
+        with patch('sys.argv', ['audit', '--role', 'argus']), patch.object(audit.os, 'geteuid', return_value=0), \
+             patch.object(audit.signal, 'alarm'), patch.object(audit.signal, 'signal'), \
+             patch.object(audit, 'argus', return_value=value), contextlib.redirect_stdout(output):
+            self.assertEqual(audit.main(), 2)
+        self.assertEqual(json.loads(output.getvalue())['result'], value)
+
+    def test_matching_comparison_returns_zero(self):
+        with patch('sys.argv', ['audit', '--role', 'argus']), patch.object(audit.os, 'geteuid', return_value=0), \
+             patch.object(audit.signal, 'alarm'), patch.object(audit.signal, 'signal'), \
+             patch.object(audit, 'argus', return_value={'checks': {'preserved': True}}), \
+             contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(audit.main(), 0)
+
+    def test_finite_collection_units_listed_without_unrelated_units(self):
+        listed = 'bmes-rp-abc.service loaded active running private description\nforeign.service loaded active running private description\n'
+        with patch.object(audit, 'run', return_value=listed):
+            value = audit.units()
+        self.assertEqual(value['loaded'], [['bmes-rp-abc.service', 'loaded', 'active', 'running']])
+        self.assertNotIn('private', json.dumps(value))
+        self.assertNotIn('foreign', json.dumps(value))
 
 
 if __name__ == '__main__':
