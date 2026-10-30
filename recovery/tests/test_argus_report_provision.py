@@ -38,7 +38,7 @@ class Host(provision.Host):
         provision.require((self.base/'control/OBSERVATION_DISABLED').is_file(),'missing_stop')
     def arm_cleanup(self,manifest,callback,clock):
         callback(manifest)
-        return {'armed':True,'actual_access_verified':True,'current_binding_verified':True,'access_sha256':provision.core.digest(manifest),'plan_id':manifest['plan_id'],
+        return {'armed':True,'actual_access_verified':True,'actual_current_binding_verified':True,'access_sha256':provision.core.digest(manifest),'plan_id':manifest['plan_id'],
                 'expires_at':manifest['expires_at'],'role':'argus','cleanup_due_at':manifest['expires_at']-30}
     def write_credential(self,path,value,public=False):
         self.writes+=1
@@ -107,7 +107,8 @@ class ProvisionTests(unittest.TestCase):
     def test_partial_write_is_durable_unknown_without_retry(self):
         self.host.fail_write=2;result=self.run_prepare()
         self.assertEqual(result['outcome'],'UNKNOWN');self.assertTrue(result['cleanup_required'])
-        self.assertFalse(result['credentials_created']);self.assertEqual(len(self.bundles),0)
+        self.assertIsNone(result['credentials_created']);self.assertEqual(result['credential_write_state'],'partial_or_unknown')
+        self.assertEqual(result['credential_files_written'],1);self.assertEqual(len(self.bundles),0)
         self.assertTrue(Path(self.files[0]).exists());self.assertFalse(Path(self.files[1]).exists())
         self.assertTrue((self.base/'access'/self.r['plan_id']/'ACCESS.json').exists())
         with self.assertRaises(ValueError):self.run_prepare()
@@ -178,6 +179,19 @@ class ProvisionTests(unittest.TestCase):
             (self.base/'startup-config.json').write_text(json.dumps(c))
         result=self.run_prepare(arm_cleanup=changed)
         self.assertEqual(result['outcome'],'UNKNOWN');self.assertEqual(self.host.writes,0)
+    def test_real_observer_receipt_field_names_are_used_by_prepare(self):
+        from recovery.tests.test_argus_window_artifacts import ArtifactTests
+        actual=ArtifactTests().observed()
+        self.assertTrue(actual['actual_current_binding_verified'])
+        original=self.host.arm_cleanup
+        def with_actual_contract(manifest,callback,clock):
+            result=original(manifest,callback,clock)
+            result.pop('actual_current_binding_verified')
+            # Use the actual observer's proof field, not an assumed spelling.
+            result.update({key:value for key,value in actual.items() if key.startswith('actual_')})
+            return result
+        self.host.arm_cleanup=with_actual_contract
+        self.assertEqual(self.run_prepare()['outcome'],'PREPARED_DISABLED')
     def test_wrong_peer_binding_stays_unknown(self):
         result=self.run_prepare(handoff=lambda b:{**self.handoff(b),'plan_id':BOOT_ID})
         self.assertEqual(result['outcome'],'UNKNOWN');self.assertFalse(result['handoff_confirmed'])

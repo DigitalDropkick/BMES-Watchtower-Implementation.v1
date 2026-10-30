@@ -198,7 +198,7 @@ def prepare(request,*,handoff=None,arm_cleanup=None,host=None,crypto=None,clock=
             'request_sha256':core.digest(request),'issued_at':request['issued_at'],'expires_at':request['expires_at'],
             'status':'provisioning_unknown_no_retry'}
         cleanup.create(folder/'PROVISION-CLAIM.json',claim)
-        result={**claim,'credentials_created':False,'handoff_confirmed':False,'observation_enabled':False,
+        result={**claim,'credentials_created':False,'credential_write_state':'none','credential_files_written':0,'handoff_confirmed':False,'observation_enabled':False,
                 'cleanup_required':False,'outcome':'UNKNOWN'}
         try:
             host.bind_disabled(request['startup_config'],original,folder)
@@ -228,14 +228,16 @@ def prepare(request,*,handoff=None,arm_cleanup=None,host=None,crypto=None,clock=
             cleanup.current_binding(manifest)
             host.assert_disabled(request)
             require(arm.get('armed') is True and arm.get('actual_access_verified') is True
-                and arm.get('current_binding_verified') is True and arm.get('access_sha256')==core.digest(manifest)
+                and arm.get('actual_current_binding_verified') is True and arm.get('access_sha256')==core.digest(manifest)
                 and arm.get('plan_id')==request['plan_id'] and arm.get('expires_at')==request['expires_at'],
                 'provision_watchdog_receipt_invalid')
             cleanup.create(folder/'CLEANUP-ARM.json',arm)
             for name,value in files:
                 require(clock()<request['expires_at']-60,'provision_lease_expired')
+                result.update(credentials_created=None,credential_write_state='partial_or_unknown')
                 host.write_credential(name,value,public=name.endswith('.pub'))
-            result['credentials_created']=True
+                result['credential_files_written']+=1
+            result.update(credentials_created=True,credential_write_state='complete')
             host.check(request)
             require(clock()<request['expires_at']-60,'provision_lease_expired')
             # Durably mark uncertainty BEFORE handing secrets to another role.
