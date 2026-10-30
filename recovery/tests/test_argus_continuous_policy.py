@@ -1,10 +1,11 @@
 """Synthetic external HTTP/filesystem; executes the real policy transaction."""
 import copy
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from recovery.argus_continuous_policy import (
     AGENT_SHA256, CORELOGIC_SHA256, MACHINE_SHA256, UNIT, VIEWS, Refused, ActualHost, NoRedirect,
+    OBJECTS, CONFIG,
     camera_map, decode, digest, execute, make_plan, modes, status_map,
 )
 
@@ -118,6 +119,9 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(self.host.current['objects'], original)
         self.assertEqual(result['elapsed_seconds'], 5)
         self.assertFalse(result['post_change_growth_or_decode_proven'])
+        self.assertEqual(result['verified_changed_settings'], [
+            {'view_id': i, 'field': 'detector.recordmode', 'before': 0, 'after': 6} for i in VIEWS])
+        self.assertTrue(result['all_other_object_fields_unchanged'])
 
     def test_duplicate_claim_never_repeats_even_if_modes_return_to_original(self):
         self.run_apply()
@@ -159,6 +163,22 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaisesRegex(Refused, 'approval_hash'):
             execute(self.host, self.journal, self.plan, 'b'*64)
         self.assertEqual(self.journal.files, {})
+
+    def test_expiry_during_apply_blocks_every_subsequent_request(self):
+        self.host.clock += 599
+        self.host.on_request = lambda host, *_: setattr(host, 'clock', host.clock+2)
+        result = self.run_apply()
+        self.assertEqual(result['reason'], 'plan_expired')
+        self.assertEqual(self.host.calls, [('recordConstant', 11)])
+
+    def test_wall_clock_step_back_cannot_extend_start_time_expiry_budget(self):
+        self.host.clock += 599
+        current_wall = self.host.clock
+        self.host.now = lambda: current_wall
+        self.host.on_request = lambda host, *_: setattr(host, 'clock', host.clock+2)
+        result = self.run_apply()
+        self.assertEqual(result['reason'], 'transaction_deadline_expired')
+        self.assertEqual(self.host.calls, [('recordConstant', 11)])
 
     def test_unhealthy_runtime_rejected_before_first_request(self):
         for field, value in [('connected', False), ('connecting', True),
@@ -210,6 +230,9 @@ class PolicyTests(unittest.TestCase):
         result = self.run_apply()
         self.assertEqual(result['reason'], 'static_objects_drift_including_counters')
         self.assertEqual(len(self.host.calls), 1)
+        self.assertEqual(self.journal.records[-1]['known_counter_changes'], [
+            {'object_type': 'cameras', 'object_id': 18, 'field': 'settings.usedbytes',
+             'before': 200, 'after': 201}])
 
     def test_setting_change_on_another_camera_is_rejected(self):
         def request(host, *_):
@@ -297,7 +320,8 @@ class PolicyTests(unittest.TestCase):
             host.request(command, view)
             host.http.assert_called_with(f'/command/{command}?ot=2&oid={view}')
         for command, view in [('recordStop', 11), ('switchOn', 12), ('recordConstant', 0),
-                             ('recordConstant', 4), ('recordConstant&cmd=restart', 11)]:
+                             ('recordConstant', 4), ('recordConstant', 11.0),
+                             ('recordConstant&cmd=restart', 11)]:
             with self.assertRaisesRegex(Refused, 'unsupported_request'):
                 host.request(command, view)
         with self.assertRaisesRegex(Refused, 'redirect_rejected'):
@@ -318,6 +342,40 @@ class PolicyTests(unittest.TestCase):
             host.http('/command/getObjects')
         host.opener.open.assert_called_once_with('http://127.0.0.1:8090/command/getObjects', timeout=2)
         response.read.assert_called_once_with(8 * 1024 * 1024 + 1)
+
+    def test_actual_snapshot_window_refuses_file_changes_during_status_lookup(self):
+        for changed, expected_error in [(OBJECTS, 'objects_changed'), (CONFIG, 'config_changed')]:
+            with self.subTest(file=changed):
+                content = {OBJECTS: b'{"before":"objects"}', CONFIG: b'{"before":"config"}'}
+                host = ActualHost.__new__(ActualHost)
+                def http(_):
+                    content[changed] = b'{"after":"PRIVATE"}'
+                    return {'objectList': [{'id': i, 'typeID': 2, 'data': {}} for i in VIEWS]}
+                host.http = http
+                with patch('recovery.argus_continuous_policy.bounded_file', side_effect=lambda path: content[path]):
+                    with self.assertRaisesRegex(Refused, expected_error):
+                        host.guarded_configuration()
+
+    def test_actual_snapshot_window_reads_both_files_twice_when_stable(self):
+        content = {OBJECTS: b'{"before":"objects"}', CONFIG: b'{"before":"config"}'}
+        host = ActualHost.__new__(ActualHost)
+        host.http = Mock(return_value={'objectList': [{'id': i, 'typeID': 2, 'data': {}} for i in VIEWS]})
+        with patch('recovery.argus_continuous_policy.bounded_file', side_effect=lambda path: content[path]) as reader:
+            objects, config, status = host.guarded_configuration()
+        self.assertEqual((objects, config), (content[OBJECTS], content[CONFIG]))
+        self.assertEqual(len(status), 6)
+        self.assertEqual([args.args[0] for args in reader.call_args_list], [OBJECTS, CONFIG, OBJECTS, CONFIG])
+        host.http.assert_called_once_with('/command/getObjects')
+
+    def test_final_configuration_reads_follow_the_last_identity_check(self):
+        content = {OBJECTS: b'original', CONFIG: b'original'}
+        host = ActualHost.__new__(ActualHost)
+        host.http = Mock(return_value={'objectList': [{'id': i, 'typeID': 2, 'data': {}} for i in VIEWS]})
+        def late_identity_check():
+            content[CONFIG] = b'concurrent-edit'
+        with patch('recovery.argus_continuous_policy.bounded_file', side_effect=lambda path: content[path]):
+            with self.assertRaisesRegex(Refused, 'config_changed'):
+                host.guarded_configuration(late_identity_check)
 
     def test_strict_json_and_camera_identity(self):
         with self.assertRaisesRegex(Refused, 'duplicate_json'):

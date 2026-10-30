@@ -119,6 +119,28 @@ def static_digest(objects):
     return digest(normalized)
 
 
+def counter_changes(before, after):
+    """Describe only a known numeric counter; never exempt it from comparison."""
+    differences = []
+    for collection in ('cameras', 'microphones'):
+        left = {item.get('id'): item for item in before.get(collection, []) if isinstance(item, dict)}
+        right = {item.get('id'): item for item in after.get(collection, []) if isinstance(item, dict)}
+        for ident in left.keys() & right.keys():
+            old = left[ident].get('settings', {}).get('usedbytes')
+            new = right[ident].get('settings', {}).get('usedbytes')
+            if type(ident) is int and type(old) is int and type(new) is int and min(old, new) >= 0 and old != new:
+                differences.append({'object_type': collection, 'object_id': ident,
+                                    'field': 'settings.usedbytes', 'before': old, 'after': new})
+    return differences
+
+
+def mode_changes(before, after):
+    left, right = modes(before), modes(after)
+    return [{'view_id': ident, 'field': 'detector.recordmode',
+             'before': left[str(ident)], 'after': right[str(ident)]}
+            for ident in VIEWS if left[str(ident)] != right[str(ident)]]
+
+
 def status_map(reply):
     require(isinstance(reply, dict) and isinstance(reply.get('objectList'), list),
             'invalid_status_reply')
@@ -310,9 +332,30 @@ class ActualHost:
         except Exception:
             raise Refused('http_result_unknown') from None
 
+    def guarded_configuration(self, verify_identity=None):
+        """Reject a save/edit overlapping the status read, without retry."""
+        raw_objects = bounded_file(OBJECTS)
+        raw_config = bounded_file(CONFIG)
+        status = status_map(self.http('/command/getObjects'))
+        if verify_identity is not None:
+            verify_identity()
+        require(sha(bounded_file(OBJECTS)) == sha(raw_objects),
+                'objects_changed_during_snapshot')
+        require(sha(bounded_file(CONFIG)) == sha(raw_config),
+                'config_changed_during_snapshot')
+        return raw_objects, raw_config, status
+
     def snapshot(self):
         self.remaining()
         try:
+            # Hash the large embedded assembly before opening the much shorter
+            # settings/status coherence window. Metadata fences an executable
+            # change while the guarded snapshot is being taken.
+            before_binary = AGENT.stat()
+            executable = bounded_file(AGENT, 100 * 1024 * 1024)
+            require(len(executable) >= CORELOGIC_OFFSET + CORELOGIC_LENGTH,
+                    'embedded_recorder_source_missing')
+            binary_fields = ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
             pid = int(subprocess.check_output(['/usr/bin/systemctl', 'show', UNIT,
                       '-p', 'MainPID', '--value'], timeout=self.remaining(), text=True).strip())
             proc = Path('/proc')/str(pid)
@@ -320,11 +363,6 @@ class ActualHost:
             require(proc.stat().st_uid == 0, 'unexpected_recorder_owner')
             # /proc/stat's comm can contain spaces; split only after its final ')'.
             start_ticks = (proc/'stat').read_text().rsplit(')', 1)[1].split()[19]
-            raw_objects = bounded_file(OBJECTS)
-            raw_config = bounded_file(CONFIG)
-            executable = bounded_file(AGENT, 100 * 1024 * 1024)
-            require(len(executable) >= CORELOGIC_OFFSET + CORELOGIC_LENGTH,
-                    'embedded_recorder_source_missing')
             binding = {'hostname': socket.gethostname(), 'unit': UNIT, 'pid': pid,
                        'start_ticks': start_ticks, 'recorder_uid': proc.stat().st_uid,
                        'boot_id': bounded_file(Path('/proc/sys/kernel/random/boot_id')).decode().strip(),
@@ -332,11 +370,18 @@ class ActualHost:
                        'agent_sha256': sha(executable),
                        'corelogic_sha256': sha(executable[CORELOGIC_OFFSET:CORELOGIC_OFFSET+CORELOGIC_LENGTH]),
                        'helper_sha256': sha(bounded_file(Path(__file__).resolve()))}
-            status = status_map(self.http('/command/getObjects'))
             # Reject PID/boot changes even within this individual snapshot.
-            require(proc.exists() and (proc/'stat').read_text().rsplit(')', 1)[1].split()[19] == start_ticks
-                    and bounded_file(Path('/proc/sys/kernel/random/boot_id')).decode().strip() == binding['boot_id'],
-                    'snapshot_identity_drift')
+            def verify_identity():
+                final_pid = int(subprocess.check_output(['/usr/bin/systemctl', 'show', UNIT,
+                                '-p', 'MainPID', '--value'], timeout=self.remaining(), text=True).strip())
+                after_binary = AGENT.stat()
+                require(proc.exists() and (proc/'stat').read_text().rsplit(')', 1)[1].split()[19] == start_ticks
+                        and final_pid == pid
+                        and bounded_file(Path('/proc/sys/kernel/random/boot_id')).decode().strip() == binding['boot_id']
+                        and all(getattr(before_binary, field) == getattr(after_binary, field)
+                                for field in binary_fields),
+                        'snapshot_identity_drift')
+            raw_objects, raw_config, status = self.guarded_configuration(verify_identity)
             return {'binding': binding, 'objects': decode(raw_objects), 'config': decode(raw_config),
                     'objects_raw_sha256': sha(raw_objects), 'config_sha256': sha(raw_config),
                     'status': status}
@@ -346,7 +391,7 @@ class ActualHost:
             raise Refused('snapshot_unavailable') from None
 
     def request(self, command, view):
-        require(command in ('recordConstant', 'recordOnDetectOn', 'switchOn') and view in VIEWS
+        require(command in ('recordConstant', 'recordOnDetectOn', 'switchOn') and type(view) is int and view in VIEWS
                 and (command != 'switchOn' or view == 11), 'unsupported_request')
         return self.http(f'/command/{command}?ot=2&oid={view}')
 
@@ -375,6 +420,7 @@ def execute(host, journal, plan, approved_hash, *, rollback=False):
     validate_snapshot(snapshot, plan, expected, allowed)
     journal.claim(phase, plan_hash)
     started = host.monotonic()
+    authority_seconds = MAX_SECONDS if rollback else min(MAX_SECONDS, plan['expires_at_epoch'] - host.now())
     target_mode, command = (0, 'recordOnDetectOn') if rollback else (6, 'recordConstant')
     changed = []
     if rollback and not targets and modes(snapshot['objects']) == original:
@@ -383,12 +429,16 @@ def execute(host, journal, plan, approved_hash, *, rollback=False):
                   'objects_sha256': snapshot['objects_raw_sha256'],
                   'static_objects_sha256': static_digest(snapshot['objects']),
                   'config_sha256': snapshot['config_sha256'], 'elapsed_seconds': 0,
+                  'verified_changed_settings': [], 'all_other_object_fields_unchanged': True,
+                  'recorder_config_unchanged': True,
                   'no_mutation_needed': True, 'post_change_growth_or_decode_proven': False}
         journal.write_once(phase+'.result.json', result)
         return result
 
     def check_deadline():
-        require(host.monotonic() - started < MAX_SECONDS, 'transaction_deadline_expired')
+        if not rollback:
+            require(host.now() < plan['expires_at_epoch'], 'plan_expired')
+        require(host.monotonic() - started < authority_seconds, 'transaction_deadline_expired')
 
     def inspect():
         check_deadline()
@@ -398,6 +448,7 @@ def execute(host, journal, plan, approved_hash, *, rollback=False):
                         'static_objects_sha256': static_digest(current['objects']),
                         'config_sha256': current['config_sha256'],
                         'binding': current['binding'], 'disk_modes': modes(current['objects']),
+                        'known_counter_changes': counter_changes(snapshot['objects'], current['objects']),
                         'runtime_status': current['status']})
         validate_snapshot(current, plan, expected, allowed)
         return current
@@ -438,6 +489,8 @@ def execute(host, journal, plan, approved_hash, *, rollback=False):
                           'objects_sha256': current['objects_raw_sha256'],
                           'static_objects_sha256': static_digest(current['objects']),
                           'config_sha256': current['config_sha256'],
+                          'verified_changed_settings': mode_changes(snapshot['objects'], current['objects']),
+                          'all_other_object_fields_unchanged': True, 'recorder_config_unchanged': True,
                           'elapsed_seconds': host.monotonic() - started,
                           'post_change_growth_or_decode_proven': False}
                 journal.write_once(phase+'.result.json', result)

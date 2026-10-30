@@ -28,11 +28,23 @@ recorder configuration hash, and the entire object configuration with only those
 six mode fields normalized. It requires all six original detector-enabled and
 forced-recording flags to be true, preserving them. Other settings, inventory,
 storage, schedules, microphones and views must compare exactly.
+Executable hashing precedes each settings/status read window. Both configuration
+files are read again after runtime status; any byte change during that window
+refuses the snapshot without retry. Unit PID, process start ticks, boot identity
+and executable metadata are also checked again before returning the snapshot.
 
 Natural counters are **not silently ignored**. A persistence update to, for
 example, `settings.usedbytes` causes `static_objects_drift_including_counters`.
-The result remains incomplete pending review of the host-local diff. The helper
-does not accept a guessed volatile-field exception or export configuration values.
+The result remains incomplete. Only hashes and selected nonsecret metadata are
+retained; this helper does not save raw configuration or a raw backup. A later
+operator cannot reconstruct arbitrary original settings from those hashes alone.
+Known numeric `settings.usedbytes` changes are described in the private checkpoint
+without being accepted. A successful result lists the actual six persisted mode
+changes and confirms all remaining object fields, including counters, compared
+exactly; recorder configuration is unchanged.
+The inverse needs only the six fixed original modes and original detector flags.
+The helper does not accept a guessed volatile-field exception or export
+configuration values.
 
 Each phase has a create-only durable claim. Every request has a fsynced
 `unknown_before_request` event before HTTP transmission and a separate acceptance
@@ -70,7 +82,9 @@ sudo /usr/bin/timeout --kill-after=2s 65s /usr/bin/python3 -B \
   --approve-plan-sha256 EXACT_PREPARED_PLAN_SHA256
 ```
 
-Prepare creates no recorder setting change. Its apply validity is ten minutes.
+Prepare creates no recorder setting change. Its apply validity is ten minutes;
+expiry is rechecked throughout the transaction, and its remaining duration is
+also frozen into a monotonic limit so a clock step back cannot extend it.
 Root must review the candidate and plan before apply. Runtime health flags are
 prerequisites only; they are not recording evidence. After a verified setting
 transaction, independently collect bounded growth and decoding evidence, preserve
