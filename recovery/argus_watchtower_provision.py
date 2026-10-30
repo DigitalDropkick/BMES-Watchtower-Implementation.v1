@@ -124,6 +124,8 @@ class Local:
             cleanup.protected(path,directory=True)
         require(all((ROOT/p).is_file() and not (ROOT/p).is_symlink() for p in ('DISABLED','OBSERVATION_DISABLED','PAUSE_REPAIRS')),
                 'provision_stop_markers_missing')
+        require(cleanup.read_json(ROOT/'transport-relay.json')=={**transport.DEFAULT_POLICY,
+                    'role':'relay','expected_hostname':'vps-vii-watchtower'},'provision_relay_not_exact_disabled_policy')
         for name,digest in bundle['source_sha256'].items():
             path=ROOT/'recovery'/(name+'.py');cleanup.protected(path)
             require(sha(path.read_bytes())==digest,'provision_installed_source_drift')

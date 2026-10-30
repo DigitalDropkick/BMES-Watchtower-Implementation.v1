@@ -33,6 +33,8 @@ class WatchtowerProvisionTests(unittest.TestCase):
             path.parent.mkdir(parents=True,exist_ok=True)
         for path in (provision.ROOT,provision.BASE/'access',provision.BASE/'control',provision.UNIT_ROOT,provision.WRAPPER_ROOT):path.mkdir(parents=True,exist_ok=True)
         for name in ('DISABLED','OBSERVATION_DISABLED','PAUSE_REPAIRS'):(provision.ROOT/name).touch()
+        (provision.ROOT/'transport-relay.json').write_text(json.dumps({**provision.transport.DEFAULT_POLICY,
+            'role':'relay','expected_hostname':'vps-vii-watchtower'}))
         provision.MACHINE_ID.write_bytes(b'synthetic-machine-id\n')
         provision.AUTHORIZED.write_bytes(b'preserved prior operator grant\n')
         for name,value in [('bmes-argus-recording-report-v1',provision.artifacts.WRAPPER),('bmes-argus-relay-root',provision.artifacts.RELAY)]:
@@ -163,6 +165,15 @@ class WatchtowerProvisionTests(unittest.TestCase):
     def test_loaded_or_existing_cleanup_unit_collision_blocks(self):
         self.host.command=lambda _:types.SimpleNamespace(stdout='loaded\n')
         with self.assertRaisesRegex(ValueError,'unit_already_loaded'):self.run_prepare()
+        self.assertFalse(provision.SECRET.exists())
+
+    def test_changed_relay_configuration_blocks_before_claim_or_credentials(self):
+        path=provision.ROOT/'transport-relay.json';before=json.loads(path.read_text())
+        for altered in ({**before,'mode':'observe'},{**before,'expected_hostname':'other'},
+                        {**before,'policy_status':'APPROVED'},{**before,'extra_route':'unreviewed'}):
+            path.write_text(json.dumps(altered))
+            with self.assertRaisesRegex(ValueError,'relay_not_exact_disabled'):self.run_prepare()
+            self.assertFalse((provision.BASE/'access'/self.planid).exists())
         self.assertFalse(provision.SECRET.exists())
 
     def test_deadline_and_provider_unrelated_extra_fields_reject(self):
