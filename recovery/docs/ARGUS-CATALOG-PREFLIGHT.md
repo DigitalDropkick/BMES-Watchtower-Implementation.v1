@@ -1,8 +1,9 @@
 # Argus diagnostic catalog preflight
 
-Source preparation only. This helper has not been installed or used for a live
-Gateway request. It does not replace the installed session setup, provider key,
-model binding, session identity or one-shot execution state.
+Source preparation only. This candidate has not been installed or used for a
+live Gateway request. Its actual pin CLI now includes catalog preflight; existing
+installed roots, provider keys, model bindings, session identities and one-shot
+execution state have not been changed by this implementation.
 
 ## Observed provisioning gap
 
@@ -57,11 +58,12 @@ written to receipts. Output contains only an allowlisted readiness verdict.
 
 ## Future installation and execution contract
 
-The package must explicitly include this helper and
-`recovery/config/openclaw-2026.10.1-catalog-contract.json` in its reviewed release
-manifest. The existing installer has not been changed by this work. A future
-package must also include the already-reviewed profile/session setup dependencies.
-There is no permission to overwrite the current installed helper in place.
+The diagnostic packager and strict installer now include this helper and
+`recovery/config/openclaw-2026.10.1-catalog-contract.json`, for exactly 29 reviewed
+source files. The existing profile/session setup dependencies remain included.
+The installer creates a new private, empty `catalog-state` directory under the
+new disabled root. No allowance or catalog approval is created. Existing roots
+cannot be overwritten. No installed file is changed by this source preparation.
 
 Before any invocation, a separately authorized installer provides a root-owned
 `maintenance/catalog-preflight.json` with:
@@ -96,8 +98,8 @@ preservation facts without exporting raw stores. Prepare this approval before a
 model allowance exists; this administrative inspector deliberately refuses
 execution state outside its provisioning scope.
 
-For refresh only, the installer also provides `<candidate>/catalog-state` owned
-by `bmesecurity`, mode 0700. This is separate from diagnostic allowance state.
+For refresh only, use the installer's `<candidate>/catalog-state`, owned by
+`bmesecurity`, mode 0700. This is separate from diagnostic allowance state.
 Records are exclusive 0600 files, atomically claimed and fsynced:
 
 ```text
@@ -120,10 +122,19 @@ node recovery/diagnostic_catalog_preflight.mjs --operation check
 node recovery/diagnostic_catalog_preflight.mjs --operation refresh
 ```
 
-The future tracked pin caller must use `setupSessionWithCatalog` with its catalog
-check approval and existing pin approval. Standalone old `session_setup --operation
-pin` is not retroactively protected by this uninstalled source. That caller/package
-wiring and actual-account end-to-end rehearsal remain integration work.
+The tracked `diagnostic_session_setup.mjs --operation pin` now calls
+`executeSetupOperation`, loads the protected catalog context with operation
+`check`, and invokes `setupSessionWithCatalog` using the **same Gateway client**
+and matching catalog/session approvals. The client connects once. Catalog
+readiness must pass before the original pin function can create its claim.
+Session creation remains unchanged and does not require a credential profile
+that has not been created yet. Refresh is still separate; the pin CLI never
+refreshes automatically. Lazy module imports avoid a static circular dependency.
+
+This wiring does not retroactively modify old installed roots. A new disabled
+installation and actual-account read-only catalog check remain deployment
+verification; another pin or model call is unnecessary for an already-correct
+session. The source's `--rehearse` includes both session and catalog schemas.
 
 ## Validation and boundaries
 
@@ -131,7 +142,12 @@ Seventeen fake-SDK cases cover ready/stale catalogs, provider/profile/order
 mismatches, missing local credentials, config/store drift, schema mismatch,
 authentication failure, timeout, duplicate/unknown refresh, expiry, malformed
 responses, output redaction, durable private files and actual pin composition.
-Together with the existing 32 session tests, all 49 cases pass.
+Together with the existing 32 session tests, all 49 cases pass. Seven additional
+tests exercise the same `executeSetupOperation` path used by the actual CLI:
+successful gate-before-claim ordering, stale/missing approvals, identity/config
+drift, schema mismatch, unchanged creation, one connection and unknown pin
+execution without another attempt. Strict installer tests verify the 29-file
+package and the separate empty private catalog-state directory.
 
 Read-only Argus inspection verified 48 installed source hashes for the status,
 refresh and scope entrypoints/direct imports plus schema, supplementing existing

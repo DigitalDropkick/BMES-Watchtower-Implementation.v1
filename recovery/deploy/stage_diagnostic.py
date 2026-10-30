@@ -37,6 +37,7 @@ SOURCE_FILES = frozenset({
     'recovery/diagnostic_profile_setup.py', 'recovery/diagnostic_profile_setup.mjs',
     'recovery/config/openclaw-2026.10.1-profile-setup-contract.json',
     'recovery/diagnostic_session_setup.mjs', 'recovery/config/openclaw-2026.10.1-session-setup-contract.json',
+    'recovery/diagnostic_catalog_preflight.mjs', 'recovery/config/openclaw-2026.10.1-catalog-contract.json',
 })
 MAX_ARCHIVE = 2_000_000
 MAX_EXPANDED = 4_000_000
@@ -176,6 +177,8 @@ def stage(archive, expected_sha256, system, commit, destination=None):
     _directory(target / 'maintenance', 0, account.pw_gid, 0o750)
     state = target / 'diagnostic-state'
     _directory(state, account.pw_uid, account.pw_gid, 0o700)
+    # Administrative refresh receipts are separate from model invocation state.
+    _directory(target / 'catalog-state', account.pw_uid, account.pw_gid, 0o700)
     for marker in ('DISABLED', 'PAUSE_REPAIRS'):
         _write(state / marker, b'', account.pw_uid, account.pw_gid, 0o600)
     for name, data in sorted(files.items()):

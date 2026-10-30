@@ -5,7 +5,6 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {verifyRuntime,setupSession} from './diagnostic_session_setup.mjs';
 
 export const AGENT='bmes-diagnostic', PROFILE='anthropic:bmes-argus-diagnostic';
 const HOME='/home/bmesecurity', PACKAGE=HOME+'/.npm-global/lib/node_modules/openclaw';
@@ -122,6 +121,7 @@ export async function setupSessionWithCatalog({catalog,setup}) {
   require(checked.ok===true,'catalog_not_ready_no_pin_claim');
   // The checked connection is reused. setupSession still performs all its own
   // disabled/config/identity/restriction checks before and after its claim/RPC.
+  const {setupSession}=await import('./diagnostic_session_setup.mjs');
   return setupSession({...setup,connect:async()=>{}});
 }
 
@@ -149,6 +149,7 @@ function rootOwned(file) {
 }
 
 export async function verifyCatalogRuntime(root) {
+  const {verifyRuntime}=await import('./diagnostic_session_setup.mjs');
   await verifyRuntime(root);
   const manifest=JSON.parse(rootOwned(path.join(root,'recovery/config/openclaw-2026.10.1-catalog-contract.json')));
   require(manifest.contract==='openclaw-2026.10.1-bmes-catalog-preflight-v1'&&manifest.version==='2026.10.1'
@@ -164,9 +165,8 @@ export async function verifyCatalogRuntime(root) {
   return {validateStatus:schema.wn,validateRefresh:schema.xn,files:Object.keys(manifest.files).length};
 }
 
-async function main() {
+function verifyCatalogInstallation(root) {
   require(process.getuid()===1000&&os.userInfo().username==='bmesecurity'&&os.hostname()==='bmesecurity-SER','wrong_catalog_account');
-  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
   require(new RegExp('^'+HOME+'/diagnostic-candidates/[0-9a-f]{40}$').test(root),'wrong_catalog_candidate_root');
   const st=fs.lstatSync(root);require(st.isDirectory()&&!st.isSymbolicLink()&&st.uid===0&&!(st.mode&0o022),'unprotected_catalog_root');
   const release=JSON.parse(rootOwned(path.join(root,'RELEASE.json')));
@@ -177,16 +177,12 @@ async function main() {
     require(!path.isAbsolute(name)&&!name.split('/').includes('..')&&HASH.test(expected),'invalid_catalog_release_path');
     require(sha(rootOwned(path.join(root,name)))===expected,'catalog_source_drift');
   }
-  const runtime=await verifyCatalogRuntime(root),args=process.argv.slice(2);
-  if(stable(args)===stable(['--rehearse'])) {
-    const checks={status:runtime.validateStatus(statusParams()),refresh:runtime.validateRefresh(refreshParams()),
-      rejects_unknown:!runtime.validateRefresh({...refreshParams(),arbitraryCatalogField:true})};
-    require(Object.values(checks).every(Boolean),'catalog_schema_rehearsal_failed');
-    process.stdout.write(JSON.stringify({ok:true,label:'ACTUAL SCHEMA; SYNTHETIC PARAMS; ZERO RPC',checks,
-      runtime_files_verified:runtime.files,model_calls:0,gateway_requests:0})+'\n');return;
-  }
-  require(args.length===2&&args[0]==='--operation'&&['check','refresh'].includes(args[1]),'invalid_catalog_operation');
-  const operation=args[1],approvalPath=path.join(root,'maintenance/catalog-preflight.json');
+}
+
+export async function prepareCatalogContext(root,operation) {
+  verifyCatalogInstallation(root);
+  const runtime=await verifyCatalogRuntime(root);
+  const approvalPath=path.join(root,'maintenance/catalog-preflight.json');
   const rawApproval=rootOwned(approvalPath),approval=JSON.parse(rawApproval);
   let gateway;
   const preflight=async()=>{
@@ -203,16 +199,33 @@ async function main() {
   };
   validateApproval(approval,operation,path.basename(root),Date.now()/1000);
   validateInspection(await preflight(),approval);
+  return {approval,preflight,...runtime,gatewayToken:()=>gateway.auth.token};
+}
+
+async function main() {
+  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+  verifyCatalogInstallation(root);
+  const args=process.argv.slice(2);
+  if(stable(args)===stable(['--rehearse'])) {
+    const runtime=await verifyCatalogRuntime(root);
+    const checks={status:runtime.validateStatus(statusParams()),refresh:runtime.validateRefresh(refreshParams()),
+      rejects_unknown:!runtime.validateRefresh({...refreshParams(),arbitraryCatalogField:true})};
+    require(Object.values(checks).every(Boolean),'catalog_schema_rehearsal_failed');
+    process.stdout.write(JSON.stringify({ok:true,label:'ACTUAL SCHEMA; SYNTHETIC PARAMS; ZERO RPC',checks,
+      runtime_files_verified:runtime.files,model_calls:0,gateway_requests:0})+'\n');return;
+  }
+  require(args.length===2&&args[0]==='--operation'&&['check','refresh'].includes(args[1]),'invalid_catalog_operation');
+  const operation=args[1],context=await prepareCatalogContext(root,operation);
   const {GatewayClient}=await import(pathToFileURL(PACKAGE+'/dist/plugin-sdk/gateway-runtime.js').href);
   let resolve,reject;const ready=new Promise((yes,no)=>{resolve=yes;reject=no;});
-  const client=new GatewayClient({url:'ws://127.0.0.1:18789',token:gateway.auth.token,clientName:'gateway-client',
+  const client=new GatewayClient({url:'ws://127.0.0.1:18789',token:context.gatewayToken(),clientName:'gateway-client',
     mode:'backend',role:'operator',scopes:operation==='refresh'?['operator.read','operator.write','operator.admin']:['operator.read'],
     sharedStateMode:'read-only',deviceIdentity:null,hostDeps:{logDebug(){},logError(){}},onHelloOk:resolve,onConnectError:reject});
   const timer=setTimeout(()=>{client.stop();process.exit(1);},60000);
   try {
-    const result=await catalogPreflight({client,approval,operation,commit:path.basename(root),
-      store:operation==='refresh'?catalogStore(path.join(root,'catalog-state'),approval.setup_id):null,
-      preflight,...runtime,connect:async()=>{client.start();await ready;}});
+    const result=await catalogPreflight({client,...context,operation,commit:path.basename(root),
+      store:operation==='refresh'?catalogStore(path.join(root,'catalog-state'),context.approval.setup_id):null,
+      connect:async()=>{client.start();await ready;}});
     process.stdout.write(JSON.stringify(result)+'\n');if(!result.ok)process.exitCode=2;
   } finally {clearTimeout(timer);await client.stopAndWait({timeoutMs:500});}
 }

@@ -58,6 +58,9 @@ class ArchiveTests(unittest.TestCase):
         files, manifest = installer.validate_archive(raw, digest, COMMIT)
         self.assertEqual(set(files), installer.SOURCE_FILES | {'RELEASE.json'})
         self.assertEqual(manifest['commit'], COMMIT)
+        self.assertEqual(len(installer.SOURCE_FILES), 29)
+        self.assertIn('recovery/diagnostic_catalog_preflight.mjs', files)
+        self.assertIn('recovery/config/openclaw-2026.10.1-catalog-contract.json', files)
 
     def test_archive_and_source_hash_and_commit_target_rejections(self):
         raw, digest = archive()
@@ -154,11 +157,14 @@ class InstallationTests(unittest.TestCase):
         for name in result['stop_markers']:
             self.assertTrue((self.target / name).is_file())
         self.assertEqual((self.target / 'diagnostic-state').stat().st_mode & 0o777, 0o700)
+        self.assertEqual((self.target / 'catalog-state').stat().st_mode & 0o777, 0o700)
+        self.assertEqual(list((self.target / 'catalog-state').iterdir()), [])
         self.assertEqual((self.target / 'maintenance').stat().st_mode & 0o777, 0o750)
         self.assertEqual(json.loads((self.target / 'diagnostic.json').read_bytes())['system'], 'argus-ser5')
         self.assertTrue(all(not (self.target / name).stat().st_mode & 0o022 for name in installer.SOURCE_FILES))
         self.chown.assert_any_call(self.target, 0, os.getgid())
         self.chown.assert_any_call(self.target / 'diagnostic-state', 1000, os.getgid())
+        self.chown.assert_any_call(self.target / 'catalog-state', 1000, os.getgid())
         before = (self.target / 'INSTALLATION.json').read_bytes()
         with self.assertRaisesRegex(ValueError, 'already_present'):
             self.install()

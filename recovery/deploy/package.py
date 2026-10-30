@@ -59,6 +59,7 @@ def main():
                  "recovery/diagnostic_profile_setup.py", "recovery/diagnostic_profile_setup.mjs",
                  "recovery/config/openclaw-2026.10.1-profile-setup-contract.json",
                  "recovery/diagnostic_session_setup.mjs", "recovery/config/openclaw-2026.10.1-session-setup-contract.json",
+                 "recovery/diagnostic_catalog_preflight.mjs", "recovery/config/openclaw-2026.10.1-catalog-contract.json",
                  "recovery/connection_test.py", "recovery/config/diagnostic-binding-proposed.json",
                  "recovery/config/diagnostic-smoke-disabled.json", "recovery/config/openclaw-2026.10.1-contract.json",
                  "recovery/config/diagnostic-disabled.json", "recovery/deploy/verify_release.py")]

@@ -134,6 +134,18 @@ export async function setupSession({client,approval,operation,commit,store,prefl
   }
 }
 
+export async function executeSetupOperation({root,loadCatalogContext,...setup}) {
+  // This is the actual CLI orchestration seam, shared by main and regression
+  // tests. Creation remains unchanged; every CLI pin now requires the protected
+  // catalog approval and read-only gate before setupSession can claim anything.
+  if(setup.operation==='create')return setupSession(setup);
+  require(setup.operation==='pin'&&path.basename(root)===setup.commit,'invalid_catalog_pin_scope');
+  const catalog=await import('./diagnostic_catalog_preflight.mjs');
+  const context=await (loadCatalogContext??catalog.prepareCatalogContext)(root,'check');
+  return catalog.setupSessionWithCatalog({catalog:{...context,client:setup.client,operation:'check',
+    commit:setup.commit,connect:setup.connect,clock:setup.clock},setup});
+}
+
 export function fileStore(directory,setupId,operation) {
   require(UUID.test(setupId) && ['create','pin'].includes(operation),'invalid_setup_ledger_scope');
   const prefix='session-setup-'+setupId+'-'+operation;
@@ -210,9 +222,13 @@ async function main() {
   const args=process.argv.slice(2);
   if (same(args,['--rehearse'])) {
     const id={session_id:'00000000-0000-4000-8000-000000000001',lifecycle_revision:'00000000-0000-4000-8000-000000000002'};
+    const catalog=await import('./diagnostic_catalog_preflight.mjs');
+    const catalogRuntime=await catalog.verifyCatalogRuntime(root);
     const checks={create:runtime.validateCreate(createParams()),restrict:runtime.validatePatch(patchParams(id)),
       pin:runtime.validatePatch(patchParams(id,true)),
-      rejects_unknown:!runtime.validateCreate({...createParams(),unexpectedSetupField:true})};
+      rejects_unknown:!runtime.validateCreate({...createParams(),unexpectedSetupField:true}),
+      catalog_status:catalogRuntime.validateStatus(catalog.statusParams()),
+      catalog_refresh:catalogRuntime.validateRefresh(catalog.refreshParams())};
     require(Object.values(checks).every(Boolean),'session_setup_schema_rehearsal_failed');
     process.stdout.write(JSON.stringify({ok:true,label:'ACTUAL RUNTIME; SYNTHETIC PARAMS; ZERO RPC',checks,
       runtime_files_verified:runtime.files,gateway_requests:0,model_calls:0})+'\n');return;
@@ -249,7 +265,7 @@ async function main() {
     onHelloOk:resolve,onConnectError:reject});
   const timer=setTimeout(()=>{client.stop();process.exit(1);},60000);
   try {
-    const result=await setupSession({client,approval,operation,commit:path.basename(root),
+    const result=await executeSetupOperation({root,client,approval,operation,commit:path.basename(root),
       store:fileStore(path.join(root,'diagnostic-state'),approval.setup_id,operation),preflight,
       validateCreate:runtime.validateCreate,validatePatch:runtime.validatePatch,
       connect:async()=>{client.start();await ready;}});
