@@ -33,6 +33,7 @@ def envelope(p, end=40, sequence=1, count=4, double_view=False, boot=BOOT, boot_
              devices=[{'device_id': opaque('physical-' + str(i)), 'views': [
                  {'view_id': opaque('view-' + str(i) + '-' + str(j)), 'identity_observed': True,
                   'recording_policy': 'continuous', 'growth_measured': True,
+                  'recording_now': True,
                   'growth_bytes': 123456, 'decode_verified': True, 'decoded_frames': 12,
                   'media_observed_at': boot + end - 1}
                  for j in range(2 if double_view and i == 0 else 1)]} for i in range(count)])
@@ -239,7 +240,7 @@ class BootInventoryTests(unittest.TestCase):
 
     def test_old_playable_media_zero_growth_and_missing_measurements_do_not_qualify(self):
         p, _, ready = qualify()
-        for change in [{'growth_bytes': 0}, {'growth_measured': False}, {'decoded_frames': 0},
+        for change in [{'growth_bytes': 0}, {'growth_measured': False}, {'decoded_frames': 0}, {'recording_now': None},
                        {'decode_verified': None}, {'media_observed_at': BOOT - 1}]:
             e = signed_change(envelope(p, end=400, sequence=3), lambda r: r['devices'][0]['views'][0].update(change))
             result = advance(p, ready['state'], e, BOOT + 402)

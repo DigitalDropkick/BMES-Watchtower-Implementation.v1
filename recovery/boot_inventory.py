@@ -185,10 +185,12 @@ def _observation(envelope, policy, now):
             _require(isinstance(warnings, dict) and set(warnings) <= WARNING_CATEGORIES
                      and all(type(n) is int and 0 <= n <= 1000000 for n in warnings.values()), 'invalid_warning_counts')
             healthy = (measured and playable and fresh_media and view.get('identity_observed') is True
+                       and view.get('recording_now') is True
                        and not any(value for category, value in warnings.items() if category != 'timestamp'))
             complete = complete and healthy and recording_policy == 'continuous'
             samples[view['view_id']] = {'status': 'sampled_recording' if healthy else 'unknown',
                 'growth_measured': measured, 'playable_and_fresh': playable and fresh_media,
+                'recording_now': view.get('recording_now'),
                 'continuous_policy_verified': recording_policy == 'continuous',
                 'growth_bytes': view.get('growth_bytes'), 'decoded_frames': view.get('decoded_frames'),
                 'media_observed_at': media if _number(media) else None, 'warning_counts': warnings}

@@ -35,7 +35,7 @@ REPORT_FIELDS = set(BINDINGS) | {
     'inventory_complete', 'boot_id', 'boot_started_at', 'measurement_started_at',
     'observed_at', 'sequence', 'devices', 'storage'}
 VIEW_FIELDS = {'view_id', 'identity_observed', 'recording_policy', 'growth_measured',
-               'growth_bytes', 'decode_verified', 'decoded_frames', 'media_observed_at'}
+               'growth_bytes', 'decode_verified', 'decoded_frames', 'media_observed_at', 'recording_now'}
 DEFAULT_POLICY = {**boot_inventory.DEFAULT_POLICY, 'disable_file': None,
                   'authentication_key_sha256': None,
                   'observation_issued_at': None, 'observation_expires_at': None}
@@ -156,6 +156,7 @@ def adapt_collector(report, policy, sequence):
             mode, scheduled = modes.get(str(slot), modes.get(slot)), schedules.get(str(slot), schedules.get(slot))
             continuous = mode == 6 and type(mode) is int and scheduled is False and inventory.get('global_schedule_entry_count') == 0
             views.append({'view_id': view_hash, 'identity_observed': identity_present,
+                          'recording_now': row.get('recording_now') if type(row.get('recording_now')) is bool else None,
                           'recording_policy': 'continuous' if continuous else 'other' if type(mode) is int else 'unknown',
                           'growth_measured': measured, 'growth_bytes': amount,
                           'decode_verified': decoded, 'decoded_frames': frames, 'media_observed_at': media,
@@ -186,7 +187,7 @@ def _schema(report):
         for view in device['views']:
             if not isinstance(view, dict) or not VIEW_FIELDS <= set(view) <= VIEW_FIELDS | {'warning_counts'}:
                 raise ValueError('unexpected_view_fields')
-            for name in ('growth_measured', 'decode_verified'):
+            for name in ('growth_measured', 'decode_verified', 'recording_now'):
                 if view[name] is not None and type(view[name]) is not bool:
                     raise ValueError('invalid_measurement_flag')
             if type(view['identity_observed']) is not bool:

@@ -40,6 +40,7 @@ def run(directory, now=None):
                       devices=[{'device_id': opaque('synthetic-device-' + str(i)), 'views': [
                           {'view_id': opaque('synthetic-view-' + str(i)), 'identity_observed': True,
                            'recording_policy': 'continuous', 'growth_measured': True, 'growth_bytes': 1500000,
+                           'recording_now': True,
                            'decode_verified': True, 'decoded_frames': 50, 'media_observed_at': boot + end - 10,
                            'warning_counts': {'timestamp': 0}}]} for i in range(3 if missing else 4)])
         raw = canonical(report)
@@ -49,6 +50,7 @@ def run(directory, now=None):
     stale = store.status(now=boot + 526)
     missing = send(600, 3, missing=True)
     resumed = send(900, 4)
+    (directory / 'OBSERVATION_DISABLED').touch(mode=0o600)
     view = store.status(now=now)
     outcomes = {'label': 'SYNTHETIC INPUTS AND SIMULATED EVALUATION TIMES; no host/recording/provider proof',
                 'first_boot_capture': first, 'fresh': fresh, 'stale': stale, 'missing': missing, 'resumed': resumed,
@@ -59,7 +61,6 @@ def run(directory, now=None):
     (directory / 'policy.json').write_bytes(canonical(policy)); (directory / 'policy.json').chmod(0o600)
     (directory / 'transitions.json').write_bytes(canonical(outcomes)); (directory / 'transitions.json').chmod(0o600)
     (directory / 'index.html').write_text(render_html(view))
-    (directory / 'OBSERVATION_DISABLED').touch(mode=0o600)
     return {'directory': str(directory), 'assertions': outcomes['assertions'],
             'disabled': True, 'processes_started': 0, 'production_access': False}
 

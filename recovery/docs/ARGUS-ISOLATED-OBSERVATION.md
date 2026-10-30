@@ -65,7 +65,9 @@ device/view inventory digest. It preserves unknown growth, missing MP4 playback,
 warning counts and actual recording time. It never substitutes the recent
 inspection time for the recording timestamp. Mode `Constant (6)` is considered
 continuous only with no camera schedule and no global schedule entries. A
-current `recording_now` flag does not establish continuous policy.
+current `recording_now` flag does not establish continuous policy. A false or
+unavailable current recording flag remains unknown even when the preceding
+interval grew and an older sample decoded; the adapter cannot promote it.
 
 Reports contain only opaque identity digests, measurements and timing. Source
 addresses, media paths, credentials and footage are excluded by the intake's

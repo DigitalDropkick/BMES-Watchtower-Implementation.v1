@@ -88,6 +88,17 @@ class ArgusObservationAdapterTests(unittest.TestCase):
         self.assertIsNone(view['decode_verified']); self.assertFalse(view['identity_observed'])
         self.assertEqual(sum(len(d['views']) for d in adapted['devices']), 6)
 
+    def test_current_recorder_flag_unknown_is_not_promoted_by_adapter(self):
+        p, report = collector_fixture()
+        report['views'][0]['recording_now'] = None
+        adapted = adapt_collector(report, p, 1)
+        view = next(v for d in adapted['devices'] for v in d['views'] if v['view_id'] == report['inventory']['view_digests']['11'])
+        self.assertIsNone(view['recording_now'])
+        result = advance(p, None, {'report': adapted, 'receipt': {'authenticated': True, 'source': 'trusted_collector',
+                         'collector_sha256': p['collector_sha256'], 'report_sha256': digest(adapted),
+                         'received_at': BOOT + 1001}}, BOOT + 1001)
+        self.assertEqual(result['current_view_measurements'][view['view_id']]['status'], 'unknown')
+
     def test_policy_storage_boot_operational_or_source_drift_rejected(self):
         p, report = collector_fixture()
         changes = [lambda r: r.update(system='sentry-ser5'), lambda r: r.update(policy_sha256='f' * 64),
