@@ -78,10 +78,10 @@ Raw samples retained in `.local/argus-20261030/argus-watchtower-clock-rehearsal.
 its historical `sentry` measurement role is explicitly labeled Argus. It is not
 a future maintenance activation check.
 
-One bounded TCP/22 connection from Argus's bmesecurity account to Watchtower
-timed out after 3.004 seconds. Both remain reachable from this operator host.
-The actual failing network layer is still being investigated; no policy, grant,
-firewall or service change was made. The existing Sentry grant is preserved.
+The initial bounded TCP/22 connection from Argus's bmesecurity account to
+Watchtower timed out after 3.004 seconds. The later correlated investigation
+above established the delivered Tailscale policy boundary. Both remain reachable
+from this operator host. No policy, grant, firewall or service change was made.
 
 Next: finish the finite live-observation walkthrough, use the final collector
 after the policy change, immediately ingest real captures into the private local
@@ -180,10 +180,11 @@ multi-agent preservation delta. Post-write config hash:
 `71ccb9a189cae49c1df5f49b7d691c7e31172579124aa152d136604f18a8c562`.
 Gateway PID 1644 and recorder PID 12409 were preserved.
 
-One new session was created and restricted without an initial turn:
+At initial setup, one new session was created and restricted without an initial turn:
 session `bd7dbe47-d584-47dd-bc15-838dcf814546`, lifecycle
 `5895d56a-3139-4af2-98e7-5534cbdddd01`. Actual effective tool count is zero,
-delivery is denied, and model calls remain zero. Provisioning receipts remain
+delivery was denied, and model calls were then zero. The successful later
+synthetic invocation is recorded above. Provisioning receipts remain
 in the original candidate state; do not repeat registration or creation.
 
 The pre-key inspection correctly stopped on npm's 0664 files. A source-only
@@ -191,8 +192,9 @@ correction now accepts the verified owner-private group only, checks every
 ancestor and primary/explicit group membership, rejects other writers and
 world-write, and retains exact runtime hashes. Protected approval/auth paths
 remain strict. Ten focused profile tests and the corrected actual-account
-off-path inspection passed. Install this correction as a new disabled root;
-reuse the established restricted session without repeating its creation.
+off-path inspection passed. This correction was installed in the new disabled
+3692b99 root; the established restricted session was reused without repeating
+its creation.
 
 Worktree: `/home/astro/Projects/bmes-argus-anthropic-20261030`.
 Branch: `prepare/argus-anthropic-20261030`.
@@ -222,8 +224,9 @@ not Sentry's user/service/path. It has 14 configured views, 11 enabled and six
 with recent recording-file metadata (11–16). Views 12 and 13 share a source and
 cached device identity; 11, 14, 15 and 16 are separate. This matches Addam's five
 physical cameras, one with two views. No footage or credentials leave the host.
-These are configuration, passive network-cache and file-metadata observations;
-fresh byte growth and playable video have not been measured on Argus.
+Those initial observations were configuration, passive network-cache and
+file-metadata evidence. The later bounded recording measurements above supersede
+the initial absence of growth/playback evidence, with their stated unknowns.
 
 Watchtower marks `argus-ser5` DEPLOYED, with no open SETUP cycle, zero normal
 field reports and no Argus normal recording policy mapping. Its existing alert
