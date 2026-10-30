@@ -71,13 +71,53 @@ class ArgusObservationAdapterTests(unittest.TestCase):
         self.assertTrue(all(v['media_observed_at'] == BOOT + 2 for d in adapted['devices'] for v in d['views']))
         self.assertTrue(all(v['warning_counts']['timestamp'] == 1 for d in adapted['devices'] for v in d['views']))
 
-    def test_constant_mode_requires_no_camera_or_global_schedule(self):
+    def test_constant_mode_with_verified_empty_schedule_accepts_either_boolean_flag(self):
         p, report = collector_fixture()
         report['inventory']['recording_modes'] = {str(i): 6 for i in range(11, 17)}
+        for enabled in (False, True):
+            with self.subTest(enabled=enabled):
+                report['inventory']['schedule_enabled'] = {str(i): enabled for i in range(11, 17)}
+                adapted = adapt_collector(report, p, 1)
+                self.assertTrue(all(v['recording_policy'] == 'continuous' for d in adapted['devices'] for v in d['views']))
+                report['inventory']['global_schedule_entry_count'] = 1
+                self.assertTrue(all(v['recording_policy'] == 'other' for d in adapt_collector(report, p, 2)['devices'] for v in d['views']))
+                report['inventory']['global_schedule_entry_count'] = 0
+
+    def test_missing_or_malformed_schedule_and_mode_metadata_remain_unknown(self):
+        p, report = collector_fixture()
+        report['inventory']['recording_modes'] = {str(i): 6 for i in range(11, 17)}
+        changes = [lambda inv: inv.pop('global_schedule_entry_count'),
+                   lambda inv: inv.pop('recording_modes'),
+                   lambda inv: inv.pop('schedule_enabled')]
+        changes += [lambda inv, n=n: inv.update(global_schedule_entry_count=n)
+                    for n in (None, False, True, 0.0, '0', -1, [], {})]
+        changes += [lambda inv, flag=flag: inv.update(schedule_enabled={str(i): flag for i in range(11, 17)})
+                    for flag in (None, 0, 1, 'false', [], {})]
+        changes += [lambda inv, mode=mode: inv.update(recording_modes={str(i): mode for i in range(11, 17)})
+                    for mode in (None, False, True, 6.0, '6')]
+        changes += [lambda inv, key=key: inv.update({key: []})
+                    for key in ('recording_modes', 'schedule_enabled')]
+        for number, change in enumerate(changes):
+            with self.subTest(case=number):
+                candidate = copy.deepcopy(report); change(candidate['inventory'])
+                adapted = adapt_collector(candidate, p, 1)
+                self.assertTrue(all(v['recording_policy'] == 'unknown' for d in adapted['devices'] for v in d['views']))
+
+    def test_empty_enabled_schedule_does_not_create_recording_or_boot_proof(self):
+        p, report = collector_fixture()
+        report['inventory']['recording_modes'] = {str(i): 6 for i in range(11, 17)}
+        report['inventory']['schedule_enabled'] = {str(i): True for i in range(11, 17)}
+        for row in report['views']:
+            row.update(growth_bytes=0, sample=None, recording_now=False)
+        original = copy.deepcopy(report)
         adapted = adapt_collector(report, p, 1)
+        self.assertEqual(report, original)
         self.assertTrue(all(v['recording_policy'] == 'continuous' for d in adapted['devices'] for v in d['views']))
-        report['inventory']['global_schedule_entry_count'] = 1
-        self.assertTrue(all(v['recording_policy'] != 'continuous' for d in adapt_collector(report, p, 2)['devices'] for v in d['views']))
+        result = advance(p, None, {'report': adapted, 'receipt': {'authenticated': True, 'source': 'trusted_collector',
+            'collector_sha256': p['collector_sha256'], 'report_sha256': digest(adapted), 'received_at': BOOT + 1001}}, BOOT + 1001)
+        self.assertFalse(result['baseline_established'])
+        self.assertEqual(result['status'], 'unknown')
+        self.assertTrue(all(v['status'] == 'unknown' for v in result['current_view_measurements'].values()))
 
     def test_unknown_growth_and_missing_mp4_remain_unknown_without_dropping_view(self):
         p, report = collector_fixture()

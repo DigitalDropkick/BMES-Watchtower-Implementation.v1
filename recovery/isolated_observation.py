@@ -158,11 +158,19 @@ def adapt_collector(report, policy, sequence):
             identity_present = (measured and type(amount) is int and amount > 0) or row.get('source_observed') is True
             complete = complete and identity_present
             modes, schedules = inventory.get('recording_modes', {}), inventory.get('schedule_enabled', {})
+            modes = modes if isinstance(modes, dict) else {}
+            schedules = schedules if isinstance(schedules, dict) else {}
             mode, scheduled = modes.get(str(slot), modes.get(slot)), schedules.get(str(slot), schedules.get(slot))
-            continuous = mode == 6 and type(mode) is int and scheduled is False and inventory.get('global_schedule_entry_count') == 0
+            entries = inventory.get('global_schedule_entry_count')
+            known_policy = (type(mode) is int and type(scheduled) is bool
+                            and type(entries) is int and entries >= 0)
+            # Actual build7190 filters the shared schedule entries per device;
+            # an empty list has no actions even when its boolean flag is true.
+            # This classifies configured policy, never recording health.
+            continuous = known_policy and mode == 6 and entries == 0
             view = {'view_id': view_hash, 'identity_observed': identity_present,
                           'recording_now': row.get('recording_now') if type(row.get('recording_now')) is bool else None,
-                          'recording_policy': 'continuous' if continuous else 'other' if type(mode) is int else 'unknown',
+                          'recording_policy': 'continuous' if continuous else 'other' if known_policy else 'unknown',
                           'growth_measured': measured, 'growth_bytes': amount,
                           'decode_verified': decoded, 'decoded_frames': frames, 'media_observed_at': media,
                           'warning_counts': row.get('warnings', {}),
