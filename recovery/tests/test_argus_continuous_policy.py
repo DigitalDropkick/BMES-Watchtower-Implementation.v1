@@ -1,12 +1,13 @@
 """Synthetic external HTTP/filesystem; executes the real policy transaction."""
 import copy
+from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
 
 from recovery.argus_continuous_policy import (
     AGENT_SHA256, CORELOGIC_SHA256, MACHINE_SHA256, UNIT, VIEWS, Refused, ActualHost, NoRedirect,
     OBJECTS, CONFIG,
-    camera_map, decode, digest, execute, make_plan, modes, status_map,
+    camera_map, decode, digest, execute, make_plan, modes, status_map, read_boot_id,
 )
 
 
@@ -386,6 +387,23 @@ class PolicyTests(unittest.TestCase):
         reply['objectList'].append({'id': 12, 'typeID': 2, 'data': {}})
         with self.assertRaisesRegex(Refused, 'ambiguous'):
             status_map(reply)
+
+    @unittest.skipUnless(Path('/proc/sys/kernel/random/boot_id').is_file(), 'Linux procfs required')
+    def test_boot_identity_reader_uses_actual_procfs_path(self):
+        # This is a real local read, not a simulated regular file or fake UUID.
+        with Path('/proc/sys/kernel/random/boot_id').open('rb') as stream:
+            expected = stream.read(64).decode('ascii').strip()
+        self.assertEqual(read_boot_id(), expected)
+
+    def test_boot_identity_read_is_small_and_validated(self):
+        value = b'228551b1-c4b5-4af5-bbf8-cc156d160c21\n'
+        with patch('recovery.argus_continuous_policy.bounded_file', return_value=value) as reader:
+            self.assertEqual(read_boot_id(), value.decode().strip())
+        reader.assert_called_once_with(Path('/proc/sys/kernel/random/boot_id'), 64)
+        for invalid in (b'not-a-uuid', b'228551B1-C4B5-4AF5-BBF8-CC156D160C21', b'\xff'):
+            with self.subTest(raw=invalid), patch('recovery.argus_continuous_policy.bounded_file', return_value=invalid):
+                with self.assertRaisesRegex(Refused, 'invalid_boot_identity'):
+                    read_boot_id()
 
 
 if __name__ == '__main__':

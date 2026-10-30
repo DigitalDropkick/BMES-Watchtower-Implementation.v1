@@ -92,6 +92,20 @@ def bounded_file(path, limit=8 * 1024 * 1024):
     return data
 
 
+def read_boot_id():
+    # Linux's procfs sysctl reader can reject the generic8MiB file read with
+    # ENOMEM. A canonical UUID plus newline is37bytes; bound this source to64.
+    raw = bounded_file(Path('/proc/sys/kernel/random/boot_id'), 64)
+    try:
+        value = raw.decode('ascii').strip()
+        require(str(uuid.UUID(value)) == value, 'invalid_boot_identity')
+        return value
+    except Refused:
+        raise
+    except Exception:
+        raise Refused('invalid_boot_identity') from None
+
+
 def camera_map(objects):
     require(type(objects.get('Version')) is int and objects['Version'] == 7190,
             'wrong_recorder_build')
@@ -365,8 +379,8 @@ class ActualHost:
             start_ticks = (proc/'stat').read_text().rsplit(')', 1)[1].split()[19]
             binding = {'hostname': socket.gethostname(), 'unit': UNIT, 'pid': pid,
                        'start_ticks': start_ticks, 'recorder_uid': proc.stat().st_uid,
-                       'boot_id': bounded_file(Path('/proc/sys/kernel/random/boot_id')).decode().strip(),
-                       'machine_sha256': sha(bounded_file(Path('/etc/machine-id'))),
+                       'boot_id': read_boot_id(),
+                       'machine_sha256': sha(bounded_file(Path('/etc/machine-id'), 128)),
                        'agent_sha256': sha(executable),
                        'corelogic_sha256': sha(executable[CORELOGIC_OFFSET:CORELOGIC_OFFSET+CORELOGIC_LENGTH]),
                        'helper_sha256': sha(bounded_file(Path(__file__).resolve()))}
@@ -377,7 +391,7 @@ class ActualHost:
                 after_binary = AGENT.stat()
                 require(proc.exists() and (proc/'stat').read_text().rsplit(')', 1)[1].split()[19] == start_ticks
                         and final_pid == pid
-                        and bounded_file(Path('/proc/sys/kernel/random/boot_id')).decode().strip() == binding['boot_id']
+                        and read_boot_id() == binding['boot_id']
                         and all(getattr(before_binary, field) == getattr(after_binary, field)
                                 for field in binary_fields),
                         'snapshot_identity_drift')

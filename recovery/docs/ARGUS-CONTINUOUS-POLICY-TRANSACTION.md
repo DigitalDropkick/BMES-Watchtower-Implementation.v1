@@ -32,6 +32,15 @@ Executable hashing precedes each settings/status read window. Both configuration
 files are read again after runtime status; any byte change during that window
 refuses the snapshot without retry. Unit PID, process start ticks, boot identity
 and executable metadata are also checked again before returning the snapshot.
+Boot identity uses a 64-byte procfs read and canonical UUID validation. The first
+actual prepare attempt exposed Linux rejecting the generic 8 MiB procfs read with
+`ENOMEM`, before any plan or camera mutation. That failed preparation remains
+retained; the corrected reader has a regression on the actual local procfs path.
+The corrected source also passed one in-memory read-only snapshot/precondition
+rehearsal as root on Argus: all six views were connected, not connecting and
+recording, with Detect mode unchanged. It created no plan, claim or remote file;
+the installed helper remained unchanged. A fresh prepare after corrected
+installation remains required before any setting request.
 
 Natural counters are **not silently ignored**. A persistence update to, for
 example, `settings.usedbytes` causes `static_objects_drift_including_counters`.
