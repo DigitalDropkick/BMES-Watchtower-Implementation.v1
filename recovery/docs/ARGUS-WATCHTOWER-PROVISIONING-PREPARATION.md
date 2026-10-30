@@ -1,5 +1,12 @@
 # Argus Watchtower preparation and peer verification
 
+The installed-home source assumption below was rejected by the actual root
+preflight. The current correction and installation procedure are in
+[ARGUS-WATCHTOWER-ROOT-SAFE-ADMIN.md](ARGUS-WATCHTOWER-ROOT-SAFE-ADMIN.md).
+That procedure uses a byte-identical runtime mirror and seven sidecars. Its
+root marker and UID999 data-proof requirements supersede the older layout and
+staging-copy relocation proposal in this historical preparation note.
+
 This is source preparation. No sidecar, credential, grant or cleanup timer has
 been installed by this change, and no observation window has started. The live
 observation runtime remains candidate `73d0c5351480875b44b8f9ebbb908c8da29a9cdd`,

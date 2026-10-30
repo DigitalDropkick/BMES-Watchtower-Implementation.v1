@@ -39,7 +39,7 @@ def check_tools(tools_commit):
     require(manifest.get('commit')==tools_commit and isinstance(manifest.get('source_sha256'),dict),'tools_manifest_unavailable')
     required={'recovery/deploy/argus_bootstrap_loader.py','recovery/deploy/argus_window_artifacts.py',
               'recovery/argus_report_provision.py','recovery/argus_watchtower_provision.py',
-              'recovery/argus_window_coordinator.py','recovery/argus_private_provisioning.py'}
+              'recovery/argus_window_coordinator.py','recovery/argus_private_provisioning.py','recovery/argus_watchtower_admin.py'}
     require(required==set(manifest['source_sha256']),'tools_manifest_incomplete')
     for name,digest in manifest['source_sha256'].items():
         require(isinstance(name,str) and not name.startswith('/') and '..' not in Path(name).parts,'tools_manifest_path_invalid')
@@ -66,7 +66,7 @@ def attest_local(role,plan_id,tools_commit,*,clock=time.time):
             'role':role,'plan_id':plan_id,'receipt':receipt,
             'source_bindings':{'tools_manifest_sha256':hashlib.sha256((tools_root/'TOOLS-INSTALLATION.json').read_bytes()).hexdigest(),
                 'installed_manifest_sha256':hashlib.sha256((Path('/opt/bmes-argus-observation/candidates')/artifacts.CANDIDATE/'INSTALL-MANIFEST.json'
-                    if role=='argus' else Path('/opt/ddk-watchtower/argus-normal-observation/INSTALLATION.json')).read_bytes()).hexdigest()}}
+                    if role=='argus' else Path('/opt/bmes-argus-administration/runtime')/artifacts.CANDIDATE/'ADMIN-RUNTIME-INSTALLATION.json').read_bytes()).hexdigest()}}
 
 
 def checked_attestation(result,role,plan_id,tools_commit,expected_access,issued,expires,begin,end,elapsed,source_bindings):
@@ -88,7 +88,7 @@ def checked_attestation(result,role,plan_id,tools_commit,expected_access,issued,
             and receipt['timer_unit']==unit+'.timer' and receipt['service_unit']==unit+'.service'
             and receipt['armed'] is True and receipt['actual_access_verified'] is True
             and receipt['actual_current_binding_verified'] is True,'peer_attestation_scope_mismatch')
-    generated=artifacts.artifacts(plan_id,issued,expires)
+    generated=artifacts.artifacts(plan_id,issued,expires,watchtower_binding={'tools_commit':tools_commit,**source_bindings} if role=='watchtower' else None)
     hashes={suffix:hashlib.sha256(generated[role+'/'+unit+suffix].encode()).hexdigest()for suffix in ('.timer','.service')}
     require(receipt['unit_source_sha256']==hashes,'peer_attestation_unit_drift')
     remote=receipt['observed_at']

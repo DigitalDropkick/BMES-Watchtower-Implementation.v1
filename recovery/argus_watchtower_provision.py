@@ -28,6 +28,7 @@ import uuid
 from . import argus_access_cleanup as cleanup
 from . import argus_baseline_recording as recording
 from . import argus_normal_transport as transport
+from . import argus_watchtower_admin as admin
 from .deploy import argus_window_artifacts as artifacts
 from .staged import argus_normal_guard as normal
 
@@ -69,12 +70,12 @@ def checked_bundle(bundle,plan,now):
             and bundle['expires_at']-bundle['issued_at']==900
             and bundle['issued_at']<=now<bundle['expires_at']-650,'provision_immutable_window_or_headroom')
     require(normal.core._hash(plan['machine_sha256']) and isinstance(plan['expected_before'],dict)
-            and set(plan['expected_before'])=={'policy_sha256','authorized_keys_sha256'}
+            and set(plan['expected_before'])=={'policy_sha256','authorized_keys_sha256','normal_runtime_manifest_sha256'}
             and all(normal.core._hash(v) for v in plan['expected_before'].values()),'provision_expected_state_missing')
     p=bundle['normal_policy'];normal.capture._policy(p)
     require(set(p)==set(normal.DEFAULT_POLICY) and p['mode']=='observe'
             and p['candidate_commit']==artifacts.CANDIDATE and p['runtime_source']==str(ROOT)
-            and p['disable_file']==str(ROOT/'OBSERVATION_DISABLED')
+            and p['disable_file']==str(admin.MARKER)
             and p['observation_deployment_id']==bundle['plan_id']
             and p['observation_issued_at']==bundle['issued_at'] and p['observation_expires_at']==bundle['expires_at']
             and p['collector_sha256']==bundle['collector_sha256']==normal.core.digest(bundle['source_sha256'])
@@ -114,23 +115,40 @@ def atomic(path,raw,expected):
     sync_parent(path)
 
 
+def grant_bytes(directory):
+    fd=os.open('authorized_keys',os.O_RDONLY|os.O_NOFOLLOW,dir_fd=directory)
+    try:
+        st=os.fstat(fd)
+        require(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_size<=1048576,'provision_authorized_keys_unprotected')
+        raw=os.read(fd,1048577);require(len(raw)<=1048576,'provision_authorized_keys_unbounded')
+        return raw,st
+    finally:os.close(fd)
+
+
 class Local:
+    def verify_bootstrap(self,receipt):
+        expected=admin.local_binding()
+        require(isinstance(receipt,dict) and receipt.get('checked') is True and receipt.get('role')=='watchtower'
+            and receipt.get('candidate_commit')==artifacts.CANDIDATE and receipt.get('candidate_root')==str(admin.MIRROR)
+            and receipt.get('base_runtime_preserved') is True
+            and all(receipt.get(k)==v for k,v in expected.items()),'provision_verified_loader_required')
+        return expected
+
     def preflight(self,bundle,plan):
         require(os.geteuid()==0 and socket.gethostname()=='vps-vii-watchtower','provision_wrong_host')
         account=pwd.getpwnam('ddk-watchtower')
         require((account.pw_uid,account.pw_gid,account.pw_dir)==(999,988,'/opt/ddk-watchtower'),'provision_account_drift')
         require(sha(MACHINE_ID.read_bytes())==plan['machine_sha256'],'provision_machine_drift')
-        for path in (ROOT,POLICY.parent,SECRET.parent,BASE/'control',BASE/'access'):
+        for path in (admin.MIRROR,POLICY.parent,SECRET.parent,BASE/'control',BASE/'access'):
             cleanup.protected(path,directory=True)
-        require(all((ROOT/p).is_file() and not (ROOT/p).is_symlink() for p in ('DISABLED','OBSERVATION_DISABLED','PAUSE_REPAIRS')),
-                'provision_stop_markers_missing')
-        require(cleanup.read_json(ROOT/'transport-relay.json')=={**transport.DEFAULT_POLICY,
-                    'role':'relay','expected_hostname':'vps-vii-watchtower'},'provision_relay_not_exact_disabled_policy')
+        cleanup.protected(admin.MARKER)
+        binding=admin.local_binding();all_sources=admin.verify_mirror(binding['installed_manifest_sha256'])
         for name,digest in bundle['source_sha256'].items():
-            path=ROOT/'recovery'/(name+'.py');cleanup.protected(path)
+            path=admin.MIRROR/'recovery'/(name+'.py');cleanup.protected(path)
             require(sha(path.read_bytes())==digest,'provision_installed_source_drift')
-        installation=cleanup.read_json(ROOT/'INSTALLATION.json')
-        require(installation['candidate_commit']==artifacts.CANDIDATE,'provision_installed_candidate_drift')
+        admin.run_service_proof({'runtime_manifest_sha256':plan['expected_before']['normal_runtime_manifest_sha256'],
+            'expected_source_sha256':all_sources,'operational_state':bundle['normal_policy']['operational_state'],
+            'operational_state_changed_at':bundle['normal_policy']['operational_state_changed_at']})
         for name,content in [('bmes-argus-recording-report-v1',artifacts.WRAPPER),('bmes-argus-relay-root',artifacts.RELAY)]:
             path=WRAPPER_ROOT/name;cleanup.protected(path)
             require(path.read_bytes()==content.encode(),'provision_reviewed_wrapper_missing')
@@ -139,8 +157,7 @@ class Local:
         require(not SECRET.exists() and not SECRET.is_symlink(),'provision_secret_exists')
         parent=cleanup.parent_fd(AUTHORIZED)
         try:
-            st=AUTHORIZED.lstat();require(stat.S_ISREG(st.st_mode) and not AUTHORIZED.is_symlink() and st.st_nlink==1,'provision_authorized_keys_unprotected')
-            raw=AUTHORIZED.read_bytes();require(len(raw)<=1048576 and sha(raw)==plan['expected_before']['authorized_keys_sha256'],'provision_authorized_keys_drift')
+            raw,st=grant_bytes(parent);require(sha(raw)==plan['expected_before']['authorized_keys_sha256'],'provision_authorized_keys_drift')
             require(bundle['public_key'].split()[1].encode() not in raw,'provision_key_already_registered')
             cleanup.confirm_canonical_parent(AUTHORIZED,parent)
         finally:os.close(parent)
@@ -154,17 +171,12 @@ class Local:
             require(not path.exists() and not path.is_symlink(),'provision_cleanup_unit_already_present')
             loaded=self.command(['/usr/bin/systemctl','show',path.name,'-p','LoadState','--value']).stdout.strip()
             require(loaded=='not-found','provision_cleanup_unit_already_loaded')
-        with sqlite3.connect('file:'+str(DATABASE)+'?mode=ro',uri=True) as db:
-            db.execute('PRAGMA query_only=ON');db.execute('BEGIN')
-            require(normal.operational(db)==(bundle['normal_policy']['operational_state'],bundle['normal_policy']['operational_state_changed_at']),
-                    'provision_operational_drift')
-            for name in ('argus_normal_state','argus_normal_reports','argus_normal_closures'):
-                require(db.execute('SELECT COUNT(*) FROM '+name).fetchone()[0]==0,'provision_previous_normal_history_present')
         return policy
 
     def arm(self,bundle,access):
         cleanup.protected(UNIT_ROOT,directory=True)
-        generated=artifacts.artifacts(bundle['plan_id'],bundle['issued_at'],bundle['expires_at']);unit=unit_name(bundle['plan_id']);hashes={}
+        binding=admin.read_binding(bundle['plan_id'])
+        generated=artifacts.artifacts(bundle['plan_id'],bundle['issued_at'],bundle['expires_at'],watchtower_binding=admin.artifact_binding(binding));unit=unit_name(bundle['plan_id']);hashes={}
         for suffix in ('service','timer'):
             path=UNIT_ROOT/(unit+'.'+suffix);content=generated['watchtower/'+path.name].encode()
             fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o644)
@@ -190,16 +202,26 @@ class Local:
     def grant(self,line,expected):
         parent=cleanup.parent_fd(AUTHORIZED)
         try:
-            current=AUTHORIZED.read_bytes();require(sha(current)==expected,'provision_grant_drift')
+            current,st=grant_bytes(parent);require(sha(current)==expected,'provision_grant_drift')
             require(not current or current.endswith(b'\n'),'provision_grant_file_missing_newline')
-            atomic(AUTHORIZED,current+line,expected)
+            pending='authorized_keys.argus-provision-pending'
+            fd=os.open(pending,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,stat.S_IMODE(st.st_mode),dir_fd=parent)
+            with os.fdopen(fd,'wb') as stream:
+                os.fchown(stream.fileno(),st.st_uid,st.st_gid)
+                stream.write(current+line);stream.flush();os.fsync(stream.fileno())
+            fresh,now=grant_bytes(parent)
+            require(fresh==current and (now.st_dev,now.st_ino,now.st_mtime_ns)==(st.st_dev,st.st_ino,st.st_mtime_ns),
+                    'provision_grant_changed_before_replace')
+            os.replace(pending,'authorized_keys',src_dir_fd=parent,dst_dir_fd=parent);os.fsync(parent)
             cleanup.confirm_canonical_parent(AUTHORIZED,parent)
+            require(grant_bytes(parent)[0]==current+line,'provision_grant_changed_after_replace')
         finally:os.close(parent)
 
 
-def prepare(bundle,plan,*,host=None,clock=time.time):
+def prepare(bundle,plan,*,host=None,clock=time.time,bootstrap_receipt=None):
     if not isinstance(plan,dict) or plan.get('mode')=='disabled':return {'disabled':True,'prepared':False}
     p=checked_bundle(bundle,plan,clock());host=host or Local()
+    bootstrap=host.verify_bootstrap(bootstrap_receipt)
     cleanup.protected(BASE/'control',directory=True)
     lock=os.open(BASE/'control/ACCESS.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
     try:
@@ -215,10 +237,12 @@ def prepare(bundle,plan,*,host=None,clock=time.time):
         access={**cleanup.DEFAULT_MANIFEST,'mode':'revoke','policy_status':'APPROVED','approval':True,
             'role':'watchtower','plan_id':bundle['plan_id'],'candidate_commit':bundle['candidate_commit'],
             'issued_at':bundle['issued_at'],'expires_at':bundle['expires_at'],'collector_sha256':bundle['collector_sha256'],
-            'machine_sha256':plan['machine_sha256'],'cleanup_source_sha256':sha((ROOT/'recovery/argus_access_cleanup.py').read_bytes()),
+            'machine_sha256':plan['machine_sha256'],'cleanup_source_sha256':sha(Path(admin.__file__).read_bytes()),
             'new_files':[{'path':str(SECRET),'sha256':sha(secret),'absent_before':True}],
             'grants':[{'path':str(AUTHORIZED),'line_sha256':sha(line.rstrip(b'\n')),'absent_before':True}]}
         try:
+            cleanup.create(folder/'ADMIN-BINDING.json',{'schema_version':1,'role':'watchtower','plan_id':bundle['plan_id'],
+                'candidate_commit':bundle['candidate_commit'],**bootstrap})
             cleanup.create(folder/'ACCESS.json',access)
             disabled={**p,'mode':'disabled'}
             atomic(POLICY,(json.dumps({**previous,normal.SECTION:disabled},sort_keys=True,indent=2)+'\n').encode(),plan['expected_before']['policy_sha256'])

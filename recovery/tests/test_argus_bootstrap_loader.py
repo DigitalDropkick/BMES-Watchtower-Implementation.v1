@@ -34,6 +34,7 @@ class BootstrapLoaderTests(unittest.TestCase):
             'recovery/deploy/argus_window_artifacts.py':b"VALUE='observer-sidecar'\n",
             'recovery/argus_report_provision.py':b'from . import argus_startup_runtime as runtime\nVALUE=runtime.SOURCE\n',
             'recovery/argus_watchtower_provision.py':b'from . import argus_access_cleanup as cleanup\nVALUE=cleanup.SOURCE\n',
+            'recovery/argus_watchtower_admin.py':b'VALUE="root-safe-admin-sidecar"\n',
             'recovery/argus_window_coordinator.py':b'def attest_local(role,plan_id,tools_commit):\n return dict(attested=True,role=role,plan_id=plan_id)\n',
             'recovery/argus_private_provisioning.py':b'from . import argus_report_provision as provision\nfrom .deploy import argus_window_artifacts as watchdog\nVALUE=(provision.VALUE,watchdog.VALUE)\n'}
         for name,raw in modules.items():self.write(self.tools/name,raw)
@@ -82,12 +83,11 @@ except Exception as error:
         self.assertFalse(result['receipt']['provisioning_performed'])
         self.assertEqual(before,{str(p):self.sha(p.read_bytes()) for p in self.base.rglob('*') if p.is_file()})
 
-    def test_watchtower_source_schema_ignores_only_three_operational_markers(self):
+    def test_watchtower_admin_mirror_schema_has_only_exact_runtime_sources(self):
         argus=json.loads(self.manifest.read_bytes())
-        installed={'candidate_commit':loader.CANDIDATE,'archive_sha256':loader.ARCHIVE,'role':'watchtower',
-                   'source_sha256':{**argus['file_hashes'],**{name:self.sha(b'') for name in
-                       ('DISABLED','OBSERVATION_DISABLED','PAUSE_REPAIRS')}}}
-        self.write(self.base/'INSTALLATION.json',json.dumps(installed).encode())
+        installed={'candidate_commit':loader.CANDIDATE,'archive_sha256':loader.ARCHIVE,'role':'watchtower-admin',
+                   'source_root':str(self.base),'file_hashes':argus['file_hashes']}
+        self.write(self.base/'ADMIN-RUNTIME-INSTALLATION.json',json.dumps(installed).encode())
         result=self.invoke(role='watchtower')
         self.assertTrue(result['ok'],result)
         self.assertEqual(result['receipt']['role'],'watchtower')

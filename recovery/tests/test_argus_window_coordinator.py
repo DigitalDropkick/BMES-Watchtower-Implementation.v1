@@ -14,7 +14,7 @@ BINDING={'tools_manifest_sha256':'e'*64,'installed_manifest_sha256':'f'*64}
 
 def receipt(role):
     unit='bmes-argus-access-cleanup-'+PLAN.replace('-','')[:12]
-    source=coordinator.artifacts.artifacts(PLAN,BOOT,BOOT+900)
+    source=coordinator.artifacts.artifacts(PLAN,BOOT,BOOT+900,watchtower_binding={'tools_commit':TOOLS,**BINDING}if role=='watchtower'else None)
     arm={'schema_version':1,'role':role,'plan_id':PLAN,'candidate_commit':coordinator.artifacts.CANDIDATE,
         'access_sha256':opaque(role),'issued_at':BOOT,'expires_at':BOOT+900,'cleanup_due_at':BOOT+870,
         'observed_at':BOOT+20,'timer_unit':unit+'.timer','service_unit':unit+'.service','armed':True,

@@ -32,6 +32,10 @@ class WatchtowerProvisionTests(unittest.TestCase):
             patcher=mock.patch.object(provision,name,path);patcher.start();self.addCleanup(patcher.stop)
             path.parent.mkdir(parents=True,exist_ok=True)
         for path in (provision.ROOT,provision.BASE/'access',provision.BASE/'control',provision.UNIT_ROOT,provision.WRAPPER_ROOT):path.mkdir(parents=True,exist_ok=True)
+        for name,path in {'MIRROR':self.base/'mirror','NORMAL_ROOT':provision.ROOT,'BASE':provision.BASE,
+                'MARKER':provision.BASE/'control/OBSERVATION_DISABLED','DATABASE':provision.DATABASE}.items():
+            patcher=mock.patch.object(provision.admin,name,path);patcher.start();self.addCleanup(patcher.stop)
+        provision.admin.MIRROR.mkdir();provision.admin.MARKER.touch()
         for name in ('DISABLED','OBSERVATION_DISABLED','PAUSE_REPAIRS'):(provision.ROOT/name).touch()
         (provision.ROOT/'transport-relay.json').write_text(json.dumps({**provision.transport.DEFAULT_POLICY,
             'role':'relay','expected_hostname':'vps-vii-watchtower'}))
@@ -40,19 +44,37 @@ class WatchtowerProvisionTests(unittest.TestCase):
         for name,value in [('bmes-argus-recording-report-v1',provision.artifacts.WRAPPER),('bmes-argus-relay-root',provision.artifacts.RELAY)]:
             (provision.WRAPPER_ROOT/name).write_text(value)
         manifest={}
+        self.source_manifest={}
         for name in (*provision.recording.SOURCE_MODULES,*provision.recording.OPTIONAL_SHARED_MODULES,'argus_access_cleanup'):
             path=provision.ROOT/'recovery'/(name+'.py');path.parent.mkdir(parents=True,exist_ok=True);path.write_text('synthetic source '+name)
+            mirror=provision.admin.MIRROR/'recovery'/(name+'.py');mirror.parent.mkdir(parents=True,exist_ok=True);mirror.write_bytes(path.read_bytes())
+            self.source_manifest['recovery/'+name+'.py']=provision.sha(path.read_bytes())
             if name!='argus_access_cleanup':manifest[name]=provision.sha(path.read_bytes())
-        (provision.ROOT/'INSTALLATION.json').write_text(json.dumps({'candidate_commit':provision.artifacts.CANDIDATE}))
+        for i in range(319-len(self.source_manifest)):
+            name='bridge/fixture-'+str(i)+'.txt';raw=b'synthetic byte-identical source\n'
+            for root in (provision.ROOT,provision.admin.MIRROR):
+                file=root/name;file.parent.mkdir(exist_ok=True);file.write_bytes(raw)
+            self.source_manifest[name]=provision.sha(raw)
+        (provision.ROOT/'INSTALLATION.json').write_text(json.dumps({'candidate_commit':provision.artifacts.CANDIDATE,
+            'archive_sha256':provision.admin.ARCHIVE,'role':'watchtower','source_sha256':{**self.source_manifest,
+                **{n:provision.sha(b'')for n in ('DISABLED','OBSERVATION_DISABLED','PAUSE_REPAIRS')}}}))
+        self.binding={'tools_commit':'c'*40,'tools_manifest_sha256':'d'*64,'installed_manifest_sha256':'e'*64}
+        self.bootstrap_receipt={'checked':True,'role':'watchtower','candidate_commit':provision.artifacts.CANDIDATE,
+            'candidate_root':str(provision.admin.MIRROR),'base_runtime_preserved':True,**self.binding}
+        for patcher in (mock.patch.object(provision.admin,'local_binding',return_value=self.binding),
+                        mock.patch.object(provision.admin,'verify_mirror',return_value=self.source_manifest),
+                        mock.patch.object(provision.admin,'run_service_proof',side_effect=self.service_proof)):
+            patcher.start();self.addCleanup(patcher.stop)
         self.planid=str(uuid.uuid4());self.now=BOOT+20
         self.p={**provision.normal.DEFAULT_POLICY,**core_policy(),'candidate_commit':provision.artifacts.CANDIDATE,
-            'runtime_source':str(provision.ROOT),'disable_file':str(provision.ROOT/'OBSERVATION_DISABLED'),
+            'runtime_source':str(provision.ROOT),'disable_file':str(provision.admin.MARKER),
             'observation_deployment_id':self.planid,'observation_issued_at':BOOT,'observation_expires_at':BOOT+900,
             'collector_sha256':provision.normal.core.digest(manifest)}
         self.original={'other':{'keep':True},provision.normal.SECTION:copy.deepcopy(provision.normal.DEFAULT_POLICY)}
         provision.POLICY.write_text(json.dumps(self.original))
         with sqlite3.connect(provision.DATABASE)as db:
             db.execute('CREATE TABLE operational_state(scope TEXT,state TEXT,changed_at TEXT)')
+            db.execute('CREATE TABLE blue_field_reports(system_id TEXT)')
             db.execute('INSERT INTO operational_state VALUES (?,?,?)',('blue_moon:argus-ser5','DEPLOYED',self.p['operational_state_changed_at']))
             provision.normal.initialize(db)
         public=base64.b64encode(b'\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20'+b'X'*32).decode()
@@ -61,7 +83,8 @@ class WatchtowerProvisionTests(unittest.TestCase):
             'source_sha256':manifest,'public_key':'ssh-ed25519 '+public+' bmes-argus-observation:'+self.planid,'hmac_key_hex':'ab'*32}
         self.plan={**provision.DEFAULT_PLAN,'mode':'prepare','policy_status':'APPROVED','approval':True,'plan_id':self.planid,
             'machine_sha256':provision.sha(provision.MACHINE_ID.read_bytes()),'expected_before':{
-                'policy_sha256':provision.sha(provision.POLICY.read_bytes()),'authorized_keys_sha256':provision.sha(provision.AUTHORIZED.read_bytes())}}
+                'policy_sha256':provision.sha(provision.POLICY.read_bytes()),'authorized_keys_sha256':provision.sha(provision.AUTHORIZED.read_bytes()),
+                'normal_runtime_manifest_sha256':provision.sha((provision.ROOT/'INSTALLATION.json').read_bytes())}}
         for patcher in (mock.patch.object(provision.os,'geteuid',return_value=0),mock.patch.object(provision.os,'fchown'),
                         mock.patch.object(provision.socket,'gethostname',return_value='vps-vii-watchtower'),
                         mock.patch.object(provision.pwd,'getpwnam',return_value=types.SimpleNamespace(pw_uid=999,pw_gid=988,pw_dir='/opt/ddk-watchtower')),
@@ -82,7 +105,12 @@ class WatchtowerProvisionTests(unittest.TestCase):
             'cleanup_due_at':BOOT+870,'observed_at':self.now,
             'actual_access_verified':True,'actual_current_binding_verified':True}
 
-    def run_prepare(self):return provision.prepare(self.bundle,self.plan,host=self.host,clock=lambda:self.now)
+    def service_proof(self,request):
+        with (mock.patch.object(provision.admin.os,'geteuid',return_value=999),
+              mock.patch.object(provision.admin.pwd,'getpwuid',return_value=types.SimpleNamespace(pw_name='ddk-watchtower',pw_dir='/opt/ddk-watchtower'))):
+            return provision.admin.service_proof(request)
+
+    def run_prepare(self):return provision.prepare(self.bundle,self.plan,host=self.host,clock=lambda:self.now,bootstrap_receipt=self.bootstrap_receipt)
 
     def test_disabled_never_reads_bundle_state_or_credentials(self):
         with mock.patch.object(provision.os,'open',side_effect=AssertionError):
@@ -123,7 +151,7 @@ class WatchtowerProvisionTests(unittest.TestCase):
             service={**props('.service'),'ActiveState':'inactive','SubState':'dead','Result':'success',
                 'User':'root','MainPID':'0','InvocationID':'','ExecMainStartTimestampMonotonic':'0'}
             self.assertFalse(provision.SECRET.exists())
-            return {**provision.artifacts.verify_watchdog(role,plan,issued,expires,digest,files,timer,service,self.now),
+            return {**provision.artifacts.verify_watchdog(role,plan,issued,expires,digest,files,timer,service,self.now,watchtower_binding=self.binding),
                     'actual_access_verified':True,'actual_current_binding_verified':True}
         with mock.patch.object(provision.artifacts,'observe_watchdog',side_effect=observe):result=self.run_prepare()
         self.assertTrue(result['prepared'],result)
@@ -156,7 +184,7 @@ class WatchtowerProvisionTests(unittest.TestCase):
 
     def test_installed_source_and_operational_drift_block_before_claim(self):
         name=next(iter(self.bundle['source_sha256']));path=provision.ROOT/'recovery'/(name+'.py');original=path.read_bytes();path.write_bytes(b'changed')
-        with self.assertRaisesRegex(ValueError,'source_drift'):self.run_prepare()
+        with self.assertRaisesRegex(ValueError,'source_changed'):self.run_prepare()
         path.write_bytes(original)
         with sqlite3.connect(provision.DATABASE)as db:db.execute("UPDATE operational_state SET state='TRANSIT'")
         with self.assertRaisesRegex(ValueError,'operational_drift'):self.run_prepare()
@@ -172,9 +200,33 @@ class WatchtowerProvisionTests(unittest.TestCase):
         for altered in ({**before,'mode':'observe'},{**before,'expected_hostname':'other'},
                         {**before,'policy_status':'APPROVED'},{**before,'extra_route':'unreviewed'}):
             path.write_text(json.dumps(altered))
-            with self.assertRaisesRegex(ValueError,'relay_not_exact_disabled'):self.run_prepare()
+            with self.assertRaisesRegex(ValueError,'relay_not_disabled'):self.run_prepare()
             self.assertFalse((provision.BASE/'access'/self.planid).exists())
         self.assertFalse(provision.SECRET.exists())
+
+    def test_owner_replaced_authorized_keys_parent_cannot_redirect_root_write(self):
+        original=provision.os.replace;unrelated=self.base/'keep';unrelated.write_bytes(b'never-change')
+        def replace(source,target,**kwargs):
+            if target=='authorized_keys':
+                provision.AUTHORIZED.parent.rename(provision.AUTHORIZED.parent.with_name('retained-old-ssh'))
+                provision.AUTHORIZED.parent.mkdir();provision.AUTHORIZED.symlink_to(unrelated)
+            return original(source,target,**kwargs)
+        with mock.patch.object(provision.os,'replace',side_effect=replace):result=self.run_prepare()
+        self.assertEqual(result['outcome'],'unknown');self.assertEqual(unrelated.read_bytes(),b'never-change')
+        self.assertTrue(provision.AUTHORIZED.is_symlink())
+
+    def test_active_prepare_requires_matching_explicit_loader_receipt(self):
+        for receipt in (None,{**self.bootstrap_receipt,'role':'argus'},
+                         {**self.bootstrap_receipt,'candidate_root':str(provision.ROOT)},
+                         {**self.bootstrap_receipt,'installed_manifest_sha256':'f'*64}):
+            with self.assertRaisesRegex(ValueError,'verified_loader_required'):
+                provision.prepare(self.bundle,self.plan,host=self.host,clock=lambda:self.now,bootstrap_receipt=receipt)
+            self.assertFalse((provision.BASE/'access'/self.planid).exists())
+
+    def test_service_account_cannot_treat_inaccessible_root_control_as_absent(self):
+        with mock.patch.object(provision.admin.os,'access',return_value=False):
+            with self.assertRaisesRegex(ValueError,'root_control_unavailable'):self.run_prepare()
+        self.assertFalse((provision.BASE/'access'/self.planid).exists())
 
     def test_deadline_and_provider_unrelated_extra_fields_reject(self):
         self.bundle['expires_at']+=1
@@ -230,7 +282,7 @@ class WatchtowerProvisionTests(unittest.TestCase):
             with (mock.patch.object(provision.sys,'argv',['prepare','--plan',str(plan_path),'--execute-approved-prepare']),
               mock.patch.object(provision.sys,'stdin',types.SimpleNamespace(buffer=private_input)),
               mock.patch.object(provision.sys,'stdout',captured),
-              mock.patch.object(provision,'prepare',side_effect=lambda b,p:actual_prepare(b,p,host=self.host,clock=lambda:self.now)),
+              mock.patch.object(provision,'prepare',side_effect=lambda b,p:actual_prepare(b,p,host=self.host,clock=lambda:self.now,bootstrap_receipt=self.bootstrap_receipt)),
               mock.patch.object(provision.signal,'setitimer',side_effect=set_timer)):
                 status=provision.main()
         self.assertEqual(status,2);self.assertEqual(timers,[60,0])

@@ -119,8 +119,10 @@ class ArtifactTests(unittest.TestCase):
                 self.assertIn('Restart=no',service)
                 self.assertIn('RuntimeMaxSec=25s',service)
                 self.assertIn('PrivateNetwork=yes',service)
-                self.assertIn('--plan-id '+PLAN,service)
-                self.assertIn('--execute-scoped-cleanup',service)
+                if name.startswith('argus/'):
+                    self.assertIn('--plan-id '+PLAN,service)
+                    self.assertIn('--execute-scoped-cleanup',service)
+                else:self.assertIn('ExecStart=/usr/bin/false',service)
 
     def test_fixed_wrapper_uses_existing_root_access_no_new_sudo_rule(self):
         files=prepared.artifacts(PLAN,1800000000,1800000900)
@@ -130,7 +132,9 @@ class ArtifactTests(unittest.TestCase):
         self.assertIn('[ "$#" -eq 0 ]',outer);self.assertIn('[ "$#" -eq 0 ]',inner)
         self.assertIn('/usr/bin/sudo -n -- /usr/local/libexec/bmes-argus-relay-root',outer)
         self.assertIn('/usr/sbin/runuser -u ddk-watchtower --',inner)
-        self.assertIn('/usr/bin/env -i PATH=',inner)
+        self.assertIn('/usr/bin/env -i --chdir=/opt/ddk-watchtower/argus-normal-observation PATH=',inner)
+        self.assertNotIn('\ncd /opt/ddk-watchtower',inner)
+        self.assertIn('/var/lib/bmes-argus-observation/control/OBSERVATION_DISABLED',inner)
         self.assertNotIn('eval ',outer+inner)
         with tempfile.TemporaryDirectory() as temp:
             for name in ('bmes-argus-recording-report-v1','bmes-argus-relay-root'):

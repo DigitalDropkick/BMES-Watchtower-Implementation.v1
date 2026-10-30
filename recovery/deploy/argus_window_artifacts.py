@@ -28,12 +28,15 @@ RELAY='''#!/bin/sh
 set -eu
 [ "$#" -eq 0 ] || exit 64
 [ "$(/usr/bin/id -u)" = 0 ] || exit 77
-cd /opt/ddk-watchtower/argus-normal-observation
-exec /usr/sbin/runuser -u ddk-watchtower -- /usr/bin/env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C /usr/bin/timeout --kill-after=2s 22s /usr/bin/python3 -E -s -B -m recovery.argus_normal_transport relay --policy /opt/ddk-watchtower/argus-normal-observation/transport-relay.json
+if [ ! -d /var/lib/bmes-argus-observation/control ] || [ -L /var/lib/bmes-argus-observation/control ] || [ -e /var/lib/bmes-argus-observation/control/OBSERVATION_DISABLED ] || [ -L /var/lib/bmes-argus-observation/control/OBSERVATION_DISABLED ]; then
+    printf '%s\\n' '{"disabled":true}'
+    exit 0
+fi
+exec /usr/sbin/runuser -u ddk-watchtower -- /usr/bin/env -i --chdir=/opt/ddk-watchtower/argus-normal-observation PATH=/usr/bin:/bin LANG=C LC_ALL=C /usr/bin/timeout --kill-after=2s 22s /usr/bin/python3 -E -s -B -m recovery.argus_normal_transport relay --policy /opt/ddk-watchtower/argus-normal-observation/transport-relay.json
 '''
 
 
-def artifacts(plan, issued, expires):
+def artifacts(plan, issued, expires, *, watchtower_binding=None):
     if str(uuid.UUID(plan))!=plan or type(issued) not in (int,float) or type(expires) not in (int,float) or expires-issued!=900:
         raise ValueError('one_exact_900_second_window_required')
     if not 0<issued<expires or any(not math.isfinite(v) for v in (issued,expires)):
@@ -43,11 +46,26 @@ def artifacts(plan, issued, expires):
     result={'bmes-argus-recording-report-v1':WRAPPER,
             'bmes-argus-relay-root':RELAY}
     roots={'argus':'/opt/bmes-argus-observation/candidates/'+CANDIDATE,
-           'watchtower':'/opt/ddk-watchtower/argus-normal-observation'}
+           'watchtower':'/opt/bmes-argus-administration/runtime/'+CANDIDATE}
+    if watchtower_binding is not None:
+        if (not isinstance(watchtower_binding,dict) or set(watchtower_binding)!=
+            {'tools_commit','tools_manifest_sha256','installed_manifest_sha256'}
+            or not re.fullmatch('[0-9a-f]{40}',str(watchtower_binding['tools_commit']))
+            or not all(re.fullmatch('[0-9a-f]{64}',str(watchtower_binding[k]))
+                for k in ('tools_manifest_sha256','installed_manifest_sha256'))):
+            raise ValueError('watchtower_root_source_binding_required')
     for role,root in roots.items():
         unit='bmes-argus-access-cleanup-'+short
         writable=(BASE+' /home/bmesecurity/argus-normal-observation' if role=='argus' else
-                  BASE+' /etc/ddk-watchtower /home/astro/.ssh '+root+'/OBSERVATION_DISABLED')
+                  BASE+' /etc/ddk-watchtower /home/astro/.ssh')
+        command=f'/usr/bin/timeout --kill-after=2s 25s /usr/bin/python3 -E -s -B -m recovery.argus_access_cleanup --role {role} --plan-id {plan} --execute-scoped-cleanup'
+        if role=='watchtower':
+            command='/usr/bin/false'
+            if watchtower_binding is not None:
+                b=watchtower_binding
+                command=(f'/usr/bin/timeout --kill-after=2s 25s /usr/bin/python3 -E -s -B /opt/bmes-argus-window-tools/{b["tools_commit"]}/recovery/deploy/argus_bootstrap_loader.py'
+                    f' --role watchtower --tools-commit {b["tools_commit"]} --tools-manifest-sha256 {b["tools_manifest_sha256"]}'
+                    f' --installed-manifest-sha256 {b["installed_manifest_sha256"]} --execute-watchtower-cleanup --plan-id {plan}')
         # Separate role hosts use the same exact own-plan unit name.
         service=f'''[Unit]
 Description=One finite Argus reporting cleanup {plan}
@@ -55,7 +73,7 @@ Description=One finite Argus reporting cleanup {plan}
 Type=exec
 User=root
 WorkingDirectory={root}
-ExecStart=/usr/bin/timeout --kill-after=2s 25s /usr/bin/python3 -E -s -B -m recovery.argus_access_cleanup --role {role} --plan-id {plan} --execute-scoped-cleanup
+ExecStart={command}
 RuntimeMaxSec=25s
 TimeoutStopSec=2s
 KillMode=control-group
@@ -100,13 +118,14 @@ SERVICE_FIELDS=('Id','LoadState','ActiveState','SubState','Result','FragmentPath
     'NeedDaemonReload','Transient','User','MainPID','InvocationID','ExecMainStartTimestampMonotonic')
 
 
-def verify_watchdog(role, plan, issued, expires, access_sha256, files, timer, service, now):
+def verify_watchdog(role, plan, issued, expires, access_sha256, files, timer, service, now, *, watchtower_binding=None):
     """Pure check of exact source and actual manager observations, not an arm command."""
     def require(ok,reason):
         if not ok:raise ValueError(reason)
     require(role in {'argus','watchtower'} and re.fullmatch('[0-9a-f]{64}',str(access_sha256)),
             'watchdog_scope_invalid')
-    source=artifacts(plan,issued,expires)
+    require(role!='watchtower' or watchtower_binding is not None,'watchtower_cleanup_source_not_configured')
+    source=artifacts(plan,issued,expires,watchtower_binding=watchtower_binding)
     unit='bmes-argus-access-cleanup-'+uuid.UUID(plan).hex[:12]
     expected={suffix:source[role+'/'+unit+suffix] for suffix in ('.timer','.service')}
     require(files==expected,'watchdog_source_drift')
@@ -139,6 +158,11 @@ def observe_watchdog(role,plan,issued,expires,access_sha256,*,clock=time.time):
     if os.geteuid()!=0:raise ValueError('watchdog_actual_root_required')
     from recovery import argus_access_cleanup as cleanup
     from recovery import boot_inventory as core
+    watchtower_binding=None
+    if role=='watchtower':
+        from recovery import argus_watchtower_admin as admin
+        binding=admin.read_binding(plan)
+        watchtower_binding=admin.artifact_binding(binding)
     def access_check():
         manifest=cleanup.read_json(Path(BASE)/'access'/plan/'ACCESS.json')
         cleanup.validate(manifest,role,plan)
@@ -146,7 +170,11 @@ def observe_watchdog(role,plan,issued,expires,access_sha256,*,clock=time.time):
                 or manifest['issued_at']!=issued or manifest['expires_at']!=expires
                 or hashlib.sha256(Path('/etc/machine-id').read_bytes()).hexdigest()!=manifest['machine_sha256']):
             raise ValueError('watchdog_actual_access_binding_changed')
-        cleanup.current_binding(manifest)
+        if role=='watchtower':
+            actual=admin.validate_execution(plan)
+            if core.digest(actual)!=core.digest(manifest) or admin.read_binding(plan)!=binding:
+                raise ValueError('watchdog_admin_binding_changed')
+        else:cleanup.current_binding(manifest)
         return core.digest(manifest)
     before_access=access_check()
     unit='bmes-argus-access-cleanup-'+uuid.UUID(plan).hex[:12]
@@ -169,7 +197,7 @@ def observe_watchdog(role,plan,issued,expires,access_sha256,*,clock=time.time):
         observations[suffix]=dict(line.split('=',1) for line in result.stdout.splitlines() if '=' in line)
         if path.read_bytes()!=raw:raise ValueError('watchdog_file_changed_during_read')
     result=verify_watchdog(role,plan,issued,expires,access_sha256,files,
-                           observations['.timer'],observations['.service'],clock())
+                           observations['.timer'],observations['.service'],clock(),watchtower_binding=watchtower_binding)
     if access_check()!=before_access:raise ValueError('watchdog_access_changed_during_read')
     result.update(actual_access_verified=True,actual_current_binding_verified=True)
     return result

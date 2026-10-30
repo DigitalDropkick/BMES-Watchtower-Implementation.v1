@@ -22,14 +22,15 @@ CANDIDATE='73d0c5351480875b44b8f9ebbb908c8da29a9cdd'
 ARCHIVE='20626828d150db24bde104b5d769364cc7d574369393e5fa8521402cc1b681ef'
 TOOLS_PARENT=Path('/opt/bmes-argus-window-tools')
 ROOTS={'argus':Path('/opt/bmes-argus-observation/candidates')/CANDIDATE,
-       'watchtower':Path('/opt/ddk-watchtower/argus-normal-observation')}
-INSTALL_NAMES={'argus':'INSTALL-MANIFEST.json','watchtower':'INSTALLATION.json'}
+       'watchtower':Path('/opt/bmes-argus-administration/runtime')/CANDIDATE}
+INSTALL_NAMES={'argus':'INSTALL-MANIFEST.json','watchtower':'ADMIN-RUNTIME-INSTALLATION.json'}
 ACCOUNTS={'argus':('bmesecurity-SER','bmesecurity',1000,'/home/bmesecurity'),
           'watchtower':('vps-vii-watchtower','ddk-watchtower',999,'/opt/ddk-watchtower')}
 LOADER='recovery/deploy/argus_bootstrap_loader.py'
 MODULES=(('recovery.deploy.argus_bootstrap_loader',LOADER),
          ('recovery.deploy.argus_window_artifacts','recovery/deploy/argus_window_artifacts.py'),
          ('recovery.argus_report_provision','recovery/argus_report_provision.py'),
+         ('recovery.argus_watchtower_admin','recovery/argus_watchtower_admin.py'),
          ('recovery.argus_watchtower_provision','recovery/argus_watchtower_provision.py'),
          ('recovery.argus_window_coordinator','recovery/argus_window_coordinator.py'),
          ('recovery.argus_private_provisioning','recovery/argus_private_provisioning.py'))
@@ -94,11 +95,10 @@ def verified_plan(role,tools_commit,tools_manifest_sha256,installed_manifest_sha
         require(installed.get('source_root')==str(root),'bootstrap_installed_root_drift')
         files=installed.get('file_hashes')
     else:
-        require(installed.get('role')=='watchtower','bootstrap_installed_role_drift')
-        original=installed.get('source_sha256')
-        require(isinstance(original,dict) and {'DISABLED','OBSERVATION_DISABLED','PAUSE_REPAIRS'}<=set(original),
-                'bootstrap_installed_marker_contract')
-        files={name:value for name,value in original.items() if name not in {'DISABLED','OBSERVATION_DISABLED','PAUSE_REPAIRS'}}
+        require(set(installed)=={'role','candidate_commit','archive_sha256','source_root','file_hashes'}
+                and installed.get('role')=='watchtower-admin' and installed.get('source_root')==str(root),
+                'bootstrap_installed_role_drift')
+        files=installed.get('file_hashes')
     require(isinstance(files,dict) and len(files)==319,'bootstrap_complete_runtime_manifest_required')
     for name,digest in files.items():
         path=PurePosixPath(name)
@@ -155,15 +155,21 @@ def main():
     parser.add_argument('--tools-manifest-sha256',required=True);parser.add_argument('--installed-manifest-sha256',required=True)
     group=parser.add_mutually_exclusive_group(required=True);group.add_argument('--check',action='store_true')
     group.add_argument('--attest-local',action='store_true');group.add_argument('--private-endpoint',action='store_true')
+    group.add_argument('--execute-watchtower-cleanup',action='store_true')
     parser.add_argument('--plan-id')
     args=parser.parse_args()
     bundle=load(args.role,args.tools_commit,tools_manifest_sha256=args.tools_manifest_sha256,
                 installed_manifest_sha256=args.installed_manifest_sha256)
     if args.private_endpoint:
         require(isinstance(args.plan_id,str) and str(uuid.UUID(args.plan_id))==args.plan_id,'bootstrap_plan_required')
-        status=bundle['modules']['argus_private_provisioning'].endpoint(args.role,args.plan_id,bundle['modules'])
+        status=bundle['modules']['argus_private_provisioning'].endpoint(args.role,args.plan_id,bundle['modules'],bootstrap_receipt=bundle['receipt'])
         require(type(status) is int and 0<=status<=125,'bootstrap_endpoint_status_invalid')
         return status
+    if args.execute_watchtower_cleanup:
+        require(args.role=='watchtower' and isinstance(args.plan_id,str)
+            and str(uuid.UUID(args.plan_id))==args.plan_id,'bootstrap_watchtower_cleanup_only')
+        result=bundle['modules']['argus_watchtower_admin'].execute_cleanup(args.plan_id,bundle['receipt'])
+        print(json.dumps(result,sort_keys=True));return 0 if result.get('credentials_revoked') else 2
     if args.check:result=bundle['receipt']
     else:
         require(isinstance(args.plan_id,str),'bootstrap_plan_required')
