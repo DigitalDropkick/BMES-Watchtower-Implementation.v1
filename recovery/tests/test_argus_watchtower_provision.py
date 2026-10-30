@@ -2,11 +2,13 @@
 import base64
 import copy
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import sqlite3
 import stat
+import time
 import tempfile
 import types
 import unittest
@@ -203,6 +205,28 @@ class WatchtowerProvisionTests(unittest.TestCase):
              mock.patch.object(provision.os,'fsync',side_effect=fsync)):
             self.host.secret(b'synthetic-only\n')
         self.assertEqual(events,['owner','file_sync','directory_sync'])
+
+    def test_executable_alarm_interrupts_blocked_arm_and_retains_unknown(self):
+        plan_path=self.base/'approved-plan.json';plan_path.write_text(json.dumps(self.plan))
+        self.host.arm=lambda *_:time.sleep(5)
+        actual_prepare=provision.prepare;actual_timer=provision.signal.setitimer;timers=[]
+        def set_timer(kind,seconds):
+            timers.append(seconds)
+            return actual_timer(kind,min(seconds,.05))
+        captured=io.StringIO()
+        with tempfile.TemporaryFile() as private_input:
+            private_input.write(json.dumps(self.bundle).encode());private_input.flush();private_input.seek(0)
+            with (mock.patch.object(provision.sys,'argv',['prepare','--plan',str(plan_path),'--execute-approved-prepare']),
+              mock.patch.object(provision.sys,'stdin',types.SimpleNamespace(buffer=private_input)),
+              mock.patch.object(provision.sys,'stdout',captured),
+              mock.patch.object(provision,'prepare',side_effect=lambda b,p:actual_prepare(b,p,host=self.host,clock=lambda:self.now)),
+              mock.patch.object(provision.signal,'setitimer',side_effect=set_timer)):
+                status=provision.main()
+        self.assertEqual(status,2);self.assertEqual(timers,[60,0])
+        result=json.loads(captured.getvalue());self.assertEqual(result['outcome'],'unknown')
+        self.assertNotIn(self.bundle['hmac_key_hex'],captured.getvalue())
+        self.assertFalse(provision.SECRET.exists())
+        self.assertTrue((provision.BASE/'access'/self.planid/'PROVISION-UNKNOWN.json').exists())
 
 
 if __name__=='__main__':unittest.main()
