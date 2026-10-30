@@ -1,0 +1,211 @@
+{
+  "objects": {
+    "Version": 7190,
+    "cameras": [
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 4,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": true,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 5,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": true,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 6,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": true,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 7,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": true,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 11,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": true,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 12,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": true,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 13,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": true,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 14,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": true,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 15,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": true,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 16,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": true,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 17,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": false,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 18,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": true,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 19,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": false,
+          "schedule": true
+        }
+      },
+      {
+        "detector": {
+          "recordmode": 0
+        },
+        "id": 20,
+        "recorder": {
+          "buffer": 0,
+          "maxrecordtime": 900
+        },
+        "settings": {
+          "active": false,
+          "schedule": true
+        }
+      }
+    ],
+    "schedule": {
+      "entries": []
+    }
+  },
+  "provenance": "Retained pre-change metadata shape, October 30; source addresses/credentials/media paths omitted. Not current recording proof.",
+  "source_sha256": [
+    "0f61395e7d3725a13108bf6ea81bd8c338e7b46eccbbc3d1c4e85406da69d6fb",
+    "36507ba3e161f6776ef4ab0f3714fa44d2d3ee33e3e374a032f86c6aee8d861c"
+  ]
+}

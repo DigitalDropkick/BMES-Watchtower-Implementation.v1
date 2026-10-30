@@ -65,6 +65,12 @@ playback. Separate fresh real recording measurements must satisfy growth,
 decoding, storage and continuous-policy checks before recording confidence is
 positive. Source presence never substitutes for those checks.
 
+Socket-byte attribution is explicitly `physical_source_address`. Two views on one
+camera may share the same positive device-level socket witness, with independent
+connected/not-connecting flags for each view. This is not per-stream packet proof;
+the separate recording collector must still measure and decode each view. A
+connected-but-stalled view cannot gain recording confidence from this contract.
+
 ## Timing, defaults and durable state
 
 All defaults remain `disabled`, `PROPOSED`, without approval. The five-minute
@@ -91,10 +97,11 @@ explicit remaining integration, not an installed feature of that intake.
 1. Approve the minimum physical-device count and initial capture interval for the
    next boot. Keep `observed_boot_cohort` and the documented pre-boot blind spot
    visible to the operator. No human scene approval is synthesized.
-2. Implement a small passive source-witness collector under the actual Argus
-   runtime and verify its socket ownership, per-view mapping, counter semantics,
-   duplicate-IP handling and bounded resource use off-path. It must enumerate
-   configured/enabled definitions without copying the current fixed 11–16 roster.
+2. Rehearse the prepared `boot_source_witness.py` under the actual Argus runtime
+   and verify socket ownership, source-device/per-view flag mapping, counter
+   semantics, duplicate-IP handling and bounded resource use off-path. It
+   enumerates configured/enabled definitions without copying the fixed 11–16
+   roster; no startup trigger is installed. See the passive rehearsal section.
 3. Wire authenticated raw-roster receipt into protected durable intake. Validate
    the raw digest before projection; atomically retain raw-report digest,
    normalized report, classification, gate state and rejections. Keep boot-roster
@@ -128,3 +135,49 @@ of recording-confidence claims from presence alone. All fixtures are synthetic.
 
 Rollback is removal/reversion of this additive local module, its tests and this
 document before installation. No live rollback or process cleanup is needed.
+
+## Finite passive rehearsal implementation
+
+`boot_source_witness.collect_presence(policy)` now provides executable finite
+source preparation. It defaults disabled/PROPOSED and requires an explicit
+approved read-only policy with the reviewed helper hash, actual Argus machine
+hash, static configuration hash and immutable issue/expiry times (maximum 90
+seconds). It takes two snapshots separated by 10 seconds by default, at most 30,
+with a 75-second monotonic budget. Run any actual-host rehearsal within an external
+90-second timeout; no automatic retry is implemented.
+
+The fixed actual boundary requires root on `bmesecurity-SER` with the existing
+`bmesecurity` UID1000 account, root-owned active `AgentDVR.service` and its
+`/opt/AgentDVR/Agent` executable. Read-only inputs are procfs boot/PID/start-time
+and FD ownership, `ss -tinHe4 state established`, kernel `ip -j route get` and
+`ip -j neigh show`, saved build7190 camera definitions, and the exact loopback
+`/command/getObjects` endpoint. There are no ping/ARP probes, camera stream opens,
+camera commands or network-rule changes. `ip route get` is a local kernel lookup.
+The helper neither writes files nor sends a report.
+
+Stable inode, kernel socket cookie, local/remote ports and endpoints, and two
+recorder-owned FD observations bind each counter. Changed/replaced sockets,
+decreasing/missing counters, non-direct routes, absent/conflicting neighbor
+identity or missing view flags yield fixed unknown reasons. Usable cached neighbor
+metadata is accepted only together with actual positive recorder-owned source
+traffic and matching identities at both bounds; a cache entry alone never passes.
+This establishes a passive network-device identity, not a cryptographic hardware
+attestation. Source addresses, MACs, paths and credentials are omitted from output.
+
+Device and view hashes intentionally match the existing Argus collector's
+canonical rules. The new static enumeration hash covers all configured view
+definitions and differs from the finite collector's selected live-group inventory
+hash. It therefore requires a fresh approved collector/inventory binding and new
+state. Never attach it to a consumed finite trial or silently mix old state.
+
+The sanitized retained metadata fixture confirms 14 configured slots/11 enabled
+at the earlier inspection, including enabled legacy slots; source URLs and all
+credentials were omitted. It is structural test evidence, not current presence.
+All retained `settings.schedule` flags were true with zero global schedule entries;
+the helper keeps continuous-policy confidence conservative pending verification
+of actual installed empty-schedule semantics. Existing reports are unchanged.
+
+The helper exports actual recorder-start time separately from boot time. A later
+recorder start must not be called evidence of presence at boot. Before installing
+a future startup hook, measure the real startup sequence and approve a feasible
+capture rule; 120 seconds remains a proposal. Today's late capture stays unknown.

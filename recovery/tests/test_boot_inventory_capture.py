@@ -38,6 +38,7 @@ def roster(p, *, end=40, sequence=1, count=4, dual=False, boot=BOOT, boot_id=BOO
                 connected_at_start=True, connected_at_end=True,
                 connecting_at_start=False, connecting_at_end=False,
                 received_bytes_start=1000, received_bytes_end=2500,
+                socket_byte_scope='physical_source_address',
                 started_at=report['measurement_started_at'], observed_at=report['observed_at'])
     # Legacy enabled entries are explicitly unadmitted, not silently removed or
     # mistaken for required physical devices from a different deployment.

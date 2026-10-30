@@ -18,7 +18,7 @@ VIEW_FIELDS = {'slot', 'enabled', 'device_id', 'view_id', 'source_address_id', '
 WITNESS_FIELDS = {'slot', 'device_id', 'view_id', 'source_address_id', 'stream_id',
                   'recorder_instance_sha256', 'socket_owner_verified', 'on_link_identity_verified',
                   'connected_at_start', 'connected_at_end', 'connecting_at_start', 'connecting_at_end',
-                  'received_bytes_start', 'received_bytes_end', 'started_at', 'observed_at'}
+                  'received_bytes_start', 'received_bytes_end', 'socket_byte_scope', 'started_at', 'observed_at'}
 REPORT_FIELDS = set(BINDINGS) | {'schema_version', 'contract', 'configuration_unchanged',
     'boot_identity_verified', 'boot_id', 'boot_started_at', 'sequence', 'recorder_instance_sha256',
     'measurement_started_at', 'observed_at', 'storage', 'configured_views', 'witnesses'}
@@ -89,6 +89,7 @@ def project(policy, envelope, now):
                      ('device_id', 'view_id', 'source_address_id', 'stream_id'))
                  and witness['recorder_instance_sha256'] == report['recorder_instance_sha256'],
                  'witness_identity_or_recorder_mismatch')
+        _require(witness['socket_byte_scope'] == 'physical_source_address', 'unsupported_socket_attribution')
         _require(all(type(witness[k]) is bool for k in ('socket_owner_verified', 'on_link_identity_verified',
                      'connected_at_start', 'connected_at_end', 'connecting_at_start', 'connecting_at_end')),
                  'invalid_source_witness_flag')
