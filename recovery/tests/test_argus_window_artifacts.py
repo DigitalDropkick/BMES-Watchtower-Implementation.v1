@@ -1,11 +1,17 @@
 """Offline artifact assertions; no systemd installation or credential creation."""
 import json
+import hashlib
 from pathlib import Path
+import stat
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 from recovery.deploy import argus_window_artifacts as prepared
+from recovery import argus_access_cleanup as cleanup
+from recovery import boot_inventory as core
 
 PLAN='11111111-2222-4333-8444-555555555555'
 
@@ -56,6 +62,44 @@ class ArtifactTests(unittest.TestCase):
         other='11111111-2222-4333-8444-999999999999'
         with self.assertRaisesRegex(ValueError,'source_drift'):
             prepared.verify_watchdog('argus',other,1800000000,1800000900,'c'*64,files,timer,service,1800000010)
+
+    def observed(self, *, supplied=None, binding_failure=False, drift=False):
+        files,timer,service=self.watchdog();machine=b'synthetic-machine\n'
+        manifest={**cleanup.DEFAULT_MANIFEST,'mode':'revoke','policy_status':'APPROVED','approval':True,
+            'role':'argus','plan_id':PLAN,'candidate_commit':prepared.CANDIDATE,
+            'issued_at':1800000000,'expires_at':1800000900,'collector_sha256':'d'*64,
+            'machine_sha256':hashlib.sha256(machine).hexdigest(),'cleanup_source_sha256':'e'*64,
+            'new_files':[{'path':path,'sha256':'f'*64,'absent_before':True} for path in cleanup.ROLES['argus']['files']]}
+        read=[manifest,{**manifest,'collector_sha256':'b'*64}] if drift else [manifest,manifest]
+        def metadata(path):
+            return SimpleNamespace(st_mode=(stat.S_IFREG|0o644 if path.suffix in ('.timer','.service') else stat.S_IFDIR|0o755),
+                st_uid=0,st_nlink=1,st_size=100)
+        def raw(path):
+            if str(path)=='/etc/machine-id':return machine
+            return files[path.suffix].encode()
+        def run(argv,**kwargs):
+            self.assertEqual(kwargs['env']['TZ'],'UTC');self.assertEqual(argv[2],'--timestamp=unix')
+            props=timer if argv[3].endswith('.timer') else service
+            return SimpleNamespace(returncode=0,stdout='\n'.join(k+'='+v for k,v in props.items()))
+        with mock.patch.object(prepared.os,'geteuid',return_value=0),\
+             mock.patch.object(cleanup,'read_json',side_effect=read),\
+             mock.patch.object(cleanup,'current_binding',side_effect=ValueError('drift') if binding_failure else None) as binding,\
+             mock.patch.object(Path,'lstat',metadata),mock.patch.object(Path,'is_symlink',return_value=False),\
+             mock.patch.object(Path,'read_bytes',raw),mock.patch.object(prepared.subprocess,'run',side_effect=run) as runner:
+            result=prepared.observe_watchdog('argus',PLAN,1800000000,1800000900,
+                supplied or core.digest(manifest),clock=lambda:1800000010)
+            self.assertEqual(binding.call_count,2);self.assertEqual(runner.call_count,2)
+            return result
+
+    def test_actual_observer_checks_manifest_machine_and_current_binding_twice(self):
+        result=self.observed()
+        self.assertTrue(result['actual_access_verified'])
+        self.assertTrue(result['actual_current_binding_verified'])
+
+    def test_actual_observer_does_not_echo_an_unverified_digest_or_drift(self):
+        with self.assertRaisesRegex(ValueError,'actual_access_binding_changed'):self.observed(supplied='a'*64)
+        with self.assertRaisesRegex(ValueError,'drift'):self.observed(binding_failure=True)
+        with self.assertRaisesRegex(ValueError,'actual_access_binding_changed'):self.observed(drift=True)
 
     def test_exact_window_and_absolute_independent_cleanup(self):
         files=prepared.artifacts(PLAN,1800000000,1800000900)

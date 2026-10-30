@@ -137,6 +137,18 @@ def verify_watchdog(role, plan, issued, expires, access_sha256, files, timer, se
 def observe_watchdog(role,plan,issued,expires,access_sha256,*,clock=time.time):
     """Read only, bounded: exact root-owned unit files and systemd properties."""
     if os.geteuid()!=0:raise ValueError('watchdog_actual_root_required')
+    from recovery import argus_access_cleanup as cleanup
+    from recovery import boot_inventory as core
+    def access_check():
+        manifest=cleanup.read_json(Path(BASE)/'access'/plan/'ACCESS.json')
+        cleanup.validate(manifest,role,plan)
+        if (core.digest(manifest)!=access_sha256 or manifest['candidate_commit']!=CANDIDATE
+                or manifest['issued_at']!=issued or manifest['expires_at']!=expires
+                or hashlib.sha256(Path('/etc/machine-id').read_bytes()).hexdigest()!=manifest['machine_sha256']):
+            raise ValueError('watchdog_actual_access_binding_changed')
+        cleanup.current_binding(manifest)
+        return core.digest(manifest)
+    before_access=access_check()
     unit='bmes-argus-access-cleanup-'+uuid.UUID(plan).hex[:12]
     files={};observations={}
     for suffix,fields in (('.timer',TIMER_FIELDS),('.service',SERVICE_FIELDS)):
@@ -156,8 +168,11 @@ def observe_watchdog(role,plan,issued,expires,access_sha256,*,clock=time.time):
         if result.returncode or len(result.stdout)>16384:raise ValueError('watchdog_manager_read_failed')
         observations[suffix]=dict(line.split('=',1) for line in result.stdout.splitlines() if '=' in line)
         if path.read_bytes()!=raw:raise ValueError('watchdog_file_changed_during_read')
-    return verify_watchdog(role,plan,issued,expires,access_sha256,files,
+    result=verify_watchdog(role,plan,issued,expires,access_sha256,files,
                            observations['.timer'],observations['.service'],clock())
+    if access_check()!=before_access:raise ValueError('watchdog_access_changed_during_read')
+    result.update(actual_access_verified=True,actual_current_binding_verified=True)
+    return result
 
 
 def main():
