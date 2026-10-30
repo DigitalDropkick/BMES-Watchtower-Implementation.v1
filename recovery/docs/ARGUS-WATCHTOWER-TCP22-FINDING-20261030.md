@@ -1,6 +1,30 @@
 # Argus → Watchtower TCP/22 investigation — October 30, 2026
 
-**Confirmed blocker: the delivered Tailscale access policy does not permit Argus `100.69.40.117` → Watchtower `100.96.25.43` TCP/22. No network, firewall, credential or service change was made.** The existing Sentry `100.122.49.102` → Watchtower TCP/22 permission is present and remains unchanged.
+**Resolved network boundary:** the owner saved the exact Argus → Watchtower TCP/22 grant. The parent session's one bounded connection from Argus as `bmesecurity` succeeded at `2026-10-30T20:12:08Z` in approximately **0.199 s**. A subsequent corrected read-only parser independently confirms Watchtower's delivered inbound filter permits Argus TCP/22 and preserves Sentry's existing TCP/22 permission. No authenticated reporting or recording conclusion follows from this network result. Keep both owner-owned grants during reporting cleanup.
+
+The earlier failure evidence below is retained as history. Neither the audit nor its correction changed network policy; the owner made the grant through the authoritative workflow.
+
+## Corrected filter interpretation and current verification
+
+`PacketFilterRules` is the inspected node's **inbound** filter. Watchtower's rules determine delivery to Watchtower here. Argus's unchanged inbound rule digest is not evidence of an outbound denial or a missing source-host policy update. The earlier text comparing destination selectors in both maps did not distinguish these directions clearly enough; only Watchtower's applicable inbound rules support the destination-policy conclusion.
+
+The first post-grant helper reported `unknown_selector_syntax=true` because it did not understand Tailscale's `*` selector. That incomplete result and the parent session's failed assertion remain retained; they are not relabeled as a successful check. The corrected helper accepts exact addresses, CIDRs, ordered address ranges and `*`, retains unfamiliar syntax as unknown, and refuses to run on a host other than Watchtower. Seven isolated regressions pass, including wildcard source/destination, the prior all-except22 case, preserved Sentry permission and unsupported-selector handling.
+
+The one corrected Watchtower read returned seven rules, `unknown_selector_syntax=false`, `argus_tcp22_allowed=true` and `sentry_tcp22_allowed=true`. Rule index6 includes Argus with TCP ports0–65535: the delivered optimizer can combine the newly authorized port22 with the already allowed other ports. This broad compiled range does not imply that the owner added a broad grant. Sentry's explicit TCP/22 rule remains present. Current delivered digest:
+
+`862edc90e88b1d3ed3a0d19ee79c1486e6264e43e4d15880350ba73eff6bbc91`
+
+Exact read-only destination recipe, from a checkout containing the tested helper:
+
+```bash
+ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5 astro@100.96.25.43 'sudo -n timeout 10s python3 -B -' < recovery/deploy/tailscale_tcp22_audit.py
+```
+
+The helper prints only relevant protocol/port matches, booleans and the rule digest; it does not print or retain the raw netmap. Corrected output is retained privately at `/home/astro/Projects/bmes-argus-schedule-20261030/.local/argus-startup-20261030/watchtower-delivered-after-owner-grant-corrected.json`. No additional TCP probe or packet capture was performed for this parser correction.
+
+## Historical failure before the owner grant
+
+**Then-confirmed blocker:** Watchtower's delivered inbound Tailscale policy did not permit Argus `100.69.40.117` → Watchtower `100.96.25.43` TCP/22. The existing Sentry `100.122.49.102` → Watchtower TCP/22 permission was present and unchanged.
 
 ## Evidence collected read-only
 
@@ -12,11 +36,11 @@
 | Tailnet endpoint settings | Both hosts: `ShieldsUp=false`, `RunSSH=false`, `WantRunning=true`. This path uses ordinary OpenSSH over Tailscale. |
 | Destination listener | Watchtower has TCP/22 listeners on IPv4 and IPv6. |
 | Host firewall | Watchtower UFW is active and permits incoming TCP/22 on `tailscale0` for IPv4 and IPv6. |
-| Delivered permission | Both hosts' relevant TCP rules allow Watchtower ports **1–21 and 23–65535** for Argus. No matching Argus TCP/22 allowance exists. Watchtower additionally has an explicit TCP/22 rule matching Sentry and not Argus. |
+| Delivered permission | Watchtower's inbound TCP rules allowed ports **1–21 and 23–65535** for Argus. No matching Argus TCP/22 allowance existed. Watchtower additionally had an explicit TCP/22 rule matching Sentry and not Argus. Argus's own map was corroborating metadata only, not an outbound-permission gate. |
 | Bounded connection | At `2026-10-30T19:28:54.975982+00:00`, the one additional instrumented TCP connection ran as `bmesecurity` and timed out after **3.003175472 s**. No SSH authentication or application data was attempted. |
 | Correlated capture | Both filtered 12-second captures were listening before that connection. Argus captured three outgoing SYNs; Watchtower captured zero matching packets. Both reported zero kernel drops. The captures terminated at their bound; subsequent process checks found no matching capture processes. |
 
-The policy finding comes from the current compiled packet-filter rules delivered to each host, parsed without retaining raw network maps. The exact authored policy rule, editing history and any intended rationale were not accessible. TSMP succeeds before access-policy enforcement; its success alone does not establish TCP permission. [Tailscale policy troubleshooting](https://tailscale.com/docs/features/tailnet-policy-file/manage-tailnet-policies#debug-access-control-policies)
+The historical policy finding comes from the compiled inbound packet-filter rules delivered to Watchtower, parsed without retaining raw network maps. The exact authored policy rule, editing history and any intended rationale were not accessible. TSMP succeeds before access-policy enforcement; its success alone does not establish TCP permission. [Tailscale policy troubleshooting](https://tailscale.com/docs/features/tailnet-policy-file/manage-tailnet-policies#debug-access-control-policies)
 
 Delivered rule-set SHA256 values, retained for correlation rather than future equality requirements:
 
@@ -25,9 +49,9 @@ Delivered rule-set SHA256 values, retained for correlation rather than future eq
 
 Private, sanitized evidence is retained in this worktree under `.local/argus-policy-20261030/`: `argus-delivered-tcp22-rules.json`, `watchtower-delivered-tcp22-rules.json`, `argus-tcp22-captured-probe.json`, the two `*-syn-capture.txt` files, and the two `*-capture-cleanup.json` files. No payload, key, raw policy/network map, camera address or footage is included in this report.
 
-## Exact owner action needed
+## Exact owner action — completed; retain for audit
 
-The available access does not include an authenticated authoritative Tailscale policy editor/API workflow. An owner, administrator or network administrator must save the following additive permission through the tailnet's existing management workflow. If the policy is managed through GitOps, make this same change there; do not create a competing policy authority. Otherwise open the Tailscale admin console's **Access controls → JSON editor**. Preserve every existing rule, including the existing Sentry grant. [Supported policy management and roles](https://tailscale.com/docs/features/tailnet-policy-file/manage-tailnet-policies)
+The agent's available access did not include an authenticated authoritative Tailscale policy editor/API workflow. The owner completed the following additive permission through the tailnet's existing management workflow. Do not duplicate it. The original action was to use the existing GitOps authority if present, otherwise the Tailscale admin console's **Access controls → JSON editor**, preserving all existing rules including Sentry. [Supported policy management and roles](https://tailscale.com/docs/features/tailnet-policy-file/manage-tailnet-policies)
 
 Append this object to the existing `grants` array. If an identical grant now exists, reuse it instead of duplicating it:
 
@@ -67,4 +91,4 @@ Do not keep repeating the current failed probe while policy remains unchanged. T
 
 Through the same authoritative workflow, remove only the new exact Argus grant above and its newly added matching acceptance test, and validate/save. Preserve all other entries and all intervening changes, especially the user-owned Sentry grant. Do not restore a whole older policy file. Record the resulting revision and confirm the delivered permission was removed. Revoking this network permission does not delete accepted report audit data or replace separate reporting-key revocation.
 
-**State at this handoff:** no grant applied; no host configuration changed; no capture process remains; direct Argus → Watchtower reporting is blocked at the delivered tailnet policy boundary. Independent work through existing operator access can continue within its own authorization.
+**Current state:** the owner grant is present, the destination's delivered permission is verified, and the bounded Argus TCP connection passed. No capture process remains. SSH authentication, scoped report delivery and normal receiver integration are separate checks. The rollback above is a future owner-authorized option, not part of normal reporting cleanup; preserve both owner grants.
