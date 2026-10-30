@@ -20,7 +20,7 @@ import subprocess
 import sys
 import urllib.request
 
-from .isolated_observation import canonical, decode, _pairs
+from .isolated_observation import canonical, decode, _pairs, _schema
 from .staged import argus_normal_guard as normal
 
 ROOTS = {'send': Path('/home/bmesecurity/argus-normal-observation'),
@@ -49,11 +49,80 @@ def runtime(policy, role):
         raise ValueError('transport_runtime_mismatch')
 
 
+
+def structural_evidence(evidence, kind):
+    """Data-export schema only: no invented authentication or health verdict.
+
+    Every exported string is an explicit enum, timestamp, UUID or opaque hash.
+    Unknown/negative measurements remain permissible; URLs/credentials/extra
+    nested fields are rejected BEFORE reading a key or launching SSH.
+    """
+    core, capture = normal.core, normal.capture
+    require = lambda condition: None if condition else (_ for _ in ()).throw(ValueError('unsupported_nested_evidence'))
+    require(isinstance(evidence, dict))
+    for key in ('collector_sha256','host_sha256','storage_sha256','inventory_sha256'):
+        require(core._hash(evidence.get(key)))
+    require(evidence.get('system') == normal.SYSTEM and evidence.get('operational_state') == 'DEPLOYED'
+            and core._uuid(evidence.get('observation_deployment_id')) and core._uuid(evidence.get('boot_id'))
+            and core._state_timestamp(evidence.get('operational_state_changed_at'))
+            and type(evidence.get('sequence')) is int and evidence['sequence'] > 0)
+    for key in ('observed_at','measurement_started_at','boot_started_at'):
+        require(core._number(evidence.get(key)))
+    storage = evidence.get('storage')
+    require(isinstance(storage, dict) and set(storage) == {'mount_verified','free_percent','available_bytes','total_bytes'}
+            and type(storage['mount_verified']) is bool)
+    for key in ('free_percent','available_bytes','total_bytes'):
+        require(storage[key] is None or core._number(storage[key]))
+    if kind == 'recording':
+        _schema(evidence)
+        require(type(evidence['schema_version']) is int and evidence['schema_version'] == 1
+                and evidence['evidence_kind'] == 'real-recording-measurement'
+                and all(type(evidence[key]) is bool for key in ('boot_identity_verified','device_mapping_verified','inventory_complete')))
+        for device in evidence['devices']:
+            require(core._hash(device['device_id']))
+            for view in device['views']:
+                require(core._hash(view['view_id']) and view['recording_policy'] in {'continuous','other','unknown'})
+                for key, allowed in [('warning_counts',core.WARNING_CATEGORIES),
+                                     ('diagnostic_categories',{'sei_truncated','repeated_diagnostic_lines'})]:
+                    values=view.get(key,{})
+                    require(isinstance(values,dict) and set(values) <= allowed
+                            and all(type(n) is int and 0 <= n <= 1000000 for n in values.values()))
+        return
+    require(set(evidence) == capture.REPORT_FIELDS and type(evidence['schema_version']) is int and evidence['schema_version'] == 1
+            and evidence['contract'] == capture.CONTRACT and core._hash(evidence['recorder_instance_sha256'])
+            and type(evidence['configuration_unchanged']) is bool and type(evidence['boot_identity_verified']) is bool)
+    configured, witnesses = evidence['configured_views'], evidence['witnesses']
+    require(isinstance(configured,list) and len(configured) <= 64 and isinstance(witnesses,list) and len(witnesses) <= 64)
+    for view in configured:
+        require(isinstance(view,dict) and set(view) == capture.VIEW_FIELDS
+                and type(view['slot']) is int and 1 <= view['slot'] <= 256 and type(view['enabled']) is bool
+                and core._hash(view['view_id']) and view['recording_policy'] in {'continuous','other','unknown'})
+        for key in ('device_id','source_address_id','stream_id'):
+            require(view[key] is None or core._hash(view[key]))
+    for witness in witnesses:
+        require(isinstance(witness,dict) and set(witness) == capture.WITNESS_FIELDS
+                and type(witness['slot']) is int and 1 <= witness['slot'] <= 256
+                and witness['socket_byte_scope'] == 'physical_source_address')
+        for key in ('device_id','view_id','source_address_id','stream_id','recorder_instance_sha256'):
+            require(core._hash(witness[key]))
+        for key in ('socket_owner_verified','on_link_identity_verified','connected_at_start','connected_at_end',
+                    'connecting_at_start','connecting_at_end'):
+            require(type(witness[key]) is bool)
+        for key in ('received_bytes_start','received_bytes_end'):
+            require(type(witness[key]) is int and 0 <= witness[key] <= 2**64-1)
+        require(core._number(witness['started_at']) and core._number(witness['observed_at']))
+
+
 def checked_payload(payload):
     if (not isinstance(payload, dict) or set(payload) != normal.WRAPPER_FIELDS
             or payload['system_id'] != normal.SYSTEM or payload['contract'] != normal.CONTRACT
             or payload['kind'] not in {'recording', 'boot_roster'}):
         raise ValueError('unsupported_argus_report')
+    if not normal.core._hash(payload['recorder_instance_sha256']):
+        raise ValueError('unsupported_argus_report')
+    structural_evidence(payload['evidence'], payload['kind'])
+    if payload['observed_at'] != normal.stamp(payload['evidence']['observed_at']):
+        raise ValueError('unsupported_argus_timestamp')
     raw = canonical(payload)
     if len(raw) > 65536:
         raise ValueError('oversize_argus_report')

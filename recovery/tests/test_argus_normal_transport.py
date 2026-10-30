@@ -1,5 +1,6 @@
 """Fixed report-only transport with synthetic key, subprocess and HTTP adapters."""
 import hashlib
+import copy
 import hmac
 import io
 import os
@@ -40,6 +41,32 @@ class ArgusTransportTests(unittest.TestCase):
         self.p=lambda role:{'mode':'observe','approval':True,'policy_status':'APPROVED','role':role,'expected_hostname':'synthetic'}
         self.receipt={'accepted':True,'http_status':202,'report_sha256':hashlib.sha256(canonical(self.payload)).hexdigest(),
                       'received_at':normal.stamp(BOOT+41),'received_at_unix':BOOT+41}
+
+    def test_nested_credentials_urls_and_unknown_fields_rejected_before_key_or_ssh(self):
+        for kind in ('boot_roster','recording'):
+            original=wrap(policy(self.root),kind,40,1)
+            for mutate in (lambda evidence:evidence.update(api_key='synthetic-private-value'),
+                           lambda evidence:evidence.update(host_sha256='rtsp://private-camera/source')):
+                value=copy.deepcopy(original);mutate(value['evidence'])
+                runner=mock.Mock(side_effect=AssertionError('SSH must not start'))
+                with mock.patch.object(transport,'key_bytes',side_effect=AssertionError('key must not be read')):
+                    with self.assertRaises(ValueError):transport.send(value,self.p('send'),runner=runner)
+                runner.assert_not_called()
+        value=copy.deepcopy(self.payload)
+        value['evidence']['witnesses'][0]['camera_url']='rtsp://private-camera/source'
+        with mock.patch.object(transport,'key_bytes',side_effect=AssertionError('key must not be read')):
+            with self.assertRaises(ValueError):transport.send(value,self.p('send'))
+
+    def test_valid_unknown_recording_and_incomplete_roster_export_without_health_gate(self):
+        value=wrap(policy(self.root),'recording',40,1)
+        for device in value['evidence']['devices']:
+            for view in device['views']:
+                view.update(identity_observed=False,growth_measured=None,growth_bytes=None,
+                            decode_verified=None,decoded_frames=None,media_observed_at=None,recording_now=None)
+        value['evidence']['inventory_complete']=False
+        self.assertEqual(json.loads(transport.checked_payload(value)),value)
+        value=copy.deepcopy(self.payload);value['evidence']['witnesses']=[]
+        self.assertEqual(json.loads(transport.checked_payload(value)),value)
 
     def test_disabled_path_never_reads_key_runs_subprocess_or_contacts_receiver(self):
         with mock.patch.object(transport,'key_bytes',side_effect=AssertionError('key read')):
