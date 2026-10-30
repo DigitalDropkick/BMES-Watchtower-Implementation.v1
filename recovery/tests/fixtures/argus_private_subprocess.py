@@ -45,6 +45,7 @@ else:
         def cleanup(self):pass
     test=wt_tests.WatchtowerProvisionTests()
     with mock.patch.object(wt_tests.tempfile,'TemporaryDirectory',FixedTemporary):test.setUp()
+    private.WATCHTOWER_ADMIN_RUNTIME=str(wt_tests.provision.admin.MIRROR)
     test.planid=plan_id;test.plan['plan_id']=plan_id;test.p=copy.deepcopy(public['normal_policy'])
     test.now=BOOT+20
     def prepare(bundle,plan,*,bootstrap_receipt):

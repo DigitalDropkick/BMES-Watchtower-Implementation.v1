@@ -25,6 +25,7 @@ HANDOFF_SECONDS=8
 COORDINATOR_HANDOFF_SECONDS=6
 ENDPOINT_SECONDS=30
 CANDIDATE='73d0c5351480875b44b8f9ebbb908c8da29a9cdd'
+WATCHTOWER_ADMIN_RUNTIME='/opt/bmes-argus-administration/runtime/'+CANDIDATE
 BASE=Path('/var/lib/bmes-argus-observation')
 TOOLS=Path('/opt/bmes-argus-window-tools')
 HOSTS={'argus':('100.69.40.117','bmesecurity'),'watchtower':('100.96.25.43','astro')}
@@ -308,7 +309,7 @@ def _endpoint(role,plan_id,modules,*,stdin=None,stdout=None,plan=None,arm=None,b
             require(isinstance(bootstrap_receipt,dict) and bootstrap_receipt.get('checked') is True
                 and bootstrap_receipt.get('role')=='watchtower'
                 and bootstrap_receipt.get('candidate_commit')==CANDIDATE
-                and bootstrap_receipt.get('candidate_root')=='/opt/bmes-argus-administration/runtime/'+CANDIDATE,
+                and bootstrap_receipt.get('candidate_root')==WATCHTOWER_ADMIN_RUNTIME,
                 'private_watchtower_verified_loader_required')
         send(output_fd,frame('ready',plan_id,transfer,{'ready':ready}),time.monotonic()+2)
         if not ready:return 2
