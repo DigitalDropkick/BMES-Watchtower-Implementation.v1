@@ -1,9 +1,10 @@
 # Private two-host report provisioning — prepared only
 
-`argus_private_provisioning.py` closes the private credential handoff seam. Its package is
-installed and import-checked on Argus only; the private endpoint has never been
-invoked live. Watchtower installation is blocked by its service-owned source
-ancestor. Read `ARGUS-ADMINISTRATIVE-RESULT-20261030.md`. The current site boot missed the
+`argus_private_provisioning.py` closes the private credential handoff seam. The earlier
+six-file package is installed and import-checked on Argus only; the new seven-file
+candidate and Watchtower root-runtime correction are local preparation. The private
+endpoint has never been invoked live. Watchtower's earlier installation stopped at
+its service-owned source ancestor. Read `ARGUS-ADMINISTRATIVE-RESULT-20261030.md`. The current site boot missed the
 approved120-second capture gate; this work does not reopen that gate, extend a
 lease, create credentials or activate normal observation.
 
@@ -15,11 +16,15 @@ more than700seconds remaining before it starts; no date is generated or refreshe
 
 ## Exact proposed interfaces
 
-The trusted root sidecar package has exactly six reviewed files under
+The proposed trusted root sidecar package has exactly seven reviewed files under
 `/opt/bmes-argus-window-tools/<40hex-tools-commit>` with its pinned
 `TOOLS-INSTALLATION.json`. The independently reviewed bootstrap loader verifies
-all319 immutable runtime73 files and all six sidecars before importing them. The
-runtime73 tree is never edited or shadowed by another package path.
+all319 immutable runtime73 files and all seven sidecars before importing them.
+Argus keeps its existing immutable runtime path. Watchtower root code uses the
+separately verified mirror at
+`/opt/bmes-argus-administration/runtime/73d0c5351480875b44b8f9ebbb908c8da29a9cdd`;
+the service account retains its existing normal receiver runtime. No root import
+is authorized from the service-owned `/opt/ddk-watchtower` ancestor.
 
 Each role's later approved private request belongs at root-protected:
 
@@ -61,7 +66,11 @@ terminal and regular-file stdin/stdout before provisioning. Framing is a4-byte
 network-order length followed by at most65536bytes of strict JSON: duplicate keys,
 nonfinite numbers, Boolean schema versions, oversized frames and mismatched
 plan/transfer identities are rejected. A WT readiness frame is required before
-sending any credential bundle. The HMAC/public-key bundle is never written to a
+sending any credential bundle. The verified loader passes its actual receipt to
+the endpoint and through to the Watchtower provisioner. Missing, wrong-role or
+old home-runtime receipts are rejected before readiness; the provisioner then
+checks exact current manifest pins. The bundle cannot supply this authority.
+The HMAC/public-key bundle is never written to a
 local temporary file, command argument, public stdout, exception, log or audit.
 SSH stderr is discarded; only validated redacted result fields are retained.
 
@@ -119,7 +128,7 @@ partial writes, wrong/unknown peer results, durable duplicate prevention, bounde
 blocked peers and the independent endpoint watchdog. Public receipts/audit files
 are checked for synthetic secret leakage. Separate tests cover frame parsing,
 process ownership, completed-child cleanup and success consistency. The actual
-source loader was separately rehearsed for both roles with real archived runtime73
-and all six current sidecars; ownership/host metadata was simulated and no endpoint
-or credential operation was called. Actual-host installation/permissions, timing,
+earlier six-file source loader was separately rehearsed for both roles with real archived runtime73;
+ownership/host metadata was simulated and no endpoint or credential operation was
+called. The new seven-file composition needs its own recorded rehearsal. Actual-host installation/permissions, timing,
 SSH forwarding and provider-independent reporting remain unperformed.

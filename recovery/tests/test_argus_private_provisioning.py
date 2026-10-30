@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 from unittest.mock import Mock,patch
 
@@ -34,6 +35,39 @@ def success():
 
 
 class PrivateTests(unittest.TestCase):
+    def watchtower_endpoint(self,receipt):
+        """Use real endpoint branching; only framing and provision are test seams."""
+        read_a,write_a=os.pipe();read_b,write_b=os.pipe()
+        try:
+            with os.fdopen(read_a,'rb') as input_,os.fdopen(write_b,'wb') as output:
+                provider=Mock(return_value={'prepared':False,'plan_id':PLAN})
+                modules={'argus_report_provision':types.SimpleNamespace(cleanup=None),
+                    'argus_watchtower_provision':types.SimpleNamespace(prepare=provider)}
+                begin=private.frame('begin',PLAN,PLAN,{})
+                bundle=private.frame('bundle',PLAN,PLAN,{'plan_id':PLAN})
+                with patch.object(private,'receive',side_effect=[begin,bundle]),patch.object(private,'send') as send:
+                    status=private._endpoint('watchtower',PLAN,modules,stdin=input_,stdout=output,
+                        plan={'plan_id':PLAN,'mode':'prepare','policy_status':'APPROVED','approval':True},
+                        bootstrap_receipt=receipt)
+                return status,provider,send
+        finally:os.close(write_a);os.close(read_b)
+    def test_watchtower_endpoint_passes_verified_loader_receipt_to_actual_prepare_boundary(self):
+        receipt={'checked':True,'role':'watchtower','candidate_commit':private.CANDIDATE,
+            'candidate_root':'/opt/bmes-argus-administration/runtime/'+private.CANDIDATE,
+            'tools_manifest_sha256':'e'*64,'installed_manifest_sha256':'f'*64}
+        status,provider,send=self.watchtower_endpoint(receipt)
+        self.assertEqual(status,0);provider.assert_called_once()
+        self.assertIs(provider.call_args.kwargs['bootstrap_receipt'],receipt)
+        self.assertEqual(send.call_args_list[0].args[1]['payload'],{'ready':True})
+        self.assertNotIn('bootstrap_receipt',send.call_args_list[-1].args[1]['payload'])
+    def test_watchtower_endpoint_refuses_missing_wrong_role_or_old_home_runtime_receipt(self):
+        valid={'checked':True,'role':'watchtower','candidate_commit':private.CANDIDATE,
+            'candidate_root':'/opt/bmes-argus-administration/runtime/'+private.CANDIDATE}
+        for value in (None,{**valid,'role':'argus'},{**valid,'checked':1},
+                      {**valid,'candidate_root':'/opt/ddk-watchtower/argus-normal-observation'},
+                      {**valid,'candidate_commit':'a'*40}):
+            with self.subTest(value=value),self.assertRaisesRegex(ValueError,'verified_loader_required'):
+                self.watchtower_endpoint(value)
     def test_disabled_has_no_child_clock_or_state(self):
         self.assertEqual(private.coordinate(private.DEFAULT_CONFIG,'/unreachable',factory=Mock(side_effect=AssertionError),
             clock=Mock(side_effect=AssertionError)),{'disabled':True,'prepared':False,'observation_enabled':False})

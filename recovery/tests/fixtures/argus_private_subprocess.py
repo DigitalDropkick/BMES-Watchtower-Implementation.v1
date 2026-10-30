@@ -47,18 +47,19 @@ else:
     with mock.patch.object(wt_tests.tempfile,'TemporaryDirectory',FixedTemporary):test.setUp()
     test.planid=plan_id;test.plan['plan_id']=plan_id;test.p=copy.deepcopy(public['normal_policy'])
     test.now=BOOT+20
-    def prepare(bundle,plan):
+    def prepare(bundle,plan,*,bootstrap_receipt):
         test.bundle=copy.deepcopy(bundle)
         if behavior=='delay':time.sleep(.35)
         if behavior=='hang':time.sleep(60)
         if behavior=='fail':return {'prepared':False,'plan_id':plan_id,'outcome':'unknown'}
-        result=wt_tests.provision.prepare(bundle,plan,host=test.host,clock=lambda:test.now)
+        result=wt_tests.provision.prepare(bundle,plan,host=test.host,clock=lambda:test.now,
+            bootstrap_receipt=bootstrap_receipt)
         if behavior=='wrong-receipt':result['hmac_sha256']='c'*64
         return result
     provider=types.SimpleNamespace(prepare=prepare)
     modules={'argus_report_provision':types.SimpleNamespace(cleanup=wt_tests.provision.cleanup),
              'argus_watchtower_provision':provider}
     if behavior=='disabled':test.plan['mode']='disabled'
-    try:exitcode=private.endpoint(role,plan_id,modules,plan=test.plan)
+    try:exitcode=private.endpoint(role,plan_id,modules,plan=test.plan,bootstrap_receipt=test.bootstrap_receipt)
     finally:test.doCleanups()
 raise SystemExit(exitcode)

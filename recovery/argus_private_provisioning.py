@@ -289,7 +289,7 @@ def arm_argus(manifest,artifacts,cleanup,*,clock=time.time):
     run(['/usr/bin/systemctl','enable','--now',name+'.timer'])
 
 
-def _endpoint(role,plan_id,modules,*,stdin=None,stdout=None,plan=None,arm=None):
+def _endpoint(role,plan_id,modules,*,stdin=None,stdout=None,plan=None,arm=None,bootstrap_receipt=None):
     """Called only by the verified root sidecar loader; no public JSON output."""
     require(role in HOSTS and is_uuid(plan_id),'private_endpoint_scope')
     input_fd=(stdin or sys.stdin.buffer).fileno();output_fd=(stdout or sys.stdout.buffer).fileno()
@@ -304,10 +304,16 @@ def _endpoint(role,plan_id,modules,*,stdin=None,stdout=None,plan=None,arm=None):
     require(plan.get('plan_id')==plan_id,'private_endpoint_plan_binding')
     if role=='watchtower':
         ready=(plan.get('mode')=='prepare' and plan.get('policy_status')=='APPROVED' and plan.get('approval') is True)
+        if ready:
+            require(isinstance(bootstrap_receipt,dict) and bootstrap_receipt.get('checked') is True
+                and bootstrap_receipt.get('role')=='watchtower'
+                and bootstrap_receipt.get('candidate_commit')==CANDIDATE
+                and bootstrap_receipt.get('candidate_root')=='/opt/bmes-argus-administration/runtime/'+CANDIDATE,
+                'private_watchtower_verified_loader_required')
         send(output_fd,frame('ready',plan_id,transfer,{'ready':ready}),time.monotonic()+2)
         if not ready:return 2
         bundle=checked_frame(receive(input_fd,time.monotonic()+5),'bundle',plan_id,transfer)
-        try:result=modules['argus_watchtower_provision'].prepare(bundle,plan)
+        try:result=modules['argus_watchtower_provision'].prepare(bundle,plan,bootstrap_receipt=bootstrap_receipt)
         except (Exception,KeyboardInterrupt):result={'prepared':False,'plan_id':plan_id,'outcome':'UNKNOWN'}
         send(output_fd,frame('watchtower_result',plan_id,transfer,public_watchtower(result,bundle)),time.monotonic()+2)
         return 0
