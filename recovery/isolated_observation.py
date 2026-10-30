@@ -160,7 +160,8 @@ def adapt_collector(report, policy, sequence):
                           'recording_policy': 'continuous' if continuous else 'other' if type(mode) is int else 'unknown',
                           'growth_measured': measured, 'growth_bytes': amount,
                           'decode_verified': decoded, 'decoded_frames': frames, 'media_observed_at': media,
-                          'warning_counts': row.get('warnings', {})})
+                          'warning_counts': row.get('warnings', {}),
+                          'diagnostic_categories': row.get('diagnostic_categories', {})})
         devices.append({'device_id': device, 'views': views})
     result = {key: policy[key] for key in BINDINGS}
     result.update(schema_version=1, evidence_kind='real-recording-measurement',
@@ -185,7 +186,7 @@ def _schema(report):
         if not isinstance(device['views'], list) or len(device['views']) > 2:
             raise ValueError('invalid_views')
         for view in device['views']:
-            if not isinstance(view, dict) or not VIEW_FIELDS <= set(view) <= VIEW_FIELDS | {'warning_counts'}:
+            if not isinstance(view, dict) or not VIEW_FIELDS <= set(view) <= VIEW_FIELDS | {'warning_counts', 'diagnostic_categories'}:
                 raise ValueError('unexpected_view_fields')
             for name in ('growth_measured', 'decode_verified', 'recording_now'):
                 if view[name] is not None and type(view[name]) is not bool:

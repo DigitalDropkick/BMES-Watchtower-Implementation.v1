@@ -184,8 +184,14 @@ def _observation(envelope, policy, now):
             warnings = view.get('warning_counts', {})
             _require(isinstance(warnings, dict) and set(warnings) <= WARNING_CATEGORIES
                      and all(type(n) is int and 0 <= n <= 1000000 for n in warnings.values()), 'invalid_warning_counts')
+            diagnostic_categories = view.get('diagnostic_categories', {})
+            _require(isinstance(diagnostic_categories, dict)
+                     and set(diagnostic_categories) <= {'sei_truncated', 'repeated_diagnostic_lines'}
+                     and all(type(n) is int and 0 <= n <= 1000000 for n in diagnostic_categories.values()),
+                     'invalid_diagnostic_categories')
             healthy = (measured and playable and fresh_media and view.get('identity_observed') is True
                        and view.get('recording_now') is True
+                       and not diagnostic_categories.get('sei_truncated', 0)
                        and not any(value for category, value in warnings.items() if category != 'timestamp'))
             complete = complete and healthy and recording_policy == 'continuous'
             samples[view['view_id']] = {'status': 'sampled_recording' if healthy else 'unknown',
@@ -193,7 +199,8 @@ def _observation(envelope, policy, now):
                 'recording_now': view.get('recording_now'),
                 'continuous_policy_verified': recording_policy == 'continuous',
                 'growth_bytes': view.get('growth_bytes'), 'decoded_frames': view.get('decoded_frames'),
-                'media_observed_at': media if _number(media) else None, 'warning_counts': warnings}
+                'media_observed_at': media if _number(media) else None, 'warning_counts': warnings,
+                'diagnostic_categories': diagnostic_categories}
         mapping[device['device_id']] = sorted(current)
     _require(len(view_ids) <= policy['max_total_views']
              and sum(len(v) == 2 for v in mapping.values()) <= policy['max_dual_view_devices'],
