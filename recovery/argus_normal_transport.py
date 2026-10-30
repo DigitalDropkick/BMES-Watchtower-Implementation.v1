@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import pwd
+import re
 import selectors
 import signal
 import time
@@ -39,7 +40,8 @@ def active(policy, role):
     if role not in ROOTS or policy.get('role') != role:
         raise ValueError('transport_role_mismatch')
     marker = ROOTS[role] / 'OBSERVATION_DISABLED'
-    return not marker.exists() and not marker.is_symlink()
+    control = ROOTS[role] / 'control/OBSERVATION_DISABLED'
+    return not marker.exists() and not marker.is_symlink() and not control.exists() and not control.is_symlink()
 
 
 def runtime(policy, role):
@@ -114,6 +116,12 @@ def structural_evidence(evidence, kind):
 
 
 def checked_payload(payload):
+    if isinstance(payload, dict) and payload.get('contract') == normal.CLOSE_CONTRACT:
+        if (set(payload) != normal.CLOSE_FIELDS or payload['system_id'] != normal.SYSTEM
+                or not normal.core._uuid(payload['request_id'])
+                or not normal.core._uuid(payload['observation_deployment_id'])):
+            raise ValueError('unsupported_close_request')
+        return canonical(payload)
     if isinstance(payload, dict) and payload.get('contract') == normal.PREFLIGHT_CONTRACT:
         if (set(payload) != normal.PREFLIGHT_FIELDS or payload['system_id'] != normal.SYSTEM
                 or not normal.core._uuid(payload['request_id'])):
@@ -158,6 +166,18 @@ def checked_receipt(payload, result, status):
     if (not isinstance(result, dict) or not normal.core._number(result.get('received_at_unix'))
             or normal.stamp(result['received_at_unix']) != result.get('received_at')):
         raise ValueError('invalid_receiver_time')
+    if payload['contract'] == normal.CLOSE_CONTRACT:
+        if (status != 200 or result.get('ok') is not True or result.get('closed') is not True
+                or result.get('contract') != normal.CLOSE_CONTRACT or result.get('request_id') != payload['request_id']
+                or result.get('observation_deployment_id') != payload['observation_deployment_id']
+                or result.get('request_sha256') != hashlib.sha256(canonical(payload)).hexdigest()
+                or not normal.core._number(result.get('closed_epoch'))
+                or not 0 < result['closed_epoch'] <= result['received_at_unix']
+                or normal.stamp(result['closed_epoch']) != result.get('closed_at')):
+            raise ValueError('invalid_close_receipt')
+        return {**{k: result[k] for k in ('ok','closed','contract','request_id','request_sha256',
+                                         'observation_deployment_id','closed_at','closed_epoch','received_at','received_at_unix')},
+                'http_status': 200}
     if payload['contract'] == normal.PREFLIGHT_CONTRACT:
         if (status != 200 or result.get('ok') is not True or result.get('contract') != normal.PREFLIGHT_CONTRACT
                 or result.get('request_id') != payload['request_id']
@@ -178,8 +198,19 @@ def checked_receipt(payload, result, status):
                 raise ValueError('invalid_preflight_binding')
             ack = result.get('state_ack')
             if ack is not None: check_state_ack(ack)
+            evaluated = result.get('evaluation')
+            if (not isinstance(evaluated,dict) or set(evaluated) != {'evaluated_at','field_state','status','reason','baseline_established','view_states'}
+                    or not normal.core._number(evaluated['evaluated_at'])
+                    or evaluated['evaluated_at'] != result['received_at_unix']
+                    or evaluated['field_state'] not in {'unknown','no_report','report_stale','field_degraded','healthy','expected_inactive'}
+                    or evaluated['status'] not in {'unknown','qualified_sampled'}
+                    or type(evaluated['baseline_established']) is not bool
+                    or not isinstance(evaluated['reason'],str) or not re.fullmatch('[a-z_]{1,80}',evaluated['reason'])
+                    or not isinstance(evaluated['view_states'],dict) or len(evaluated['view_states']) > 6
+                    or any(not normal.core._hash(k) or v not in {'unknown','sampled_recording'} for k,v in evaluated['view_states'].items())):
+                raise ValueError('invalid_preflight_evaluation')
             answer.update(bindings=binding,policy_sha256=result['policy_sha256'],
-                          receiver_source_sha256=result['receiver_source_sha256'],state_ack=ack)
+                          receiver_source_sha256=result['receiver_source_sha256'],state_ack=ack,evaluation=evaluated)
         return {**answer, 'http_status': 200}
     if (status != 202 or not (result.get('ok') is True or result.get('accepted') is True)
             or result.get('report_sha256') != hashlib.sha256(canonical(payload)).hexdigest()
@@ -208,13 +239,14 @@ def key_bytes():
 
 
 
-def bounded_report_run(argv, *, input, timeout, capture_output=True, check=False):
+def bounded_report_run(argv, *, input, timeout, capture_output=True, check=False, output_limit=4096):
     """One child, bounded nonblocking request/stdout, discarded stderr, deadline.
 
     Unlike capture_output's post-hoc size check, excess output terminates this
     exact process group immediately. The sender always supplies the fixed argv.
     """
-    if not isinstance(input, bytes) or len(input) > MAX_ENVELOPE or not 0 < timeout <= 10:
+    if (not isinstance(input, bytes) or len(input) > MAX_ENVELOPE or not 0 < timeout <= 90
+            or type(output_limit) is not int or not 1 <= output_limit <= 262144):
         raise ValueError('report_transport_bound_invalid')
     process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                stderr=subprocess.DEVNULL, start_new_session=True)
@@ -238,7 +270,7 @@ def bounded_report_run(argv, *, input, timeout, capture_output=True, check=False
                     chunk = os.read(process.stdout.fileno(), 4096)
                     if not chunk:
                         selector.unregister(process.stdout)
-                    elif len(output) + len(chunk) > 4096:
+                    elif len(output) + len(chunk) > output_limit:
                         raise ValueError('report_transport_output_limit')
                     else:
                         output.extend(chunk)

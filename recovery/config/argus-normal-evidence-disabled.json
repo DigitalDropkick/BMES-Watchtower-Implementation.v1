@@ -18,6 +18,8 @@
   "minimum_free_percent": 10,
   "mode": "disabled",
   "observation_deployment_id": null,
+  "observation_expires_at": null,
+  "observation_issued_at": null,
   "operational_state": "DEPLOYED",
   "operational_state_changed_at": null,
   "policy_status": "PROPOSED",

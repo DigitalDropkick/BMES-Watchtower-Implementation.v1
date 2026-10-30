@@ -21,9 +21,12 @@ SECTION = 'argus_normal_recording'
 CONTRACT = 'argus-normal-evidence-v1'
 PREFLIGHT_CONTRACT = 'argus-normal-preflight-v1'
 PREFLIGHT_FIELDS = {'system_id', 'contract', 'request_id'}
+CLOSE_CONTRACT = 'argus-normal-close-v1'
+CLOSE_FIELDS = PREFLIGHT_FIELDS | {'observation_deployment_id'}
 DEFAULT_POLICY = {**capture.DEFAULT_POLICY, 'contract': CONTRACT,
                   'disable_file': '/opt/ddk-watchtower/argus-normal-observation/OBSERVATION_DISABLED',
-                  'runtime_source': None, 'candidate_commit': None}
+                  'runtime_source': None, 'candidate_commit': None,
+                  'observation_issued_at': None, 'observation_expires_at': None}
 WRAPPER_FIELDS = {'system_id', 'contract', 'kind', 'observed_at', 'recorder_instance_sha256', 'evidence'}
 ACCEPTED_REASONS = {'no_authenticated_boot_capture', 'device_or_view_set_changed',
                     'incomplete_inventory_evidence', 'five_minute_checkin_gate',
@@ -52,11 +55,17 @@ def configured(system, policy):
             and policy[SECTION].get('contract') == CONTRACT)
 
 
-def enabled(system, policy):
+def enabled(system, policy, now=None):
     if not configured(system, policy):
         return False
     p = policy[SECTION]
     marker = p.get('disable_file')
+    issued, expires = p.get('observation_issued_at'), p.get('observation_expires_at')
+    if issued is not None or expires is not None:
+        now = time.time() if now is None else now
+        if not (core._number(issued) and core._number(expires) and 0 < expires-issued <= 1800
+                and issued <= now < expires):
+            return False
     return (p.get('mode') == 'observe' and p.get('policy_status') == 'APPROVED'
             and p.get('approval') is True and isinstance(marker, str) and Path(marker).is_absolute()
             and not Path(marker).exists() and not Path(marker).is_symlink())
@@ -83,6 +92,8 @@ def initialize(conn):
         '''CREATE TABLE IF NOT EXISTS argus_normal_audit (
             id INTEGER PRIMARY KEY AUTOINCREMENT, occurred_at TEXT NOT NULL,
             accepted INTEGER NOT NULL, reason TEXT NOT NULL, digest TEXT)''',
+        '''CREATE TABLE IF NOT EXISTS argus_normal_closures (
+            deployment_id TEXT PRIMARY KEY, closed_at TEXT NOT NULL, closed_epoch REAL NOT NULL, request_id TEXT NOT NULL)''',
         '''CREATE TABLE IF NOT EXISTS argus_normal_history (
             id INTEGER PRIMARY KEY AUTOINCREMENT, retained_at TEXT NOT NULL,
             deployment_id TEXT NOT NULL, boot_id TEXT NOT NULL, state_json TEXT NOT NULL)'''):
@@ -96,6 +107,15 @@ def _row(conn):
         return None
     return dict(zip(('deployment_id', 'policy_sha256', 'boot_id', 'recorder_instance_sha256',
                      'roster_boot_id', 'state_json'), value))
+
+
+
+def closed(conn, policy):
+    exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='argus_normal_closures'").fetchone()
+    if not exists:
+        raise ValueError('normal_lifecycle_migration_missing')
+    return conn.execute('SELECT closed_at,closed_epoch FROM argus_normal_closures WHERE deployment_id=?',
+                        (policy.get('observation_deployment_id'),)).fetchone()
 
 
 def operational(conn):
@@ -189,12 +209,15 @@ def preflight_reply(payload, policy, connection):
     p = policy[SECTION]
     conn = connection()
     try:
+        conn.execute('PRAGMA query_only=ON')
+        conn.execute('BEGIN')
         capture._policy(p)
+        _require(not closed(conn, p), 'normal_observation_closed')
         _require(operational(conn) == (p['operational_state'], p['operational_state_changed_at']),
                  'preflight_operational_drift')
         names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         _require({'argus_normal_state','argus_normal_reports','argus_normal_audit','argus_normal_history',
-                  'blue_field_reports','blue_field_current'} <= names, 'preflight_migration_missing')
+                  'blue_field_reports','blue_field_current','argus_normal_closures'} <= names, 'preflight_migration_missing')
         row = _row(conn)
         if row:
             _require(row['deployment_id'] == p['observation_deployment_id'] and row['policy_sha256'] == core.digest(p),
@@ -202,13 +225,20 @@ def preflight_reply(payload, policy, connection):
             state = json.loads(row['state_json']); core._state(state, p)
         else:
             state = None
+        evaluated = guard(conn, SYSTEM, policy, now)
+        evidence_result = evaluated[3]['evidence']
         answer.update(ready=True, reason='actual_normal_receiver_ready',
                       bindings={k: p[k] for k in capture.BINDINGS}, policy_sha256=core.digest(p),
                       receiver_source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                      state_ack=state_ack(state, row['roster_boot_id'] if row else None))
-    except (ValueError, TypeError, KeyError, OverflowError, sqlite3.Error):
+                      state_ack=state_ack(state, row['roster_boot_id'] if row else None),
+                      evaluation={'evaluated_at': now, 'field_state': evaluated[0],
+                                  'status': evidence_result['status'], 'reason': evidence_result['reason'],
+                                  'baseline_established': evidence_result['baseline_established'],
+                                  'view_states': {k: v['status'] for k,v in evidence_result['current_view_measurements'].items()}})
+    except (ValueError, TypeError, KeyError, OverflowError, sqlite3.Error, OSError):
         answer.update(ready=False, reason='actual_receiver_preflight_failed')
     finally:
+        conn.rollback()
         conn.close()
     return answer
 
@@ -234,8 +264,9 @@ def ingest_authenticated(conn, payload, policy, received, *, raw_body=None, rece
         _require(not corrupt_state, 'normal_durable_state_invalid')
         if raw_body is not None:
             _require(decode(raw_body) == payload, 'normal_raw_body_mismatch')
-        _require(enabled(SYSTEM, policy), 'normal_observation_disabled')
+        _require(enabled(SYSTEM, policy, now), 'normal_observation_disabled')
         p = policy[SECTION]
+        _require(not closed(conn, p), 'normal_observation_closed')
         capture._policy(p)
         _require(operational(conn) == (p['operational_state'], p['operational_state_changed_at']),
                  'normal_operational_binding_drift')
@@ -289,6 +320,44 @@ def ingest_authenticated(conn, payload, policy, received, *, raw_body=None, rece
 
 
 
+
+def close_authenticated(payload, policy, connection):
+    """Close only this explicitly finite authority; never enable/reset anything."""
+    _require(isinstance(payload, dict) and set(payload) == CLOSE_FIELDS
+             and payload['system_id'] == SYSTEM and payload['contract'] == CLOSE_CONTRACT
+             and core._uuid(payload['request_id']) and core._uuid(payload['observation_deployment_id']), 'invalid_close_request')
+    _require(configured(SYSTEM, policy), 'close_policy_unavailable')
+    p = policy[SECTION]
+    _require(p.get('policy_status') == 'APPROVED' and p.get('approval') is True
+             and payload['observation_deployment_id'] == p['observation_deployment_id']
+             and core._number(p.get('observation_issued_at')) and core._number(p.get('observation_expires_at'))
+             and 0 < p['observation_expires_at']-p['observation_issued_at'] <= 1800, 'close_scope_not_finite')
+    now = time.time(); received = stamp(now)
+    conn = connection()
+    try:
+        conn.execute('BEGIN IMMEDIATE')
+        conn.execute('INSERT OR IGNORE INTO argus_normal_closures VALUES (?,?,?,?)',
+                     (p['observation_deployment_id'], received, now, payload['request_id']))
+        row = _row(conn)
+        if row and row['deployment_id'] == p['observation_deployment_id']:
+            try:
+                state = json.loads(row['state_json'])
+            except (ValueError, TypeError):
+                state = None
+            if isinstance(state, dict):
+                core.invalidate_samples(state)
+                state.update(last_status='unknown', last_reason='normal_observation_closed')
+                conn.execute('UPDATE argus_normal_state SET state_json=?,updated_at=? WHERE system_id=?',
+                             (canonical(state).decode(), received, SYSTEM))
+        ended = closed(conn, p)
+        conn.commit()
+        return {'ok': True, 'closed': True, 'contract': CLOSE_CONTRACT, 'request_id': payload['request_id'],
+                'request_sha256': core.digest(payload), 'observation_deployment_id': p['observation_deployment_id'],
+                'closed_at': ended[0], 'closed_epoch': ended[1], 'received_at': received, 'received_at_unix': now}
+    finally:
+        conn.close()
+
+
 def receive_authenticated(handler, body, policy, connection):
     """Argus-only dispatch after the installed raw-body HMAC check.
 
@@ -300,6 +369,12 @@ def receive_authenticated(handler, body, policy, connection):
         payload = decode(body)
     except (ValueError, TypeError):
         payload = None
+    if isinstance(payload, dict) and payload.get('contract') == CLOSE_CONTRACT:
+        try:
+            handler.reply(200, close_authenticated(payload, policy, connection))
+        except (ValueError, TypeError, KeyError, sqlite3.Error):
+            handler.reply(400, {'ok': False, 'error': 'invalid_finite_close_request'})
+        return True
     if isinstance(payload, dict) and payload.get('contract') == PREFLIGHT_CONTRACT:
         try:
             handler.reply(200, preflight_reply(payload, policy, connection))
@@ -349,7 +424,9 @@ def guard(conn, system, policy, now=None):
         return None
     present = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='argus_normal_state'").fetchone()
     row = _row(conn) if present else None
-    if not enabled(system, policy) and row is None:
+    closure_table = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='argus_normal_closures'").fetchone()
+    prior_close = conn.execute('SELECT 1 FROM argus_normal_closures LIMIT 1').fetchone() if closure_table else None
+    if not enabled(system, policy, now) and row is None and prior_close is None:
         return None
     now = time.time() if now is None else now
     actual_state, actual_changed = operational(conn)
@@ -359,7 +436,8 @@ def guard(conn, system, policy, now=None):
         p = {}
     try:
         state = json.loads(row['state_json']) if row else None
-        _require(enabled(system, policy), 'normal_observation_disabled')
+        _require(enabled(system, policy, now), 'normal_observation_disabled')
+        _require(not closed(conn, p), 'normal_observation_closed')
         _require(actual_state == p['operational_state'] and actual_changed == p['operational_state_changed_at'],
                  'normal_operational_binding_drift')
         if row:
