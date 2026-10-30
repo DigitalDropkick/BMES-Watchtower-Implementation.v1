@@ -1,9 +1,16 @@
 # Argus diagnostic catalog preflight
 
-Source preparation only. This candidate has not been installed or used for a
-live Gateway request. Its actual pin CLI now includes catalog preflight; existing
-installed roots, provider keys, model bindings, session identities and one-shot
-execution state have not been changed by this implementation.
+**Execution update, October 30:** candidate
+`75663ab13b0e057cf9459f556546c22e53cf13ad` was subsequently installed into a new
+disabled Argus root. All 29 source hashes matched, installed schema rehearsals
+passed, and its actual-account read-only catalog check passed. No refresh, pin,
+model allowance or model call occurred in this new root. The earlier successful
+synthetic provider test and its consumed ledger remain in candidate `3692b99`.
+See `ARGUS-INTEGRATION-CHECKPOINT.md` for execution receipts and archive hashes.
+
+The sections below retain the source-preparation contract and explain the
+implementation. Preparation itself did not change installed roots, provider keys,
+model bindings, session identities or one-shot execution state.
 
 ## Observed provisioning gap
 
