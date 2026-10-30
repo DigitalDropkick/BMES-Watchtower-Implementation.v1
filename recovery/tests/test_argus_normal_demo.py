@@ -77,6 +77,8 @@ class NormalDemoTests(unittest.TestCase):
         html = demo.render({'note': '</script><script>untrusted</script>'})
         self.assertNotIn('</script><script>untrusted', html)
         self.assertIn('\\u003c/script>', html)
+        self.assertIn('Cleanup is not fully verified.', html)
+        self.assertIn("r.outcome==='PASS'?", html)
 
     def test_archive_revision_is_explicit_and_cannot_override_a_checkout(self):
         with patch.object(demo.subprocess, 'run', return_value=types.SimpleNamespace(returncode=128, stdout='')):
