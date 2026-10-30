@@ -216,7 +216,44 @@ class BootInventoryTests(unittest.TestCase):
         self.assertEqual(current['status'], 'qualified_sampled')
         sample = current['current_view_measurements'][opaque('view-0-0')]
         self.assertEqual(sample['warning_counts']['timestamp'], 2)
-        self.assertEqual(evaluate(p, current['state'], BOOT + 1503)['reason'], 'playable_media_expired')
+        expired = evaluate(p, current['state'], BOOT + 1503)
+        self.assertEqual(expired['reason'], 'playable_media_expired')
+        self.assertFalse(expired['current_view_measurements'][opaque('view-0-0')]['playable_and_fresh'])
+        self.assertTrue(sample['playable_and_fresh'])  # Retained receipt is unchanged.
+
+    def test_missing_media_does_not_replace_missing_boot_reason_with_expiry(self):
+        p = policy()
+        report = signed_change(envelope(p, end=400), lambda r: r['devices'][0]['views'][0].update(
+            media_observed_at=None, decoded_frames=None, decode_verified=None))
+        accepted = advance(p, None, report, BOOT + 402)
+        self.assertEqual(accepted['reason'], 'no_authenticated_boot_capture')
+        current = evaluate(p, accepted['state'], BOOT + 403)
+        self.assertEqual(current['reason'], 'no_authenticated_boot_capture')
+        self.assertFalse(current['baseline_established'])
+        self.assertEqual(current['current_view_measurements'][opaque('view-0-0')]['status'], 'unknown')
+        self.assertEqual(current['current_view_measurements'][opaque('view-1-0')]['status'], 'sampled_recording')
+        expired = evaluate(p, accepted['state'], BOOT + 581)
+        self.assertEqual(expired['reason'], 'evidence_expired_or_future')
+        self.assertTrue(all(s['status'] == 'unknown' for s in expired['current_view_measurements'].values()))
+
+    def test_missing_media_preserves_recording_incomplete_reason_after_baseline(self):
+        p, _, ready = qualify()
+        report = signed_change(envelope(p, end=400, sequence=3), lambda r: r['devices'][0]['views'][0].update(
+            media_observed_at=None, decoded_frames=None, decode_verified=None))
+        accepted = advance(p, ready['state'], report, BOOT + 402)
+        current = evaluate(p, accepted['state'], BOOT + 403)
+        self.assertEqual(current['reason'], 'incomplete_recording_evidence')
+        self.assertTrue(current['baseline_established'])
+        self.assertEqual(current['status'], 'unknown')
+
+    def test_missing_media_in_retained_qualified_state_never_remains_healthy(self):
+        p, _, ready = qualify()
+        state = copy.deepcopy(ready['state'])
+        state['last_samples'][opaque('view-0-0')]['media_observed_at'] = None
+        current = evaluate(p, state, BOOT + 348)
+        self.assertEqual(current['reason'], 'incomplete_recording_evidence')
+        self.assertEqual(current['status'], 'unknown')
+        self.assertFalse(current['current_view_measurements'][opaque('view-0-0')]['playable_and_fresh'])
 
     def test_unknown_or_low_storage_and_decode_warnings_do_not_prove_recording_health(self):
         p, _, ready = qualify()

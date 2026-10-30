@@ -251,16 +251,23 @@ def evaluate(policy, state, now):
         observed = state.get('last_observed_at')
         _require(_number(observed) and observed <= now
                  and now - observed <= policy['report_fresh_seconds'], 'evidence_expired_or_future')
-        if any(not _number(sample.get('media_observed_at'))
-               or now - sample['media_observed_at'] > policy['media_fresh_seconds']
-               for sample in state.get('last_samples', {}).values()):
-            for sample in state.get('last_samples', {}).values():
-                if (not _number(sample.get('media_observed_at'))
-                        or now - sample['media_observed_at'] > policy['media_fresh_seconds']):
-                    sample['status'] = 'unknown'
-            return _result(state, 'unknown', 'playable_media_expired')
+        missing_media = expired_media = False
+        for sample in state.get('last_samples', {}).values():
+            missing = not _number(sample.get('media_observed_at'))
+            expired = not missing and now - sample['media_observed_at'] > policy['media_fresh_seconds']
+            missing_media |= missing
+            expired_media |= expired
+            if missing or expired:
+                sample.update(status='unknown', playable_and_fresh=False)
+        # A missing sample is not an expired sample, and neither establishes or
+        # replaces the reason an inventory was never qualified. Still withdraw
+        # each affected view's confidence before returning that original reason.
         if state.get('last_status') != 'qualified_sampled' or state.get('baseline') is None:
             return _result(state, 'unknown', state.get('last_reason', 'not_qualified'))
+        if missing_media:
+            return _result(state, 'unknown', 'incomplete_recording_evidence')
+        if expired_media:
+            return _result(state, 'unknown', 'playable_media_expired')
         return _result(state, 'qualified_sampled', 'fresh_exact_boot_inventory')
     except (ValueError, KeyError, TypeError, OverflowError) as error:
         reason = str(error) if isinstance(error, ValueError) else 'invalid_policy_or_state'
