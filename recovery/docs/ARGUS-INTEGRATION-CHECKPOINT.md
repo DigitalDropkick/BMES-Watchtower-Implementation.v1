@@ -2,6 +2,85 @@
 
 IN PROGRESS. No camera, repair, model or notification operation has occurred.
 
+**Superseding live status, 18:55 UTC:** one separately approved synthetic
+Anthropic diagnostic completed successfully. No camera/repair/notification
+operation occurred. Both diagnostic candidates are disabled. See the latest
+milestone below; earlier paragraphs retain their chronological proof boundary.
+
+## Latest completed milestone — real Anthropic diagnostic
+
+- Corrected installed candidate: `3692b9950489439ee52eec7e20eb8ed1b920cda0` at
+  `/home/bmesecurity/diagnostic-candidates/3692b9950489439ee52eec7e20eb8ed1b920cda0`.
+  Archive SHA256 `1bd0085f5291682277a6848bfd37b1b0ae657f1f7a16d97a98a28cf2c5c8005a`;
+  all 27 installed source hashes verified. Original 82b0013 root is retained.
+- Addam entered the dedicated key through the hidden TTY helper. It was created
+  only as `anthropic:bmes-argus-diagnostic`. Main/shared credentials and config
+  preservation passed. No secret was exported.
+- First administrative profile pin was rejected by Gateway `INVALID_REQUEST`:
+  the prepared catalog still had only inherited `anthropic:manual`. Actual
+  session identity/restrictions were unchanged. Rejected setup
+  `2d40bbf6-55ec-4af6-8144-4be14b9a1305` and its unknown receipt remain retained.
+- A supported `models.authRefresh` with `operation=update` and
+  `agentId=bmes-diagnostic` refreshed the in-memory auth/catalog snapshots.
+  This operation refreshes global cached provider/auth views; it does not replace
+  credentials or config. Before/after main/shared credential, config and process
+  preservation passed. Read-only status then showed the saved dedicated profile
+  and singleton order. A new, explicitly reviewed administrative pin succeeded
+  on the same existing session. No model was called by this refresh/provisioning.
+- Binding verification passed for Anthropic `claude-sonnet-5-5`, dedicated profile,
+  exact session/lifecycle, no fallback, raw runtime, zero tools and delivery deny.
+- One approved **synthetic-input** invocation completed in 7.630 seconds:
+  observation/test identity `659679fe-36bd-42aa-b58e-f83be3ad2354`, job/run
+  `62135f74-05b2-4897-ac7c-5c0a76c18b43`, deadline `1793386493.5638812`.
+  Correlated acceptance and a schema-valid `connection_test` result cited the
+  supplied synthetic evidence and proposed no action. Runtime completion checked
+  the exact provider/model, one successful attempt, no fallback/tools/delivery.
+  This proves actual diagnostic dispatch/provider completion, not recording or repair.
+- Independent 90-second disable timer was armed before activation. The normal
+  finalizer restored both disable markers, kept repair-pause markers, disabled
+  the smoke configuration and stopped only its exact cleanup timer. Gateway PID
+  1644 and recorder PID 12409 were preserved. The one-shot ledger is consumed;
+  do not rerun or reset it. The diagnostic key remains in its requested isolated
+  profile, with execution disabled; it is not a temporary Sentry trial key.
+- Addam subsequently approved one additional model call **if required to continue**.
+  That conditional additional allowance is unused; do not repeat the connection test.
+
+Private execution receipts are under `.local/argus-20261030/`; export only the
+selected nonsecret result files, never the full private directory or auth fingerprints.
+
+## Current observation/recording investigation
+
+Local source now includes a separate authenticated local observation ledger,
+durable boot inventory, strict freshness/replay handling, actual collector adapter
+and static HTML viewer. Source commits `639121d` and `6d31fb9` are on the main
+Argus preparation branch. The synthetic walkthrough ran successfully at
+`/home/astro/Desktop/BMES-Argus-Synthetic-Demo-20261030` and finished disabled,
+without any background process. It is visibly synthetic, not a production route.
+
+The recording-adapter worktree is `/home/astro/Projects/bmes-argus-recording-20261030`;
+its implementer is finishing a separate commit. A bounded actual 35.39-second
+read-only collection measured growth bytes for slots 11–16 respectively:
+1,310,720 / 0 / 0 / 262,144 / 6,815,744 / 524,288. CPU 2.698 seconds,
+peak memory 108,552,192 bytes, resource limits active. All three exact temporary
+inspection units were stopped/unloaded; recorder configuration/PID stayed unchanged.
+Two targeted read-only follow-ups established that slot 16's naturally finalized
+MP4 decoded 21 frames with zero warnings, and slot 14 decoded a sample but emitted
+H.264 SEI-truncation diagnostics. These later checks do not retroactively make the
+first collection complete. Warning counts and unknowns remain retained.
+
+All six views still use Detect mode; **no continuous-mode change has been made**.
+Installed build 7190's narrow `recordConstant` command changes in-memory mode but
+does not persist. The supported persistence path using an already-active
+`switchOn` also clears a pending restart flag, so hold that affected step while
+the no-growth dual views 12/13 are investigated. Do not silently reduce inventory
+or label Detect-mode no-growth as proven camera failure.
+
+Watchtower remained actually DEPLOYED at `2026-09-22T19:54:17.271969+00:00`, scope
+`blue_moon:argus-ser5`, re-read 18:44:32 UTC. No normal receiver/database, checklist,
+staff route, human record, operational state or network grant was changed.
+No authentic early-boot inventory exists for this current boot; baseline remains
+unknown. Normal production Argus reporting and recurring operation remain unenabled.
+
 ## Actual disabled diagnostic installation
 
 Candidate `82b0013a27c9952ef1fb4a2eab16731af5ec8bb5` was installed into
