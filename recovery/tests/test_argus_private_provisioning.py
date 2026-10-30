@@ -153,7 +153,7 @@ class RealSubprocessTests(unittest.TestCase):
                  for name in (*recording.SOURCE_MODULES,*recording.OPTIONAL_SHARED_MODULES)}
         p={**normal.DEFAULT_POLICY,**policy(),'candidate_commit':private.CANDIDATE,
            'runtime_source':str(self.shared/'watchtower-fixture/runtime'),
-           'disable_file':str(self.shared/'watchtower-fixture/runtime/OBSERVATION_DISABLED'),
+           'disable_file':str(self.shared/'watchtower-fixture/state/control/OBSERVATION_DISABLED'),
            'observation_deployment_id':PLAN,'observation_issued_at':BOOT,'observation_expires_at':BOOT+900,
            'collector_sha256':hashlib.sha256(private.canonical(sources)).hexdigest()}
         (self.shared/'public-context.json').write_text(json.dumps({'config':self.cfg,'source_sha256':sources,'normal_policy':p}))
