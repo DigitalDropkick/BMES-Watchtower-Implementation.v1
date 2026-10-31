@@ -1,3 +1,15 @@
+# Latest operational correction — camera motion alerts
+
+Read `ARGUS-MOTION-DETECTOR-RESULT-20261030.md`: owner-authorized detector types
+on IDs11–15 were changed None→Simple. All six views persist Simple and report
+online/recording; recording mode, other configuration, recorder PID and boot
+were preserved. Real doorway motion-to-DM verification remains pending. Vision
+configuration was not changed. This does not enable the new BMES observation or
+repair rollout. Preserve its old fingerprints as history; future reviewed plans
+must account for these approved setting changes. Temporary control tools stopped.
+
+---
+
 # Argus checkpoint — latest October 30, 2026 correction
 
 Read `ARGUS-ADMIN-CORRECTION-RESULT-20261030.md` first, then
